@@ -1,0 +1,95 @@
+# Local development stack for Prayvotion.
+# No secrets live here — all credentials come from .env (see .env.example).
+# Pin image versions before production use (see docs/architecture/dependencies.md).
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-prayvotion}
+      POSTGRES_USER: ${DB_USERNAME:-prayvotion}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-prayvotion}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.11
+    environment:
+      MEILI_MASTER_KEY: ${MEILISEARCH_KEY:?set MEILISEARCH_KEY in .env}
+      MEILI_ENV: development
+    volumes:
+      - meilidata:/meili_data
+    ports:
+      - "${MEILISEARCH_PORT:-7700}:7700"
+
+  minio:
+    # S3-compatible; evaluate licence and alternatives (Garage/SeaweedFS) per ADR-002.
+    image: minio/minio:RELEASE.2024-12-18T13-15-44Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_KEY:?set S3_KEY in .env}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET:?set S3_SECRET in .env}
+    volumes:
+      - miniodata:/data
+    ports:
+      - "${S3_PORT:-9000}:9000"
+      - "9001:9001"
+
+  api:
+    build:
+      context: ./infrastructure/docker/api
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+      meilisearch: { condition: service_started }
+      minio: { condition: service_started }
+    env_file:
+      - ./apps/api/.env
+    volumes:
+      - ./apps/api:/var/www/html
+    ports:
+      - "${API_PORT:-8000}:8000"
+    command: php artisan serve --host=0.0.0.0 --port=8000
+
+  horizon:
+    build:
+      context: ./infrastructure/docker/api
+    depends_on:
+      - api
+    env_file:
+      - ./apps/api/.env
+    volumes:
+      - ./apps/api:/var/www/html
+    command: php artisan horizon
+
+  nginx:
+    image: nginx:1.27-alpine
+    depends_on:
+      - api
+    volumes:
+      - ./infrastructure/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+
+  # Prometheus/Grafana are optional; add under a `monitoring` profile when needed.
+
+volumes:
+  pgdata:
+  redisdata:
+  meilidata:
+  miniodata:

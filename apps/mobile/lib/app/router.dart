@@ -1,0 +1,72 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../core/widgets/app_shell.dart';
+import '../features/home/presentation/screens/home_screen.dart';
+import '../features/library/presentation/screens/library_screen.dart';
+import '../features/ministers/presentation/screens/ministers_screen.dart';
+import '../features/player/presentation/screens/now_playing_screen.dart';
+import '../features/profile/presentation/screens/profile_screen.dart';
+import '../features/search/presentation/screens/search_screen.dart';
+
+final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
+
+/// Independent navigation stacks per destination preserve each tab's route,
+/// scroll position and state (plan §5.2). Now Playing is a separate root route.
+final GoRouter appRouter = GoRouter(
+  navigatorKey: _rootNavigatorKey,
+  initialLocation: '/home',
+  routes: [
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, navigationShell) =>
+          AppShell(key: state.pageKey, navigationShell: navigationShell),
+      branches: [
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/home',
+              builder: (context, state) => const HomeScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/search',
+              builder: (context, state) => const SearchScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/library',
+              builder: (context, state) => const LibraryScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/ministers',
+              builder: (context, state) => const MinistersScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/profile',
+              builder: (context, state) => const ProfileScreen(),
+            ),
+          ],
+        ),
+      ],
+    ),
+    GoRoute(
+      path: '/now-playing',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const NowPlayingScreen(),
+    ),
+  ],
+);

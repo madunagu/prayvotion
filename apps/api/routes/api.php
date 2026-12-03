@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
+use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CatalogueController;
+use App\Http\Controllers\Api\V1\MediaController;
+use App\Http\Controllers\Api\V1\MediaLinkController;
+use App\Http\Controllers\Api\V1\PlaybackController;
+use App\Http\Controllers\Api\V1\SearchController;
+use App\Http\Controllers\Api\V1\SubmissionController;
+use App\Http\Controllers\Api\V1\TranscriptController;
+use App\Http\Controllers\Api\V1\UploadController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('request.id')->prefix('v1')->group(function (): void {
+    Route::get('/search', SearchController::class)->middleware('throttle:30,1');
+
+    Route::get('/health', fn () => response()->json([
+        'status' => 'ok',
+        'timestamp' => now()->utc()->toISOString(),
+    ]));
+
+    Route::post('/auth/register', [AuthController::class, 'register']);
+    Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:6,1');
+
+    // Catalogue reads are public; mutations are guarded by manage.catalogue below.
+    Route::prefix('catalogue')->group(function (): void {
+        Route::get('/{type}', [CatalogueController::class, 'index']);
+        Route::get('/{type}/duplicates', [CatalogueController::class, 'duplicates'])->middleware('auth:sanctum');
+        Route::get('/{type}/{id}', [CatalogueController::class, 'show']);
+
+        Route::middleware('auth:sanctum')->group(function (): void {
+            Route::post('/{type}', [CatalogueController::class, 'store']);
+            Route::patch('/{type}/{id}', [CatalogueController::class, 'update']);
+            Route::post('/{type}/{id}/aliases', [CatalogueController::class, 'storeAlias']);
+            Route::delete('/{type}/{id}/aliases/{alias}', [CatalogueController::class, 'destroyAlias']);
+        });
+    });
+
+    // One logical media entity; privacy enforced by MediaPolicy.
+    Route::get('/media/{media}', [MediaController::class, 'show'])->whereUlid('media');
+    Route::get('/media/{media}/transcript', [TranscriptController::class, 'show'])->whereUlid('media')->middleware('auth:sanctum');
+    Route::get('/media/{media}/playback', [PlaybackController::class, 'show'])->whereUlid('media');
+
+    Route::middleware('auth:sanctum')->group(function (): void {
+        Route::post('/auth/logout', [AuthController::class, 'logout']);
+        Route::get('/me', [AuthController::class, 'me']);
+
+        // Upload orchestration: Laravel authorises and issues short-lived signed
+        // URLs; file bytes go directly to private object storage.
+        Route::get('/uploads', [UploadController::class, 'index']);
+        Route::post('/uploads', [UploadController::class, 'store'])->middleware('throttle:20,1');
+        Route::get('/uploads/{upload}', [UploadController::class, 'show'])->whereUlid('upload');
+        Route::get('/uploads/{upload}/state', [UploadController::class, 'state'])->whereUlid('upload');
+        Route::post('/uploads/{upload}/sign', [UploadController::class, 'sign'])->whereUlid('upload');
+        Route::post('/uploads/{upload}/complete', [UploadController::class, 'complete'])->whereUlid('upload');
+        Route::post('/uploads/{upload}/preview', [UploadController::class, 'preview'])->whereUlid('upload');
+        Route::delete('/uploads/{upload}', [UploadController::class, 'destroy'])->whereUlid('upload');
+
+        // Submissions: owner workflow. Approval state is never client-settable.
+        Route::get('/submissions', [SubmissionController::class, 'index']);
+        Route::post('/submissions', [SubmissionController::class, 'store'])->middleware('throttle:20,1');
+        Route::get('/submissions/{submission}', [SubmissionController::class, 'show'])->whereUlid('submission');
+        Route::patch('/submissions/{submission}', [SubmissionController::class, 'update'])->whereUlid('submission');
+        Route::post('/submissions/{submission}/submit', [SubmissionController::class, 'submit'])->whereUlid('submission');
+        Route::post('/submissions/{submission}/withdraw', [SubmissionController::class, 'withdraw'])->whereUlid('submission');
+
+        Route::post('/media/{media}/links/{relation}', [MediaLinkController::class, 'attach'])->whereUlid('media');
+        Route::delete('/media/{media}/links/{relation}/{entityId}', [MediaLinkController::class, 'detach'])->whereUlid('media');
+
+        Route::prefix('admin')->group(function (): void {
+            // Review queue with approve/reject/revision (server-side guarded).
+            Route::get('/reviews', [AdminReviewController::class, 'index']);
+            Route::get('/reviews/{submission}', [AdminReviewController::class, 'show'])->whereUlid('submission');
+            Route::post('/reviews/{submission}/approve', [AdminReviewController::class, 'approve'])->whereUlid('submission');
+            Route::post('/reviews/{submission}/reject', [AdminReviewController::class, 'reject'])->whereUlid('submission');
+            Route::post('/reviews/{submission}/request-revision', [AdminReviewController::class, 'requestRevision'])->whereUlid('submission');
+
+            Route::get('/users', [AdminUserController::class, 'index']);
+            Route::get('/users/{user}', [AdminUserController::class, 'show'])->whereUlid('user');
+            Route::post('/users/{user}/roles', [AdminUserController::class, 'assignRole'])->whereUlid('user');
+            Route::delete('/users/{user}/roles/{role}', [AdminUserController::class, 'revokeRole'])->whereUlid('user');
+            Route::post('/users/{user}/deactivate', [AdminUserController::class, 'deactivate'])->whereUlid('user');
+            Route::get('/audit-logs', [AdminUserController::class, 'auditLogs']);
+        });
+    });
+});

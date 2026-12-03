@@ -1,0 +1,41 @@
+# Secrets / local config
+.env
+.env.*
+!.env.example
+apps/api/.env
+apps/mobile/.env
+
+# Dependencies & build artifacts
+vendor/
+node_modules/
+.dart_tool/
+build/
+**/build/
+*.log
+.phpunit.result.cache
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Local media / binaries / model weights (never commit)
+*.mp4
+*.mp3
+*.wav
+*.flac
+*.mov
+*.bin
+*.onnx
+*.pt
+*.pth
+*.gguf
+local-media/
+
+# Flutter
+apps/mobile/.flutter-plugins
+apps/mobile/.flutter-plugins-dependencies
+apps/mobile/pubspec.lock.bak
+
+# Coverage
+coverage/
