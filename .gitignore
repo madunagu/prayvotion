@@ -39,3 +39,7 @@ apps/mobile/pubspec.lock.bak
 
 # Coverage
 coverage/
+
+# Screenshots / visual artifacts
+screens.png
+*.screenshot.png
