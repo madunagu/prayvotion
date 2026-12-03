@@ -21,3 +21,6 @@ Contributions · Prototypes.
 ## Inspection log
 For each implementation task: record the exact frame name/URL inspected, reusable
 components identified, ambiguities, and screenshot comparison outcome (plan §5.3.5).
+
+## Supplied design reference
+- `screen.png`: user-supplied mobile design image. **The model cannot read images** in this environment; no values are extracted or invented. Confirm interpretation via text.
