@@ -17,8 +17,10 @@ use App\Domain\Uploads\Contracts\StorageAdapter;
 use App\Enums\Permission;
 use App\Models\Media;
 use App\Models\MediaSubmission;
+use App\Models\Playlist;
 use App\Models\User;
 use App\Policies\MediaPolicy;
+use App\Policies\PlaylistPolicy;
 use App\Policies\SubmissionPolicy;
 use App\Policies\UserPolicy;
 use Aws\S3\S3Client;
@@ -31,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
         User::class => UserPolicy::class,
         Media::class => MediaPolicy::class,
         MediaSubmission::class => SubmissionPolicy::class,
+        Playlist::class => PlaylistPolicy::class,
     ];
 
     public function register(): void

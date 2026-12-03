@@ -6,9 +6,12 @@ use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CatalogueController;
+use App\Http\Controllers\Api\V1\HomeController;
+use App\Http\Controllers\Api\V1\LibraryController;
 use App\Http\Controllers\Api\V1\MediaController;
 use App\Http\Controllers\Api\V1\MediaLinkController;
 use App\Http\Controllers\Api\V1\PlaybackController;
+use App\Http\Controllers\Api\V1\PlaylistController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\SubmissionController;
 use App\Http\Controllers\Api\V1\TranscriptController;
@@ -59,6 +62,29 @@ Route::middleware('request.id')->prefix('v1')->group(function (): void {
         Route::post('/uploads/{upload}/complete', [UploadController::class, 'complete'])->whereUlid('upload');
         Route::post('/uploads/{upload}/preview', [UploadController::class, 'preview'])->whereUlid('upload');
         Route::delete('/uploads/{upload}', [UploadController::class, 'destroy'])->whereUlid('upload');
+
+        // Personalised home feed (paginated, explainable).
+        Route::get('/home', [HomeController::class, 'index']);
+
+        // Playlists and library activity.
+        Route::get('/playlists', [PlaylistController::class, 'index']);
+        Route::post('/playlists', [PlaylistController::class, 'store']);
+        Route::get('/playlists/{playlist}', [PlaylistController::class, 'show'])->whereUlid('playlist');
+        Route::patch('/playlists/{playlist}', [PlaylistController::class, 'update'])->whereUlid('playlist');
+        Route::delete('/playlists/{playlist}', [PlaylistController::class, 'destroy'])->whereUlid('playlist');
+        Route::post('/playlists/{playlist}/items', [PlaylistController::class, 'addItem'])->whereUlid('playlist');
+        Route::delete('/playlists/{playlist}/items/{item}', [PlaylistController::class, 'removeItem'])->whereUlid('playlist');
+        Route::post('/playlists/{playlist}/reorder', [PlaylistController::class, 'reorder'])->whereUlid('playlist');
+
+        Route::get('/library/likes', [LibraryController::class, 'likes']);
+        Route::post('/library/likes', [LibraryController::class, 'like']);
+        Route::delete('/library/likes/{mediaId}', [LibraryController::class, 'unlike']);
+        Route::get('/library/follows', [LibraryController::class, 'follows']);
+        Route::post('/library/follows', [LibraryController::class, 'follow']);
+        Route::delete('/library/follows/{type}/{entityId}', [LibraryController::class, 'unfollow']);
+        Route::get('/library/history', [LibraryController::class, 'history']);
+        Route::post('/library/history', [LibraryController::class, 'recordPlay']);
+        Route::delete('/library/history', [LibraryController::class, 'clearHistory']);
 
         // Submissions: owner workflow. Approval state is never client-settable.
         Route::get('/submissions', [SubmissionController::class, 'index']);

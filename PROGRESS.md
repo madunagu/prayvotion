@@ -9,7 +9,7 @@ completed **Phase 0 (bootstrap)**, **Phase 2 (identity/permissions)**, the **Flu
 foundation for §5.2/§5.4**, **Phase 3 (catalogue)**, **Phase 4 (upload orchestration &
 private storage)**, **Phase 5 (media processing & transcription)**, **Phase 6
 (editable drafts & editorial workflow)**, **Phase 7 (unified playback production)**
-and **Phase 8 (search & discovery)**.
+**Phase 8 (search & discovery)** and **Phase 9 (playlists, library & personalisation)**.
 
 ---
 
@@ -140,8 +140,14 @@ implemented in code where sensible but marked `[!]` for runtime verification.
 - [x] Tests: 13 backend + 5 Flutter new tests
 - [!] Real Meilisearch/Redis runtime + edition/licence/lag verification `[-]`
 
-### Phase 9 — Playlists, library & personalisation
-- [ ] Playlists / likes / follows / history / feed `[-]`
+### Phase 9 — Playlists, library and personalisation  ✅ *completed this session*
+- [x] Playlists, ordered items, likes, follows, history schema
+- [x] Playlist service (atomic reorder), library service (idempotent like/follow, milestone history)
+- [x] Explainable paginated feed v1 (follows, recent, likes, new, trending; published-only)
+- [x] API + Flutter playlist state surviving navigation (app-scoped Riverpod provider)
+- [x] API contract updated (`docs/api/v1.md`)
+- [x] Tests: 9 backend + 2 Flutter new tests
+- [!] Location-relevant events & editorial collections in feed `[-]`
 
 ### Phase 10 — Offline downloads & data saver
 - [ ] Download manager + platform downloads `[-]`
@@ -165,11 +171,11 @@ implemented in code where sensible but marked `[!]` for runtime verification.
 
 | Check | Command | Result |
 |---|---|---|
-| Backend tests | `php artisan test` | 113 passed, 399 assertions |
+| Backend tests | `php artisan test` | 122 passed, 441 assertions |
 | Backend format | `./vendor/bin/pint --test` | PASS (all files) |
 | Backend static analysis | `./vendor/bin/phpstan analyse --memory-limit=512M` | No errors |
 | Flutter analyze | `flutter analyze` | No issues |
-| Flutter tests | `flutter test` | 37 passed |
+| Flutter tests | `flutter test` | 39 passed |
 
 ---
 
@@ -438,11 +444,49 @@ below.
 - No labelled precision/recall corpus or search telemetry instrumentation yet.
 - Flutter search UI renders via controller only (no Figma reference; no screenshots).
 
-**Next task:** Phase 9 playlists, library & personalisation. Runtime verification
-remains `[!]` without Redis/DB services beyond SQLite tests.
+**Next task (from previous slice):** Phase 9 playlists, library & personalisation —
+completed below.
+
+### 2026-12-03 — Phase 9 playlists, library & personalisation
+**Implemented**
+- `playlists`, `playlist_items`, `likes`, `follows`, `playback_history` tables + models.
+- `PlaylistService` (owner checks, idempotent add, atomic reorder, compaction),
+  `LibraryService` (like/follow idempotent, 30s-coalesced history, clearable),
+  `FeedService` (explainable hybrid ranking: follows, recent, similar language, likes,
+  new releases, trending — published-only).
+- `PlaylistController`, `LibraryController`, `HomeController` + v1 routes;
+  `PlaylistPolicy`, resources; API contract updated.
+- Flutter `Playlist`/`PlaylistTrack` models and app-scoped `PlaylistController` whose
+  state survives bottom-nav navigation.
+
+**Bugs found and fixed**
+- Eloquent pluralized `PlaybackHistory` to `playback_histories`; pinned `$table`.
+- Playlist mutations returned 422 instead of 403 for non-owners → added policy
+  `authorize()` calls before the service.
+- PHPStan: removed impossible `null` return type, annotated generic collections.
+- Guest test reused cached auth guard → `Auth::forgetGuards()`.
+
+**Commands run**
+`./vendor/bin/pint`, `./vendor/bin/phpstan analyse`, `php artisan test`,
+`dart format .`, `flutter analyze`, `flutter test`.
+
+**Known limitations**
+- Feed is computed per request; no recommendation worker/personalisation cache yet.
+- Location-relevant events and editorial collections not included in ranking.
+- No Drift persistence of playlists yet (in-memory controller); real playlists exist
+  server-side and the UI wiring is pending.
+
+**Next task:** Phase 10 offline downloads & data saver (download manager abstraction,
+platform downloads, SQLite records, playlist downloads, Wi-Fi-only, storage/cleanup).
+Runtime verification remains `[!]` without devices/storage.
+
+---
 
 ### Repository
 - Git initialised on `main`; remote `origin` = https://github.com/madunagu/prayvotion.git.
+- Commit `1384413` created locally (phases 0–8). Push is `[!]` blocked: no GitHub
+  credentials available in this environment (interactive/keychain prompt unavailable).
+  Push with `git push -u origin main` once credentials are configured.
 
 ---
 
