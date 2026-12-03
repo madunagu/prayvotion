@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CatalogueController;
+use App\Http\Controllers\Api\V1\DownloadController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\LibraryController;
 use App\Http\Controllers\Api\V1\MediaController;
@@ -47,6 +48,7 @@ Route::middleware('request.id')->prefix('v1')->group(function (): void {
     Route::get('/media/{media}', [MediaController::class, 'show'])->whereUlid('media');
     Route::get('/media/{media}/transcript', [TranscriptController::class, 'show'])->whereUlid('media')->middleware('auth:sanctum');
     Route::get('/media/{media}/playback', [PlaybackController::class, 'show'])->whereUlid('media');
+    Route::get('/media/{media}/download', [DownloadController::class, 'show'])->whereUlid('media')->middleware('auth:sanctum');
 
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout']);

@@ -78,6 +78,7 @@ content. See `AGENTS.md` for the full list.
 
 Phase 0 (bootstrap), Phase 2 (identity/permissions), Phase 3 (catalogue), Phase 4
 (upload orchestration & private storage), Phase 5 (media processing & transcription),
-Phase 6 (editable drafts & editorial workflow), Phase 7 (unified playback production)
-and the Flutter playback/upload foundations are complete and verified. See
+Phase 6 (editable drafts & editorial workflow), Phase 7 (unified playback production),
+Phase 8 (search & discovery), Phase 9 (playlists/library/feed), Phase 10 (offline
+downloads & data saver) and the Flutter foundations are complete and verified. See
 `PROGRESS.md` for the full dashboard and what is verified vs. deferred.

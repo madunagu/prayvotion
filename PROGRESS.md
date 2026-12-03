@@ -9,7 +9,8 @@ completed **Phase 0 (bootstrap)**, **Phase 2 (identity/permissions)**, the **Flu
 foundation for §5.2/§5.4**, **Phase 3 (catalogue)**, **Phase 4 (upload orchestration &
 private storage)**, **Phase 5 (media processing & transcription)**, **Phase 6
 (editable drafts & editorial workflow)**, **Phase 7 (unified playback production)**
-**Phase 8 (search & discovery)** and **Phase 9 (playlists, library & personalisation)**.
+**Phase 8 (search & discovery)**, **Phase 9 (playlists, library & personalisation)**
+and **Phase 10 (offline downloads & data saver)**.
 
 ---
 
@@ -149,8 +150,16 @@ implemented in code where sensible but marked `[!]` for runtime verification.
 - [x] Tests: 9 backend + 2 Flutter new tests
 - [!] Location-relevant events & editorial collections in feed `[-]`
 
-### Phase 10 — Offline downloads & data saver
-- [ ] Download manager + platform downloads `[-]`
+### Phase 10 — Offline downloads & data saver  ✅ *completed this session*
+- [x] `download_entitlements` schema + `GET /media/{id}/download` descriptor (short-lived signed URL, rendition + checksum, published-only, `config/downloads.php`)
+- [x] Flutter `DownloadManager` (queue/priority, playlist downloads, Wi-Fi-only, start/pause/resume/cancel/retry, progress, checksum-ready, insufficient storage, orphan cleanup)
+- [x] Durable explicit downloads vs evictable temp cache (cache eviction never removes explicit; LRU; survive restart)
+- [x] Offline availability + partial playlist states + audio-only fallback; native `PlatformDownloader` boundary
+- [x] `DataSaverPolicy` (audio-only, minimal quality, no autoplay, Wi-Fi-only, no video)
+- [x] API contract updated (`docs/api/v1.md`, `docs/operations/offline-downloads.md`)
+- [x] Tests: 5 backend + 11 Flutter new tests
+- [!] Native Media3/AVAsset downloads + real offline-HLS device verification `[-]`
+- [!] Drift persistence + checksum verification on device + storage-usage reporting `[-]`
 
 ### Phase 11 — Administration, moderation & hardening
 - [ ] Admin UI, takedown, audit UI, security tests `[-]`
@@ -171,11 +180,11 @@ implemented in code where sensible but marked `[!]` for runtime verification.
 
 | Check | Command | Result |
 |---|---|---|
-| Backend tests | `php artisan test` | 122 passed, 441 assertions |
+| Backend tests | `php artisan test` | 127 passed, 453 assertions |
 | Backend format | `./vendor/bin/pint --test` | PASS (all files) |
 | Backend static analysis | `./vendor/bin/phpstan analyse --memory-limit=512M` | No errors |
 | Flutter analyze | `flutter analyze` | No issues |
-| Flutter tests | `flutter test` | 39 passed |
+| Flutter tests | `flutter test` | 49 passed |
 
 ---
 
@@ -476,9 +485,37 @@ completed below.
 - No Drift persistence of playlists yet (in-memory controller); real playlists exist
   server-side and the UI wiring is pending.
 
-**Next task:** Phase 10 offline downloads & data saver (download manager abstraction,
-platform downloads, SQLite records, playlist downloads, Wi-Fi-only, storage/cleanup).
-Runtime verification remains `[!]` without devices/storage.
+**Next task (from previous slice):** Phase 10 offline downloads & data saver —
+completed below.
+
+### 2026-12-03 — Phase 10 offline downloads & data saver
+**Implemented**
+- Backend `download_entitlements`, `config/downloads.php`, `DownloadService`,
+  `GET /media/{id}/download` (auth, published-only, active entitlement, short-lived
+  signed URL, rendition + checksum, data-saver ordering, offline flag).
+- Flutter `DownloadRecord`, `DownloadTaskStore` (+in-memory; Drift in production),
+  `PlatformDownloader` (+fake; Media3/AVAsset stubs), `DownloadManager`,
+  `DataSaverPolicy`.
+- `DownloadManager`: queue/priority, playlist downloads, Wi-Fi-only, data saver,
+  start/pause/resume/cancel/retry, progress, insufficient-storage, orphan cleanup,
+  durable explicit vs evictable cache (eviction never removes explicit, LRU),
+  restore on restart, offline availability + partial-playlist state, audio-only fallback.
+- Runbook `docs/operations/offline-downloads.md`; API contract updated.
+
+**Bugs found and fixed**
+- Laravel `boolean` validation rejects `"true"` string; test uses `data_saver=1`.
+- `PlatformDownloader` unused import; unbraced `if` (analyzer infos) cleaned.
+
+**Commands run**
+`./vendor/bin/pint`, `./vendor/bin/phpstan analyse`, `php artisan test`,
+`dart format .`, `flutter analyze`, `flutter test`.
+
+**Known limitations**
+- Native Media3/AVAsset downloads, real offline-HLS, device lifecycle (termination/
+  reboot/low-storage/expired-auth) not verified; in-memory store used, not Drift yet.
+- Checksum verification on device and visible storage-usage reporting are partial.
+
+**Next task:** Phase 11 administration, moderation & hardening.
 
 ---
 
