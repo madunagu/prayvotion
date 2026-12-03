@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\V1\Admin\ModerationController as AdminModerationController;
 use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -68,6 +69,9 @@ Route::middleware('request.id')->prefix('v1')->group(function (): void {
         // Personalised home feed (paginated, explainable).
         Route::get('/home', [HomeController::class, 'index']);
 
+        // Content reporting (any authenticated user; processed by admins).
+        Route::post('/reports', [AdminModerationController::class, 'report'])->middleware('throttle:10,1');
+
         // Playlists and library activity.
         Route::get('/playlists', [PlaylistController::class, 'index']);
         Route::post('/playlists', [PlaylistController::class, 'store']);
@@ -113,6 +117,15 @@ Route::middleware('request.id')->prefix('v1')->group(function (): void {
             Route::delete('/users/{user}/roles/{role}', [AdminUserController::class, 'revokeRole'])->whereUlid('user');
             Route::post('/users/{user}/deactivate', [AdminUserController::class, 'deactivate'])->whereUlid('user');
             Route::get('/audit-logs', [AdminUserController::class, 'auditLogs']);
+
+            // Moderation, takedown, user reactivation, processing health & retry.
+            Route::get('/reports', [AdminModerationController::class, 'reports']);
+            Route::post('/reports/{report}/{action}', [AdminModerationController::class, 'resolveReport'])->whereUlid('report')->whereIn('action', ['resolve', 'dismiss']);
+            Route::post('/media/{media}/takedown', [AdminModerationController::class, 'takedown'])->whereUlid('media');
+            Route::post('/users/{user}/reactivate', [AdminModerationController::class, 'reactivateUser'])->whereUlid('user');
+            Route::get('/processing/health', [AdminModerationController::class, 'processingHealth']);
+            Route::get('/processing/failed', [AdminModerationController::class, 'failedProcessing']);
+            Route::post('/processing/{stage}/retry', [AdminModerationController::class, 'retryProcessing'])->whereUlid('stage');
         });
     });
 });

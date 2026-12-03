@@ -10,4 +10,5 @@ enum PublicationStatus: string
     case PendingReview = 'pending_review';
     case Rejected = 'rejected';
     case Published = 'published';
+    case Unpublished = 'unpublished';
 }

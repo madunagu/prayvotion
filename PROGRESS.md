@@ -10,7 +10,8 @@ foundation for §5.2/§5.4**, **Phase 3 (catalogue)**, **Phase 4 (upload orchest
 private storage)**, **Phase 5 (media processing & transcription)**, **Phase 6
 (editable drafts & editorial workflow)**, **Phase 7 (unified playback production)**
 **Phase 8 (search & discovery)**, **Phase 9 (playlists, library & personalisation)**
-and **Phase 10 (offline downloads & data saver)**.
+**Phase 10 (offline downloads & data saver)** and **Phase 11 (administration,
+moderation & hardening)**.
 
 ---
 
@@ -161,8 +162,17 @@ implemented in code where sensible but marked `[!]` for runtime verification.
 - [!] Native Media3/AVAsset downloads + real offline-HLS device verification `[-]`
 - [!] Drift persistence + checksum verification on device + storage-usage reporting `[-]`
 
-### Phase 11 — Administration, moderation & hardening
-- [ ] Admin UI, takedown, audit UI, security tests `[-]`
+### Phase 11 — Administration, moderation & hardening  ✅ *completed this session*
+- [x] Content reporting + takedown (removes from public API, search & playback; atomic + outbox; audited)
+- [x] Processing health + retry controls; user reactivation
+- [x] Copyright/rights declaration (existing) + takedown; retained admin decision
+- [x] Security tests (IDOR, mass assignment, role escalation, filter injection, self-approval, key spoofing, pending-not-public) + rate limits
+- [x] Audit for privileged actions (takedown, report, reactivate, retry, roles)
+- [x] Backup/restore runbook (`docs/operations/backup-restore.md`); rebuild commands exist
+- [x] API contract updated (`docs/api/v1.md`)
+- [x] Tests: 17 backend new tests
+- [!] Flutter/Laravel admin UI panels `[-]` (API ready; no admin UI chosen)
+- [!] Real restore drill on real Postgres/S3/Redis `[-]`; malware scanning runtime `[-]`
 
 ### Phase 12 — Release readiness
 - [ ] Device matrix, load tests, DR, store assets `[-]`
@@ -180,7 +190,7 @@ implemented in code where sensible but marked `[!]` for runtime verification.
 
 | Check | Command | Result |
 |---|---|---|
-| Backend tests | `php artisan test` | 127 passed, 453 assertions |
+| Backend tests | `php artisan test` | 144 passed, 505 assertions |
 | Backend format | `./vendor/bin/pint --test` | PASS (all files) |
 | Backend static analysis | `./vendor/bin/phpstan analyse --memory-limit=512M` | No errors |
 | Flutter analyze | `flutter analyze` | No issues |
@@ -515,7 +525,39 @@ completed below.
   reboot/low-storage/expired-auth) not verified; in-memory store used, not Drift yet.
 - Checksum verification on device and visible storage-usage reporting are partial.
 
-**Next task:** Phase 11 administration, moderation & hardening.
+**Next task (from previous slice):** Phase 11 administration, moderation & hardening
+— completed below.
+
+### 2026-12-03 — Phase 11 administration, moderation & hardening
+**Implemented**
+- `content_reports` + `ContentReport`, `PublicationStatus::Unpublished`, `config/downloads`
+  hardening notes. `TakedownService` (atomic unpublish + `media.unpublished` outbox +
+  audit + synchronous index removal).
+- `ModerationController` (+admin routes): report, reports queue, resolve/dismiss,
+  takedown, reactivate, processing health, failed list, retry.
+- Rate limits on reports + admin; audit for privileged actions.
+- `docs/operations/backup-restore.md`.
+- `SecurityTest`: IDOR, mass assignment, role escalation, filter injection, pending
+  not public, admin self-approval, upload key spoofing, bad role rejection.
+
+**Bugs found and fixed**
+- `is_active` is not mass-assignable on `User` → set explicitly (`$user->is_active=true; save()`).
+- `whereIn` route constraint method name + paginated `data` wrapping for admin lists
+  → return paginator directly, drop strict `JsonResponse` return type.
+- `Role::from('emperor')` rejected by validation (422) as intended.
+- Stray committed screenshot `screens.png` removed; gitignore hardened.
+- `takedownMedia` `PublicationStatus::Unpublished` enum case added.
+
+**Commands run**
+`./vendor/bin/pint`, `./vendor/bin/phpstan analyse`, `php artisan test`, git ops.
+
+**Known limitations**
+- No admin web UI; API only. Backup/restore runbook is written but a real restore
+  drill on real services has not been run. Malware scanning runtime not present.
+- Takedown removes from search synchronously when possible + a retryable outbox
+  event; real Meilisearch runtime unverified.
+
+**Next task:** Phase 12 release readiness.
 
 ---
 
