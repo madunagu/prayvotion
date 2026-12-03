@@ -570,8 +570,10 @@ is connected; Android SDK + licenses are present. A debug Android APK build is
 running in the background (not yet confirmed). `screen.png` was provided as the
 mobile design reference, but **this model cannot read images**, so no design values
 were invented; share a textual description to apply styling. `plan.md` contains no
-"Next.js" requirement; a `apps/web` **Next.js** scaffold was added on explicit user
-instruction (npm install running in background; not yet verified).
+"Next.js" requirement; `apps/web` **Next.js (React/App Router/TS) user-facing web platform** added on explicit user
+instruction; recorded in `plan.md`. `npm install`, `npm run lint` and `npm run build` **verified**
+(clean retry; needs Node ≥22.13.0; this env has v22.6.0). Feature screens not yet built; no design
+values invented from the unreadable `screen.png`.
 
 ---
 

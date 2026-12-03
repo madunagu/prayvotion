@@ -15,8 +15,9 @@ Live execution status: [`PROGRESS.md`](PROGRESS.md).
 apps/
   api/       Laravel 12 modular monolith (PHP 8.2) — source of truth
   mobile/    Flutter app (primary user experience)
-  web/       Next.js web app (per explicit project choice; `plan.md` itself prefers
-             a responsive Laravel admin panel for web admin, see §13)
+  web/       Next.js (React, App Router, TS) **user-facing web platform** —
+             same core features for web users; Laravel `/api/v1` is the source of
+             truth; server-side authorization; no unapproved media exposed.
 services/
   media-worker/          FFmpeg/ffprobe processing worker (planned, Phase 5)
   transcription-worker/  faster-whisper worker (planned, Phase 5)

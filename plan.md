@@ -14,6 +14,8 @@ Build a cross-platform streaming platform in which registered users can upload a
 The core user platform is the Flutter mobile application. It must provide:
 
 - A personalised discovery feed.
+
+A **Next.js (React) web platform is also user-facing** (`apps/web`), not merely an admin tool. It must offer the same core user capabilities as the mobile app for people who prefer web: personalised discovery; global search (incl. lyric/transcript timestamp jumps); persistent player with audio/video modes and quality; playlists, likes, follows and history; uploads with editable drafts and submission tracking; downloads where the platform allows; ministers/artists/events/organisation/venue/location browsing; profile/settings. Laravel remains the single API source of truth and enforces all authorization; **no unapproved media is public** on any platform. This Next.js web direction was added on explicit product instruction; it complements, and does not replace, the Flutter app. (The original plan text only specified Flutter + a responsive Laravel admin panel; the Next.js user-facing web app is an added platform.)
 - Search by title, artist, event, organisation, location, lyrics and spoken transcription.
 - Search results that can jump to the matching timestamp.
 - A persistent player with audio-only and video modes.
@@ -1490,6 +1492,8 @@ Never assume a temporary streaming cache is a durable download. Explicit downloa
 # 13. Admin experience
 
 The first release may use a responsive Laravel admin panel rather than implementing all administrative tools in Flutter. A web admin panel is preferable for detailed review, bulk catalogue maintenance and audit inspection.
+
+The **user-facing web app is separate**: a Next.js application (`apps/web`) reusing the same Laravel `/api/v1` contract and server-side authorization. Admin/moderation tools may live in a responsive Laravel panel or in the Next.js app; authorization is always server-side.
 
 Admin features:
 - Review queue with filters.
