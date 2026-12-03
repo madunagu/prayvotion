@@ -174,8 +174,14 @@ implemented in code where sensible but marked `[!]` for runtime verification.
 - [!] Flutter/Laravel admin UI panels `[-]` (API ready; no admin UI chosen)
 - [!] Real restore drill on real Postgres/S3/Redis `[-]`; malware scanning runtime `[-]`
 
-### Phase 12 — Release readiness
-- [ ] Device matrix, load tests, DR, store assets `[-]`
+### Phase 12 — Release readiness  ← *current vertical slice*
+- [x] Production gap report (`docs/architecture/phase-12-gap-report.md`)
+- [x] Monitoring config (Prometheus + Grafana + alerts) + runbook
+- [x] Incident-response runbook; backup/restore (existing)
+- [x] Privacy/terms/copyright templates; app-store readiness checklist
+- [x] k6 load-test skeleton; release-build doc
+- [!] Real device matrix, real load test, real DR restore drill, real store submission `[-]`
+- [!] No-known-critical-defects == app logic verified, not external pentest `[-]`
 
 ---
 
@@ -558,6 +564,14 @@ completed below.
   event; real Meilisearch runtime unverified.
 
 **Next task:** Phase 12 release readiness.
+
+**Phase 12 notes.** A physical Android device (TECNO KI7, Android 13, authorized)
+is connected; Android SDK + licenses are present. A debug Android APK build is
+running in the background (not yet confirmed). `screen.png` was provided as the
+mobile design reference, but **this model cannot read images**, so no design values
+were invented; share a textual description to apply styling. `plan.md` contains no
+"Next.js" requirement; a `apps/web` **Next.js** scaffold was added on explicit user
+instruction (npm install running in background; not yet verified).
 
 ---
 

@@ -1,0 +1,51 @@
+# Alerting rules (plan §8.8, §17). Wire Alertmanager; route by severity.
+groups:
+  - name: prayvotion
+    rules:
+      - alert: ApiHighErrorRate
+        expr: rate(http_requests_total{status=~"5.."}[5m]) > 0.05
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: 'API 5xx error rate above 5%' }
+
+      - alert: ApiHighLatency
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: 'API p95 latency above 1s' }
+
+      - alert: QueueGrowth
+        expr: laravel_queue_size > 1000
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: 'Queue backlog growing' }
+
+      - alert: ProcessingStuckJobs
+        expr: increase(processing_stage_retryable_failed_total[15m]) > 10
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: 'Processing stages failing repeatedly' }
+
+      - alert: SearchIndexingLag
+        expr: search_outbox_pending_total > 500
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: 'Search indexing lag high' }
+
+      - alert: StorageExhaustion
+        expr: storage_available_bytes / storage_total_bytes < 0.1
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: 'Object storage nearly full' }
+
+      - alert: PlaybackStartupDegraded
+        expr: playback_startup_seconds_p95 > 5
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: 'Playback startup slow' }
+
+      - alert: UploadSuccessLow
+        expr: rate(upload_failed_total[15m]) > rate(upload_completed_total[15m])
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: 'Upload success rate dropping' }
