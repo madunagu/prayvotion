@@ -1,0 +1,86 @@
+// Types matching the Laravel `/api/v1` contract (docs/api/v1.md). Server is source of truth.
+
+export type PublicationStatus = 'draft' | 'pending_review' | 'rejected' | 'published' | 'unpublished';
+
+export interface ApiUser {
+  id: string;
+  name: string;
+  email: string;
+  is_active: boolean;
+  roles: string[];
+  created_at: string;
+}
+
+export interface Media {
+  id: string;
+  title: string;
+  description?: string | null;
+  media_type: 'audio' | 'video';
+  duration_ms?: number | null;
+  primary_language?: string | null;
+  publication_status: PublicationStatus;
+  is_public: boolean;
+  owner_id: string;
+  published_at?: string | null;
+  artists?: string[];
+  events?: string[];
+  organisations?: string[];
+  genres?: string[];
+}
+
+export interface SearchResult {
+  type: 'media' | 'transcript_segment';
+  id: string;
+  title: string;
+  excerpt?: string | null;
+  match_type: string;
+  start_ms?: number | null;
+  end_ms?: number | null;
+  transcript_version?: number | null;
+  segment_id?: string | null;
+  language?: string | null;
+}
+
+export interface RenditionDescriptor {
+  id: string;
+  bitrate?: number | null;
+  codec?: string | null;
+  width?: number | null;
+  height?: number | null;
+  duration_ms?: number | null;
+}
+
+export interface PlaybackDescriptor {
+  media_id: string;
+  duration_ms: number;
+  package_version: number;
+  available_modes: Array<'audio' | 'video'>;
+  manifest: { url: string; expires_in: number; protected_children?: Array<{ object_key: string; url: string }> };
+  audio_renditions: RenditionDescriptor[];
+  video_renditions: RenditionDescriptor[];
+  transcript: { available: boolean; version?: number | null; language?: string | null };
+  download_entitlement: boolean;
+}
+
+export interface Playlist {
+  id: string;
+  title: string;
+  description?: string | null;
+  visibility: 'private' | 'public';
+  items?: Array<{ id: string; media_id: string; position: number }>;
+}
+
+export interface FeedItem {
+  media_id: string;
+  title: string;
+  media_type: 'audio' | 'video';
+  score: number;
+  reasons: string[];
+}
+
+export interface CatalogueEntity {
+  id: string;
+  type?: string | null;
+  name: string;
+  aliases?: string[];
+}

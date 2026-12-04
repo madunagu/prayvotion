@@ -1,0 +1,95 @@
+// Thin typed client for the Laravel `/api/v1` contract. Token kept in memory +
+// localStorage on the web; no secrets are committed. No client-side authorization
+// trust — the server re-checks everything.
+
+import type {
+  ApiUser,
+  CatalogueEntity,
+  FeedItem,
+  Media,
+  PlaybackDescriptor,
+  Playlist,
+  SearchResult,
+} from './types';
+
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:8000/api/v1';
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+function getToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  return window.localStorage.getItem('prayvotion_token');
+}
+
+export function setToken(token: string | null): void {
+  if (typeof window === 'undefined') return;
+  if (token) window.localStorage.setItem('prayvotion_token', token);
+  else window.localStorage.removeItem('prayvotion_token');
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = getToken();
+  const headers = new Headers(init.headers);
+  headers.set('Accept', 'application/json');
+  if (init.body) headers.set('Content-Type', 'application/json');
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  } catch {
+    throw new ApiError('Network error. Check your connection.', 0);
+  }
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new ApiError(body.message ?? `Request failed (${response.status}).`, response.status);
+  }
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+export const api = {
+  // auth
+  me: () => request<{ data: ApiUser }>('/me').then((r) => r.data),
+  login: (email: string, password: string) =>
+    request<{ data: { token: string; user: ApiUser } }>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }).then((r) => r.data),
+  register: (name: string, email: string, password: string, password_confirmation: string) =>
+    request<{ data: { token: string; user: ApiUser } }>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ name, email, password, password_confirmation }),
+    }).then((r) => r.data),
+  logout: () => request<{ message: string }>('/auth/logout', { method: 'POST' }),
+
+  // discovery + search
+  home: (page = 1, limit = 20) =>
+    request<{ data: FeedItem[] }>(`/home?page=${page}&limit=${limit}`).then((r) => r.data),
+  search: (q: string, scope: 'all' | 'media' | 'lyrics' = 'all', limit = 20) =>
+    request<{ data: SearchResult[] }>(`/search?q=${encodeURIComponent(q)}&scope=${scope}&limit=${limit}`).then((r) => r.data),
+
+  // media + playback
+  media: (id: string) => request<{ data: Media }>(`/media/${id}`).then((r) => r.data),
+  playback: (id: string) => request<{ data: PlaybackDescriptor }>(`/media/${id}/playback`).then((r) => r.data),
+  transcript: (id: string, fromMs = 0, toMs = 30000) =>
+    request<{ data: unknown }>(`/media/${id}/transcript?from_ms=${fromMs}&to_ms=${toMs}`).then((r) => r.data),
+
+  // catalogue
+  catalogue: (type: string, q?: string) =>
+    request<{ data: CatalogueEntity[] }>(`/catalogue/${type}${q ? `?q=${encodeURIComponent(q)}` : ''}`).then((r) => r.data),
+
+  // library
+  playlists: () => request<{ data: Playlist[] }>('/playlists').then((r) => r.data),
+  likes: () => request<{ data: Media[] }>('/library/likes').then((r) => r.data),
+  follows: () => request<{ data: Array<{ followable_type: string; followable_id: string }> }>('/library/follows').then((r) => r.data),
+};

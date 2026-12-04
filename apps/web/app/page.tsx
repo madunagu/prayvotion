@@ -1,69 +1,51 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+'use client';
 
-export default function Home() {
+import { useEffect, useState } from 'react';
+import { api } from '@/lib/api';
+import type { FeedItem } from '@/lib/types';
+
+type LoadState = 'loading' | 'success' | 'error' | 'offline';
+
+export default function HomePage() {
+  const [items, setItems] = useState<FeedItem[]>([]);
+  const [status, setStatus] = useState<LoadState>('loading');
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .home(1, 20)
+      .then((data) => {
+        if (cancelled) return;
+        setItems(data);
+        setStatus('success');
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setStatus(error?.status === 0 ? 'offline' : 'error');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <section>
+      <h1>Home</h1>
+      <p>Personalised discovery, continue listening, recommendations and trending media.</p>
+
+      {status === 'loading' && <p>Loading…</p>}
+      {status === 'offline' && <p role="alert">You appear to be offline. Downloaded content remains available.</p>}
+      {status === 'error' && <p role="alert">Couldn&apos;t load your feed. Please retry.</p>}
+      {status === 'success' && items.length === 0 && <p>Nothing yet. Try searching or uploading.</p>}
+
+      <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: '0.5rem' }}>
+        {items.map((item) => (
+          <li key={item.media_id} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '0.75rem' }}>
+            <a href={`/media/${item.media_id}`}>{item.title}</a>
+            <div style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>{item.reasons.join(' · ')}</div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

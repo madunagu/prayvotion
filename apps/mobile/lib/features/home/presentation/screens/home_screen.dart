@@ -26,16 +26,19 @@ class HomeScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: () async {
-              await ref.read(playbackControllerProvider).loadQueue([
+              final controller = ref.read(playbackControllerProvider);
+              await controller.loadQueue([
                 const MediaPlaybackItem(
                   mediaId: 'sample-1',
                   title: 'Sample Worship Song',
                   artistNames: ['Sample Minister'],
                   artworkUrl: '',
                   hasAudio: true,
-                  hasVideo: true,
+                  hasVideo: false,
+                  sourceUrl: 'asset:sample_tone.wav',
                 ),
               ]);
+              await controller.play();
               if (context.mounted) context.push('/now-playing');
             },
             icon: const Icon(Icons.play_arrow),

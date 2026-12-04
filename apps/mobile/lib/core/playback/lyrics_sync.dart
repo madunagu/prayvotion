@@ -61,6 +61,9 @@ final class LyricsSync {
     return _segments.sublist(start, end);
   }
 
+  /// The ordered segments, for rendering.
+  List<LyricSegment> get segments => List.unmodifiable(_segments);
+
   /// Seeks result from tapping a timestamped line.
   Duration startOf(int index) =>
       Duration(milliseconds: _segments[index].startMs);

@@ -15,6 +15,11 @@ class MediaPlaybackItem {
   final bool hasAudio;
   final bool hasVideo;
 
+  /// Playable source for the active representation. `asset:<name>` for a bundled
+  /// asset, or an https URL / short-lived signed HLS manifest in production. The
+  /// native engine owns rendering; UI never constructs this.
+  final String? sourceUrl;
+
   const MediaPlaybackItem({
     required this.mediaId,
     required this.title,
@@ -22,6 +27,7 @@ class MediaPlaybackItem {
     required this.artworkUrl,
     required this.hasAudio,
     required this.hasVideo,
+    this.sourceUrl,
   });
 
   Set<PlaybackMode> get availableModes => {
