@@ -1,59 +1,162 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/playback/lyrics_sync.dart';
+import '../../../../core/playback/playback_controller.dart';
 import '../../../../core/playback/playback_providers.dart';
+import '../../../../core/playback/playback_state.dart';
+import '../../../../core/playback/repeat_mode.dart';
 import '../../../../core/playback/unified_media_player.dart';
 
 /// Separate immersive route, not a sixth bottom-navigation destination.
-/// Lyrics-first; a labelled transcript/lyric source is never presented as verified.
-class NowPlayingScreen extends ConsumerWidget {
+/// Lyrics-first: the active line is animated, manual scrolling suspends
+/// auto-follow, and machine transcript is labelled distinctly from lyrics.
+class NowPlayingScreen extends ConsumerStatefulWidget {
   const NowPlayingScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NowPlayingScreen> createState() => _NowPlayingScreenState();
+}
+
+class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
+  final ScrollController _lyricsController = ScrollController();
+  bool _manualScroll = false;
+
+  static const _sampleLyrics = [
+    LyricSegment(startMs: 0, endMs: 1500, text: '♪', source: 'transcript'),
+    LyricSegment(
+      startMs: 1500,
+      endMs: 3000,
+      text: 'Sample worship tone',
+      source: 'lyric',
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _lyricsController.addListener(() {
+      // User-driven scroll suspends auto-follow; programmatic jumps set the flag off.
+      if (_lyricsController.position.isScrollingNotifier.value) {
+        if (mounted && !_manualScroll) setState(() => _manualScroll = true);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _lyricsController.dispose();
+    super.dispose();
+  }
+
+  void _followCurrent(int activeIndex, bool reduced) {
+    if (_manualScroll || activeIndex < 0) return;
+    final t = tokens(context);
+    _lyricsController.animateTo(
+      activeIndex * 72.0,
+      duration: reduced ? Duration.zero : t.medium,
+      curve: t.curve,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(playbackStateProvider).value;
     final controller = ref.read(playbackControllerProvider);
     final item = state?.current;
+    final t = tokens(context);
+    final reduced = MediaQuery.of(context).disableAnimations;
 
-    final lyrics = LyricsSync.from(const [
-      LyricSegment(startMs: 0, endMs: 1500, text: '♪', source: 'transcript'),
-      LyricSegment(
-        startMs: 1500,
-        endMs: 3000,
-        text: 'Sample worship tone',
-        source: 'lyric',
-      ),
-    ]);
-    final activeIndex = lyrics.activeIndexAt(
-      state?.snapshot.position.inMilliseconds ?? 0,
+    final lyrics = LyricsSync.from(_sampleLyrics);
+    final positionMs = state?.snapshot.position.inMilliseconds ?? 0;
+    final activeIndex = lyrics.activeIndexAt(positionMs);
+
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _followCurrent(activeIndex, reduced),
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Now Playing'), centerTitle: true),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              item?.title ?? 'Nothing playing',
-              style: Theme.of(context).textTheme.headlineSmall,
-              textAlign: TextAlign.center,
+            CupertinoNavigationBar(
+              middle: const Text('Now Playing'),
+              leading: CupertinoButton(
+                padding: EdgeInsets.zero,
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Icon(CupertinoIcons.chevron_down),
+              ),
+              trailing: CupertinoButton(
+                padding: EdgeInsets.zero,
+                onPressed: () => _showQualitySheet(context, controller, state),
+                child: const Icon(CupertinoIcons.slider_horizontal_3),
+              ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              item?.artistNames.join(', ') ?? '',
-              style: Theme.of(context).textTheme.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: ListView(
+            // Compact header + atmospheric artwork identity.
+            Padding(
+              padding: EdgeInsets.all(t.spacingMd),
+              child: Row(
                 children: [
-                  for (var i = 0; i < lyrics.segments.length; i++)
-                    _lyricRow(context, lyrics, i, activeIndex),
+                  Hero(
+                    tag: 'artwork-${item?.mediaId}',
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        width: 56,
+                        height: 56,
+                        color: Theme.of(context).colorScheme.primaryContainer,
+                        child: const Icon(CupertinoIcons.music_albums),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: t.spacingSm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item?.title ?? 'Nothing playing',
+                          style: AppTextStyles.title(context),
+                        ),
+                        Text(
+                          item?.artistNames.join(', ') ?? '',
+                          style: AppTextStyles.metadata(context),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
+              ),
+            ),
+            if (_manualScroll)
+              Align(
+                alignment: Alignment.centerRight,
+                child: CupertinoButton(
+                  onPressed: () {
+                    setState(() => _manualScroll = false);
+                    _followCurrent(activeIndex, reduced);
+                  },
+                  child: const Text('Back to current lyric'),
+                ),
+              ),
+            // Lyrics occupy the main area.
+            Expanded(
+              child: ListView.builder(
+                controller: _lyricsController,
+                itemCount: lyrics.segments.length,
+                itemBuilder: (context, index) {
+                  final segment = lyrics.segments[index];
+                  return _LyricLine(
+                    text: segment.text,
+                    source: segment.source,
+                    active: index == activeIndex,
+                    onTap: () => controller.seek(lyrics.startOf(index)),
+                  );
+                },
               ),
             ),
             _progressSlider(
@@ -61,51 +164,96 @@ class NowPlayingScreen extends ConsumerWidget {
               position: state?.snapshot.position ?? Duration.zero,
               onSeek: (position) => controller.seek(position),
             ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                IconButton(
-                  tooltip: state?.mode == PlaybackMode.video ? 'Mode' : 'Mode',
-                  icon: Icon(
-                    state?.mode == PlaybackMode.video
-                        ? Icons.movie
-                        : Icons.audiotrack,
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: t.spacingMd),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  CupertinoButton(
+                    onPressed: () => controller.setMode(
+                      state?.mode == PlaybackMode.video
+                          ? PlaybackMode.audio
+                          : PlaybackMode.video,
+                    ),
+                    child: Icon(
+                      state?.mode == PlaybackMode.video
+                          ? CupertinoIcons.video_camera
+                          : CupertinoIcons.music_note,
+                    ),
                   ),
-                  onPressed: () => controller.setMode(
-                    state?.mode == PlaybackMode.video
-                        ? PlaybackMode.audio
-                        : PlaybackMode.video,
+                  CupertinoButton(
+                    onPressed: () => controller.previous(),
+                    child: const Icon(CupertinoIcons.backward_fill),
                   ),
-                ),
-                IconButton(
-                  tooltip: state?.snapshot.isPlaying == true ? 'Pause' : 'Play',
-                  icon: Icon(
-                    state?.snapshot.isPlaying == true
-                        ? Icons.pause
-                        : Icons.play_arrow,
+                  AnimatedScale(
+                    scale: state?.snapshot.isPlaying == true ? 1.1 : 1.0,
+                    duration: reduced ? Duration.zero : t.fast,
+                    curve: t.curve,
+                    child: CupertinoButton(
+                      onPressed: controller.togglePlay,
+                      child: Icon(
+                        state?.snapshot.isPlaying == true
+                            ? CupertinoIcons.pause_circle_fill
+                            : CupertinoIcons.play_circle_fill,
+                        size: 44,
+                      ),
+                    ),
                   ),
-                  iconSize: 36,
-                  onPressed: controller.togglePlay,
-                ),
-                IconButton(
-                  tooltip: 'Quality',
-                  icon: const Icon(Icons.settings_rounded),
-                  onPressed: () => controller.setQuality(
-                    state?.quality == QualityPreset.auto
-                        ? QualityPreset.low
-                        : QualityPreset.auto,
+                  CupertinoButton(
+                    onPressed: () => controller.next(),
+                    child: const Icon(CupertinoIcons.forward_fill),
                   ),
-                ),
-              ],
+                  CupertinoButton(
+                    onPressed: () => controller.setRepeatMode(
+                      state?.repeatMode == RepeatMode.off
+                          ? RepeatMode.all
+                          : state?.repeatMode == RepeatMode.all
+                          ? RepeatMode.one
+                          : RepeatMode.off,
+                    ),
+                    child: const Icon(CupertinoIcons.repeat),
+                  ),
+                ],
+              ),
             ),
+            SizedBox(height: t.spacingMd),
           ],
         ),
       ),
     );
   }
 
-  /// Clamps value into [min,max] so transient position>duration stream states
-  /// cannot throw an out-of-range Slider assertion while audio loads/seeks.
+  void _showQualitySheet(
+    BuildContext context,
+    PlaybackController controller,
+    PlaybackState? state,
+  ) {
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (context) => CupertinoActionSheet(
+        title: const Text('Quality'),
+        message: const Text(
+          'Maps only to renditions available in the package.',
+        ),
+        actions: QualityPreset.values
+            .map(
+              (preset) => CupertinoActionSheetAction(
+                onPressed: () {
+                  controller.setQuality(preset);
+                  Navigator.pop(context);
+                },
+                child: Text(preset.name),
+              ),
+            )
+            .toList(),
+        cancelButton: CupertinoActionSheetAction(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+      ),
+    );
+  }
+
   Widget _progressSlider({
     required Duration duration,
     required Duration position,
@@ -117,30 +265,54 @@ class NowPlayingScreen extends ConsumerWidget {
         ? maxMs
         : (valueMs > 0 ? valueMs : 1.0);
     final value = valueMs.clamp(0.0, upper);
-    return Slider(
-      min: 0,
-      max: upper,
-      value: value,
-      onChanged: (v) => onSeek(Duration(milliseconds: v.toInt())),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: CupertinoSlider(
+        min: 0,
+        max: upper,
+        value: value,
+        onChanged: (v) => onSeek(Duration(milliseconds: v.toInt())),
+      ),
     );
   }
+}
 
-  Widget _lyricRow(
-    BuildContext context,
-    LyricsSync lyrics,
-    int index,
-    int activeIndex,
-  ) {
-    final segment = lyrics.segments[index];
-    final active = index == activeIndex;
-    return ListTile(
-      dense: true,
-      title: Text(
-        segment.text,
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-          fontWeight: active ? FontWeight.bold : FontWeight.normal,
-          color: active ? Theme.of(context).colorScheme.primary : null,
+class _LyricLine extends StatelessWidget {
+  const _LyricLine({
+    required this.text,
+    required this.source,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String text;
+  final String source;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = tokens(context);
+    final reduced = MediaQuery.of(context).disableAnimations;
+    return Semantics(
+      button: true,
+      label: '$text ($source lyric line)',
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: reduced ? Duration.zero : t.medium,
+          curve: t.curve,
+          height: 72,
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: t.spacingMd),
+          transform: active
+              ? Matrix4.diagonal3Values(1.04, 1.04, 1)
+              : Matrix4.identity(),
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.lyric(context, active: active),
+          ),
         ),
       ),
     );

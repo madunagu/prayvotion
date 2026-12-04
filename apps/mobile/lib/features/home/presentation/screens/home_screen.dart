@@ -1,11 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_client.dart';
 import '../../../../core/api/api_providers.dart';
 import '../../../../core/playback/playback_providers.dart';
 import '../../../../core/playback/unified_media_player.dart';
+import '../../../../core/widgets/app_widgets.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -16,7 +18,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   List<dynamic> _feed = const [];
-  String _status = 'idle'; // idle | loading | success | error
+  String _status = 'idle'; // idle | loading | success | error | offline
   String _source = '—';
   String _error = '';
 
@@ -33,8 +35,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _error = '';
     });
     try {
-      final signedIn = await api.isAuthenticated;
-      if (!signedIn) {
+      if (!await api.isAuthenticated) {
         await api.login(devDemoEmail, devDemoPassword);
       }
       final feed = await api.home();
@@ -48,93 +49,104 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          _status = 'error';
+          _status = error.toString().contains('Cannot reach')
+              ? 'offline'
+              : 'error';
           _error = '$error';
         });
       }
     }
   }
 
+  Future<void> _playDemo() async {
+    final controller = ref.read(playbackControllerProvider);
+    await controller.loadQueue([
+      const MediaPlaybackItem(
+        mediaId: 'sample-1',
+        title: 'Sample Worship Song',
+        artistNames: ['Sample Minister'],
+        artworkUrl: '',
+        hasAudio: true,
+        hasVideo: false,
+        sourceUrl: 'asset:sample_tone.wav',
+      ),
+    ]);
+    await controller.play();
+    if (mounted) context.push('/now-playing');
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Home')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const Text(
-            'Discover',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+    final t = tokens(context);
+    return CustomScrollView(
+      slivers: [
+        CupertinoSliverNavigationBar(
+          largeTitle: const Text('Home'),
+          trailing: CupertinoButton(
+            padding: EdgeInsets.zero,
+            onPressed: _loadServerData,
+            child: const Icon(CupertinoIcons.refresh),
           ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Server: $_source', style: const TextStyle(fontSize: 12)),
-                const SizedBox(height: 8),
-                if (_status == 'loading') const Text('Loading server feed…'),
-                if (_status == 'error') ...[
-                  Text(
-                    'Error: $_error',
-                    style: const TextStyle(color: Colors.red),
-                  ),
-                  TextButton(
-                    onPressed: _loadServerData,
-                    child: const Text('Retry'),
-                  ),
-                ],
-                if (_status == 'success' && _feed.isEmpty)
-                  const Text('Server feed is empty.'),
-                if (_status == 'success')
-                  for (final item in _feed.take(10))
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        item is Map
-                            ? (item['title']?.toString() ?? 'Untitled')
-                            : '$item',
-                      ),
-                      subtitle: Text(
-                        item is Map
-                            ? 'reasons: ${(item['reasons'] as List?)?.join(", ") ?? "—"}'
-                            : '',
-                      ),
-                      onTap: item is Map && item['media_id'] != null
-                          ? () => context.push('/media/${item['media_id']}')
-                          : null,
-                    ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: () async {
-              final controller = ref.read(playbackControllerProvider);
-              await controller.loadQueue([
-                const MediaPlaybackItem(
-                  mediaId: 'sample-1',
-                  title: 'Sample Worship Song',
-                  artistNames: ['Sample Minister'],
-                  artworkUrl: '',
-                  hasAudio: true,
-                  hasVideo: false,
-                  sourceUrl: 'asset:sample_tone.wav',
+        ),
+        SliverPadding(
+          padding: EdgeInsets.all(t.spacingMd),
+          sliver: SliverList(
+            delegate: SliverChildListDelegate([
+              AppSectionHeader(
+                title: 'Discover',
+                action: Text(
+                  'Server: $_source',
+                  style: AppTextStyles.metadata(context),
                 ),
-              ]);
-              await controller.play();
-              if (context.mounted) context.push('/now-playing');
-            },
-            icon: const Icon(Icons.play_arrow),
-            label: const Text('Play sample (demo)'),
+              ),
+              SizedBox(height: t.spacingSm),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Personalised for you',
+                      style: AppTextStyles.title(context),
+                    ),
+                    SizedBox(height: t.spacingSm),
+                    if (_status == 'success')
+                      for (final item in _feed.take(10))
+                        AppListRow(
+                          title: item is Map
+                              ? (item['title']?.toString() ?? 'Untitled')
+                              : '$item',
+                          subtitle: item is Map
+                              ? 'why: ${(item['reasons'] as List?)?.join(", ") ?? "—"}'
+                              : null,
+                          heroTag: item is Map
+                              ? 'feed-${item['media_id']}'
+                              : null,
+                          onTap: item is Map && item['media_id'] != null
+                              ? () => context.push('/media/${item['media_id']}')
+                              : null,
+                        ),
+                    if (_status != 'success' || _feed.isEmpty)
+                      AppAsyncState(
+                        status: _status,
+                        error: _error,
+                        onRetry: _loadServerData,
+                        emptyMessage: 'Server feed is empty.',
+                      ),
+                  ],
+                ),
+              ),
+              SizedBox(height: t.spacingMd),
+              AppSectionHeader(title: 'Try a demo'),
+              AppPrimaryButton(
+                label: 'Play sample (demo)',
+                icon: CupertinoIcons.play_fill,
+                onPressed: _playDemo,
+              ),
+              SizedBox(height: t.spacingLg),
+            ]),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

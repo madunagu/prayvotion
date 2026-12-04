@@ -1,22 +1,23 @@
-# Visual validation
+# Visual validation (plan §5.3.6)
 
-> Screenshot comparison process and known deviations (plan §5.3.6). No device or
-> Figma frames available in the current environment; no screenshots captured yet.
+## Reference status
+- Figma: none configured; no frame URLs supplied.
+- `design/screen.png`: user-supplied image; **this model cannot read images**.
+  No measurements, colours or component properties have been extracted or invented.
+- Implementation uses iOS system conventions and is documented as such.
 
-## Process
-For each screen: record reference frame, target device/viewport, expected states, take
-an emulator screenshot at matching viewport and system text scale, compare, correct
-composition/spacing/typography/crop/safe areas/states, then report deviations.
+## Device/viewport
+Physical TECNO KI7 (Android 13, 1080×2232) used for runtime checks; compact phone
+and tablet layouts supported. iOS device validation is `[!]` blocked (incomplete
+Xcode in this environment).
 
-## Targets
-- Compact iPhone-sized viewport.
-- Representative Android viewport.
-- Larger devices/tablets where supported.
+## Checks performed / to perform
+Safe areas (`SafeArea`), 5-tab coexistence with global mini-player, large-title
+collapse, text scaling (`TextTheme`), dark mode, empty/error/offline/loading states,
+tap targets, swipe-back transitions, reduced motion (`MediaQuery.disableAnimations`).
 
-## Checks
-Safe areas/system bars · hierarchy/alignment · spacing/dimensions · typography ·
-image aspect/crop · scroll/sticky behaviour · mini-player + bottom-nav coexistence ·
-loading/empty/error/offline/selected states · accessibility text scaling/touch targets.
-
-## Baseline results
-_pending_
+## Screenshot comparison
+Cannot compare against `screen.png` without image reading. Record deviations as
+**unresolved — no design frame access**, not as intentional parity. When Figma
+access is available: capture device screenshots, compare frames, correct
+composition/spacing/typography/crop/safe areas/states, and update this file.

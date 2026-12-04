@@ -1,10 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_providers.dart';
+import '../../../../core/widgets/app_widgets.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -20,6 +22,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   String _status = 'idle';
   String _error = '';
   String _scope = 'all';
+  static const _scopes = ['all', 'media', 'lyrics'];
+  static const _scopeLabels = ['All', 'Songs', 'Lyrics'];
 
   @override
   void initState() {
@@ -61,7 +65,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          _status = 'error';
+          _status = error.toString().contains('Cannot reach')
+              ? 'offline'
+              : 'error';
           _error = '$error';
         });
       }
@@ -77,76 +83,70 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Search')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: TextField(
+    final t = tokens(context);
+    return CustomScrollView(
+      slivers: [
+        const CupertinoSliverNavigationBar(largeTitle: Text('Search')),
+        SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: t.spacingMd),
+          sliver: SliverToBoxAdapter(
+            child: CupertinoSearchTextField(
               controller: _controller,
               onChanged: _onChanged,
-              decoration: const InputDecoration(
-                hintText: 'Songs, lyrics, ministers, events',
-                prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
-              ),
+              placeholder: 'Songs, lyrics, ministers, events',
             ),
           ),
-          Wrap(
-            spacing: 8,
-            children: ['all', 'media', 'lyrics']
-                .map(
-                  (scope) => FilterChip(
-                    label: Text(scope),
-                    selected: _scope == scope,
-                    onSelected: (_) {
-                      setState(() => _scope = scope);
-                      _search(_controller.text.trim());
-                    },
-                  ),
-                )
-                .toList(),
+        ),
+        SliverPadding(
+          padding: EdgeInsets.symmetric(
+            vertical: t.spacingSm,
+            horizontal: t.spacingMd,
           ),
-          Expanded(
-            child: _status == 'loading'
-                ? const Center(child: CircularProgressIndicator())
-                : _status == 'error'
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(
-                        'Error: $_error',
-                        style: const TextStyle(color: Colors.red),
-                      ),
-                    ),
-                  )
-                : _results.isEmpty
-                ? const Center(child: Text('No results. Try another query.'))
-                : ListView.builder(
-                    itemCount: _results.length,
-                    itemBuilder: (context, index) {
-                      final item = _results[index] as Map;
-                      final start = item['start_ms'];
-                      return ListTile(
-                        title: Text(item['title']?.toString() ?? 'Untitled'),
-                        subtitle: Text(
-                          '${item['type']} · match: ${item['match_type']}'
-                          '${start != null ? ' · ${Duration(milliseconds: (start as num).toInt())}' : ''}',
-                        ),
-                        onTap: () {
-                          final id = item['media_id']?.toString();
-                          if (id != null) {
-                            final t = start != null ? '?t=$start' : '';
-                            context.push('/media/$id$t');
-                          }
-                        },
-                      );
-                    },
-                  ),
+          sliver: SliverToBoxAdapter(
+            child: AppSegmentedControl<String>(
+              values: _scopes,
+              labels: _scopeLabels,
+              selected: _scope,
+              onChanged: (value) {
+                setState(() => _scope = value);
+                _search(_controller.text.trim());
+              },
+            ),
           ),
-        ],
-      ),
+        ),
+        if (_status != 'success' || _results.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: AppAsyncState(
+              status: _status,
+              error: _error,
+              onRetry: () => _search(_controller.text.trim()),
+              emptyMessage: 'No results. Try a correction or different filter.',
+            ),
+          )
+        else
+          SliverList.builder(
+            itemCount: _results.length,
+            itemBuilder: (context, index) {
+              final item = _results[index] as Map;
+              final start = item['start_ms'];
+              return AppListRow(
+                title: item['title']?.toString() ?? 'Untitled',
+                subtitle:
+                    '${item['type']} · match: ${item['match_type']}'
+                    '${start != null ? ' · ${Duration(milliseconds: (start as num).toInt())}' : ''}',
+                heroTag: 'search-${item['media_id']}',
+                onTap: () {
+                  final id = item['media_id']?.toString();
+                  if (id != null) {
+                    final tt = start != null ? '?t=$start' : '';
+                    context.push('/media/$id$tt');
+                  }
+                },
+              );
+            },
+          ),
+      ],
     );
   }
 }

@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Typed client for the Laravel `/api/v1` contract. Base URL is injected at build
 /// time for local device testing; production should use an HTTPS origin.
@@ -25,12 +25,13 @@ class ApiClient {
   final Dio _dio;
   String? _token;
   static const _tokenKey = 'prayvotion_api_token';
+  static const _storage = FlutterSecureStorage();
 
   String get baseUrl => _dio.options.baseUrl;
 
+  /// Auth secrets live in secure storage, never SQLite/SharedPreferences (plan §5.9).
   Future<void> loadToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    _token = prefs.getString(_tokenKey);
+    _token = await _storage.read(key: _tokenKey);
     _applyToken();
   }
 
@@ -45,11 +46,10 @@ class ApiClient {
   Future<void> saveToken(String? token) async {
     _token = token;
     _applyToken();
-    final prefs = await SharedPreferences.getInstance();
     if (token == null) {
-      await prefs.remove(_tokenKey);
+      await _storage.delete(key: _tokenKey);
     } else {
-      await prefs.setString(_tokenKey, token);
+      await _storage.write(key: _tokenKey, value: token);
     }
   }
 
@@ -71,6 +71,29 @@ class ApiClient {
     try {
       final response = await _dio.post<T>(path, data: body);
       return response.data as T;
+    } on DioException catch (error) {
+      throw ApiException(
+        error.response?.data?['message'] as String? ?? _networkMessage(error),
+        error.response?.statusCode ?? 0,
+      );
+    }
+  }
+
+  Future<T> _patch<T>(String path, Object body) async {
+    try {
+      final response = await _dio.patch<T>(path, data: body);
+      return response.data as T;
+    } on DioException catch (error) {
+      throw ApiException(
+        error.response?.data?['message'] as String? ?? _networkMessage(error),
+        error.response?.statusCode ?? 0,
+      );
+    }
+  }
+
+  Future<void> _delete(String path) async {
+    try {
+      await _dio.delete(path);
     } on DioException catch (error) {
       throw ApiException(
         error.response?.data?['message'] as String? ?? _networkMessage(error),
@@ -128,6 +151,135 @@ class ApiClient {
       return null; // unavailable/processing
     }
   }
+
+  Future<Map<String, dynamic>> me() => _get<Map<String, dynamic>>(
+    '/me',
+  ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
+  Future<void> logout() async {
+    await _post('/auth/logout', const {});
+    await saveToken(null);
+  }
+
+  // --- catalogue / people ---
+  Future<List<dynamic>> catalogue(String type, {String? q}) =>
+      _get<Map<String, dynamic>>(
+        '/catalogue/$type',
+        query: q == null || q.isEmpty ? null : {'q': q},
+      ).then((v) => (v['data'] as List?) ?? const []);
+
+  // --- library ---
+  Future<List<dynamic>> playlists() => _get<Map<String, dynamic>>(
+    '/playlists',
+  ).then((v) => (v['data'] as List?) ?? const []);
+
+  Future<Map<String, dynamic>> createPlaylist(String title) =>
+      _post<Map<String, dynamic>>('/playlists', {
+        'title': title,
+      }).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
+  Future<List<dynamic>> likes() => _get<Map<String, dynamic>>(
+    '/library/likes',
+  ).then((v) => (v['data'] as List?) ?? const []);
+
+  Future<void> like(String mediaId) =>
+      _post('/library/likes', {'media_id': mediaId});
+
+  Future<void> unlike(String mediaId) => _delete('/library/likes/$mediaId');
+
+  Future<List<dynamic>> follows() => _get<Map<String, dynamic>>(
+    '/library/follows',
+  ).then((v) => (v['data'] as List?) ?? const []);
+
+  Future<void> follow(String type, String entityId) =>
+      _post('/library/follows', {'type': type, 'entity_id': entityId});
+
+  Future<void> unfollow(String type, String entityId) =>
+      _delete('/library/follows/$type/$entityId');
+
+  Future<List<dynamic>> history() => _get<Map<String, dynamic>>(
+    '/library/history',
+  ).then((v) => (v['data'] as List?) ?? const []);
+
+  Future<void> clearHistory() => _delete('/library/history');
+
+  // --- uploads & submissions (Profile > My Uploads) ---
+  Future<List<dynamic>> uploads() => _get<Map<String, dynamic>>(
+    '/uploads',
+  ).then((v) => (v['data'] as List?) ?? const []);
+
+  Future<Map<String, dynamic>> createUpload({
+    required String idempotencyKey,
+    required String type,
+    required String filename,
+    required String mime,
+    required int size,
+    String? checksum,
+  }) => _post<Map<String, dynamic>>('/uploads', {
+    'idempotency_key': idempotencyKey,
+    'type': type,
+    'original_filename': filename,
+    'mime': mime,
+    'size': size,
+    'checksum': ?checksum,
+  }).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
+  Future<Map<String, dynamic>> uploadState(String id) =>
+      _get<Map<String, dynamic>>(
+        '/uploads/$id/state',
+      ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
+  Future<Map<int, String>> signUploadParts(
+    String id, {
+    int from = 1,
+    int count = 1,
+  }) async {
+    final data = await _post<Map<String, dynamic>>('/uploads/$id/sign', {
+      'from_part': from,
+      'count': count,
+    });
+    return ((data['data']?['part_urls'] as Map?) ?? const {}).map(
+      (key, value) => MapEntry(int.parse(key.toString()), value.toString()),
+    );
+  }
+
+  Future<Map<String, dynamic>> completeUpload(
+    String id,
+    List<Map<String, dynamic>> parts,
+  ) => _post<Map<String, dynamic>>('/uploads/$id/complete', {
+    'parts': parts,
+  }).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
+  Future<void> cancelUpload(String id) => _delete('/uploads/$id');
+
+  Future<List<dynamic>> submissions() => _get<Map<String, dynamic>>(
+    '/submissions',
+  ).then((v) => (v['data'] as List?) ?? const []);
+
+  Future<Map<String, dynamic>> createSubmission(String mediaId) =>
+      _post<Map<String, dynamic>>('/submissions', {
+        'media_id': mediaId,
+      }).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
+  Future<Map<String, dynamic>> updateSubmission(
+    String id,
+    Map<String, dynamic> body,
+  ) => _patch<Map<String, dynamic>>(
+    '/submissions/$id',
+    body,
+  ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
+  Future<Map<String, dynamic>> submitSubmission(String id) =>
+      _post<Map<String, dynamic>>(
+        '/submissions/$id/submit',
+        const {},
+      ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
+  Future<Map<String, dynamic>> withdrawSubmission(String id) =>
+      _post<Map<String, dynamic>>(
+        '/submissions/$id/withdraw',
+        const {},
+      ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
 }
 
 class ApiException implements Exception {

@@ -1,22 +1,29 @@
-# Interaction states & flows
+# Interaction states & flows (plan §5.3.7)
 
-> States not obvious from static frames (plan §5.3.7). Document as screens are built.
+## Five destinations
+Home, Search, Library, Ministers, Profile — independent stacks, state preserved.
+Upload is reached only via Profile → My Uploads; Now Playing is a separate root
+route; secondary surfaces are nested routes, contextual sheets for short tasks.
 
-## Global player
-- Buffering, offline, recoverable error, unavailable-rendition.
-- Synchronised / unsynchronised / partial / unavailable lyrics; transcript labelled
-  distinctly from verified lyrics.
-- Manual lyric scroll suspends auto-scroll and shows “Back to current lyric”.
+## Async states (`AppAsyncState`)
+`loading` · `success` (with empty message) · `error` (retry) · `offline` (retry).
+Every API-backed screen uses these; skeletons are avoided per plan §5.11.
 
-## Navigation
-- Five bottom destinations preserve per-tab route/scroll/UI state.
-- Full Now Playing is a separate immersive route, not a sixth tab.
-- Upload flow entered via Profile → My Uploads → Upload.
+## Player
+- Idle / loading source / buffering / playing / paused / error (retry/fallback) /
+  unavailable rendition.
+- Lyrics-first Now Playing: active line highlighted + animated; manual scroll
+  suspends auto-follow and shows **Back to current lyric**; tap line seeks to start.
+- Machine transcript is labelled (`source: transcript`) and never presented as
+  verified lyrics.
+- Quality sheet maps only to available renditions; Data Saver locks audio/minimal.
+- Mini-player shows artwork/title/artist/play-pause + compact progress above tabs.
 
-## Uploads & submissions
-- Uploading, Processing, Draft ready, Awaiting submission, Pending review,
-  Needs revision, Approved/published, Rejected, Processing failed.
+## Uploads / submissions
+Uploading → Processing → Draft ready → Awaiting submission → Pending review →
+Needs revision / Approved / Rejected / Processing failed. Revision reason shown;
+resubmission does not re-upload. Client never sets approval state.
 
-## Search
-- Debounced input, recent searches, category filters, highlighted text, timestamp deep
-  links, empty/offline/error states.
+## Accessibility
+Semantic labels on controls; min 44pt targets; status is icon+text, not colour-only;
+system text scaling and dark mode respected; reduced motion zeroes animations.

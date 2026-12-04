@@ -23,4 +23,7 @@ For each implementation task: record the exact frame name/URL inspected, reusabl
 components identified, ambiguities, and screenshot comparison outcome (plan §5.3.5).
 
 ## Supplied design reference
-- `screen.png`: user-supplied mobile design image. **The model cannot read images** in this environment; no values are extracted or invented. Confirm interpretation via text.
+- `design/screen.png`: user-supplied mobile design image. **The model cannot read
+  images** in this environment; no values are extracted or invented. Current UI uses
+  iOS system conventions documented in `design-tokens.md` and `component-mapping.md`,
+  explicitly **not** claimed to match this image. Confirm interpretation via text.

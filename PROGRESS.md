@@ -10,8 +10,9 @@ foundation for §5.2/§5.4**, **Phase 3 (catalogue)**, **Phase 4 (upload orchest
 private storage)**, **Phase 5 (media processing & transcription)**, **Phase 6
 (editable drafts & editorial workflow)**, **Phase 7 (unified playback production)**
 **Phase 8 (search & discovery)**, **Phase 9 (playlists, library & personalisation)**
-**Phase 10 (offline downloads & data saver)** and **Phase 11 (administration,
-moderation & hardening)**.
+**Phase 10 (offline downloads & data saver)**, **Phase 11 (administration,
+moderation & hardening)** and a **mobile usability pass** (intricate schema,
+iOS-conventional design system and animations, API-wired screens).
 
 ---
 
@@ -174,7 +175,19 @@ implemented in code where sensible but marked `[!]` for runtime verification.
 - [!] Flutter/Laravel admin UI panels `[-]` (API ready; no admin UI chosen)
 - [!] Real restore drill on real Postgres/S3/Redis `[-]`; malware scanning runtime `[-]`
 
-### Phase 12 — Release readiness  ← *current vertical slice*
+### Mobile usability pass — intricate schema + iOS-conventional UI  ← *current slice*
+- [x] `docs/architecture/mobile-app-schema.md`: entities, local Drift schema, API surface, navigation graph, component map, state machines, accessibility contract; linked from `plan.md` §5
+- [x] Theme tokens as `ThemeExtension<AppTokens>` (`app_tokens.dart`): system semantic colors, spacing/radii, motion, reduced-motion; `AppTheme` uses iOS system blue
+- [x] Reusable widgets `AppCard`, `AppPrimaryButton`, `AppSectionHeader`, `AppAsyncState`, `AppSegmentedControl`, `AppListRow`
+- [x] iOS navigation: `CupertinoTabBar`, `CupertinoSliverNavigationBar`, `CupertinoPage` swipe-back routes, `NoTransitionPage` shell
+- [x] Lyrics-first Now Playing: animated active line, manual-scroll suspension + “Back to current lyric”, tap-to-seek, quality `CupertinoActionSheet`, animated play button
+- [x] API-wired Home/Search/Library/Ministers/Profile/My Uploads/Settings; secure token storage (`flutter_secure_storage`); data-saver settings applied to playback
+- [x] Design docs updated: tokens, component map, interaction states, visual validation — **no Figma/image values claimed**
+- [ ] Device rebuild/install + screenshot verification `[~]`
+- [!] Figma parity / `screen.png` interpretation — model cannot read images; no frame access
+- [!] Drift persistence, native downloads, iOS build (Xcode incomplete) `[-]`
+
+### Phase 12 — Release readiness
 - [x] Production gap report (`docs/architecture/phase-12-gap-report.md`)
 - [x] Monitoring config (Prometheus + Grafana + alerts) + runbook
 - [x] Incident-response runbook; backup/restore (existing)
@@ -574,6 +587,38 @@ were invented; share a textual description to apply styling. `plan.md` contains 
 instruction; recorded in `plan.md`. `npm install`, `npm run lint` and `npm run build` **verified**
 (clean retry; needs Node ≥22.13.0; this env has v22.6.0). Feature screens not yet built; no design
 values invented from the unreadable `screen.png`.
+
+### 2026-12-04 — Mobile usability pass (schema + iOS UI)
+**Implemented**
+- Intricate schema doc (`docs/architecture/mobile-app-schema.md`) + link from `plan.md` §5.
+- `AppTokens` ThemeExtension (system semantic colors, spacing 4/8/16/24, radii,
+  motion 120/260/420ms, reduced-motion); `AppTheme` seeded from iOS system blue.
+- Reusable iOS-conventional widgets (`AppCard`, `AppPrimaryButton`,
+  `AppSectionHeader`, `AppAsyncState`, `AppSegmentedControl`, `AppListRow`).
+- `CupertinoTabBar`, `CupertinoSliverNavigationBar`, `CupertinoPage` swipe-back
+  transitions; global mini-player with progress + animated play button.
+- Lyrics-first Now Playing: animated active line, manual-scroll suspension,
+  back-to-current affordance, tap-to-seek, quality action sheet, repeat control.
+- API-wired Home/Search/Library/Ministers/Profile/My Uploads/Settings; secure token
+  storage; settings applied to playback; file picker upload flow.
+- Design docs updated honestly (no Figma/image values claimed).
+
+**Bugs found and fixed**
+- Riverpod 3 `ConsumerState.build` signature; Dart `Matrix4.scale` deprecation;
+  `file_picker` 13 API (`FilePicker.pickFiles`/`PlatformFile.length()`); secure-storage
+  Android options; CLI brace/analyzer issues; widget test now overrides API client
+  to avoid pending network timers.
+
+**Commands run**
+`flutter analyze`, `flutter test`, `dart format .`, git commits.
+
+**Known limitations**
+No Figma/frame access and the model cannot read `screen.png`; iOS styling is
+platform-conventional, not parity. Drift persistence, native Media3/AVAsset, iOS
+build, screenshots outside the physical TECNO KI7 remain `[!]`.
+
+**Next task:** device rebuild/install, then address remaining mobile gaps (Drift,
+native downloads, minister/playlist detail, upload editor).
 
 ---
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/widgets/app_shell.dart';
@@ -9,6 +9,8 @@ import '../features/player/presentation/screens/media_detail_screen.dart';
 import '../features/player/presentation/screens/now_playing_screen.dart';
 import '../features/profile/presentation/screens/profile_screen.dart';
 import '../features/search/presentation/screens/search_screen.dart';
+import '../features/settings/presentation/screens/settings_screen.dart';
+import '../features/uploads/presentation/screens/my_uploads_screen.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -19,8 +21,10 @@ final GoRouter appRouter = GoRouter(
   initialLocation: '/home',
   routes: [
     StatefulShellRoute.indexedStack(
-      builder: (context, state, navigationShell) =>
-          AppShell(key: state.pageKey, navigationShell: navigationShell),
+      pageBuilder: (context, state, navigationShell) => NoTransitionPage(
+        key: state.pageKey,
+        child: AppShell(key: state.pageKey, navigationShell: navigationShell),
+      ),
       branches: [
         StatefulShellBranch(
           routes: [
@@ -67,15 +71,34 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/now-playing',
       parentNavigatorKey: _rootNavigatorKey,
-      builder: (context, state) => const NowPlayingScreen(),
+      pageBuilder: (context, state) => CupertinoPage(
+        key: state.pageKey,
+        fullscreenDialog: true,
+        child: const NowPlayingScreen(),
+      ),
     ),
     GoRoute(
       path: '/media/:id',
       parentNavigatorKey: _rootNavigatorKey,
-      builder: (context, state) => MediaDetailScreen(
-        id: state.pathParameters['id'] ?? '',
-        initialPositionMs: int.tryParse(state.uri.queryParameters['t'] ?? ''),
+      pageBuilder: (context, state) => CupertinoPage(
+        key: state.pageKey,
+        child: MediaDetailScreen(
+          id: state.pathParameters['id'] ?? '',
+          initialPositionMs: int.tryParse(state.uri.queryParameters['t'] ?? ''),
+        ),
       ),
+    ),
+    GoRoute(
+      path: '/uploads',
+      parentNavigatorKey: _rootNavigatorKey,
+      pageBuilder: (context, state) =>
+          CupertinoPage(key: state.pageKey, child: const MyUploadsScreen()),
+    ),
+    GoRoute(
+      path: '/settings',
+      parentNavigatorKey: _rootNavigatorKey,
+      pageBuilder: (context, state) =>
+          CupertinoPage(key: state.pageKey, child: const SettingsScreen()),
     ),
   ],
 );

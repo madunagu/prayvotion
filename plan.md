@@ -238,6 +238,11 @@ If the team prefers separate repositories, preserve the same domain boundaries a
 
 The mobile app is the central product, not a thin client for the backend. Its architecture must support persistent playback, intermittent connectivity, large media downloads, background execution and clear upload/review workflows.
 
+> **Implementation schema:** `docs/architecture/mobile-app-schema.md` documents the
+> detailed client data model, Drift/SQLite tables, API surface, navigation graph,
+> component map, state machines and accessibility contract. Treat it as the working
+> companion to §5; keep it current with each mobile slice.
+
 ## 5.1 Flutter architecture
 
 Use feature-first, layered architecture. Avoid overengineering every small widget, but keep business rules out of presentation code.

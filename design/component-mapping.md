@@ -1,19 +1,26 @@
-# Figma component → Flutter widget mapping
+# Component → Flutter widget mapping (iOS-conventional)
 
-> Template per plan §5.3.3. Fill in when frames are available; not every Figma layer
-> becomes a widget. Prefer a small set of flexible, well-tested components.
+> No Figma frame access; see `design/figma-reference.md`. These are implementation
+> mappings to reusable Flutter widgets using iOS system conventions, **not** claims
+> about the supplied `screen.png`.
 
-| Figma component | Flutter implementation | Status |
+| Concept (plan §5.3.3 / §5.2) | Flutter implementation | Status |
 |---|---|---|
-| Song card variants | `SongCard` (explicit presentation variant) | planned |
-| Minister card | `MinisterCard` | planned |
-| Playlist card | `PlaylistCard` | planned |
-| Event card | `EventCard` | planned |
-| Artwork image | `ArtworkImage` (loading/error/fallback) | planned |
-| Mini-player | global `MiniPlayer` | planned |
-| Lyrics line | `LyricLineTile` / `LyricsView` | planned |
-| Search field / filter chip | `AppSearchField` / `SearchFilterChip` | planned |
-| Quality selector | `QualitySelectorSheet` | planned |
-| Bottom navigation | `AppBottomNavigation` | planned |
+| Screen shell / large title | `CupertinoSliverNavigationBar` + `SafeArea` | implemented |
+| Bottom navigation | `CupertinoTabBar` in `AppShell` | implemented |
+| Page transition | `CupertinoPage` (swipe-back) via go_router | implemented |
+| Song/media row | `AppListRow` with `Hero` artwork | implemented |
+| Minister card | `AppListRow` + `CircleAvatar` + role chips | implemented |
+| Playlist row | `AppListRow` with item count | implemented |
+| Event card | `AppCard` (placeholder content until frames) | implemented |
+| Artwork image | `Hero` + `CircleAvatar`/`ClipRRect` with fallback icon | implemented |
+| Mini-player | global `MiniPlayer` with linear progress + animated play/pause | implemented |
+| Lyrics line | `_LyricLine` + `AnimatedContainer` + `LyricsSync` | implemented |
+| Search field / filter | `CupertinoSearchTextField` + `AppSegmentedControl` | implemented |
+| Quality selector | `CupertinoActionSheet` from Now Playing | implemented |
+| Async states | `AppAsyncState` (loading/empty/error/offline/retry) | implemented |
+| Primary action | `AppPrimaryButton` (44pt+ target) | implemented |
+| Card/section | `AppCard` / `AppSectionHeader` | implemented |
 
-Do not paste generated Figma code into production; refactor into project conventions.
+Not every decorative grouping becomes a widget; native primitives are used where
+possible (plan §5.3.3).
