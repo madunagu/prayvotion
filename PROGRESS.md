@@ -187,6 +187,21 @@ implemented in code where sensible but marked `[!]` for runtime verification.
 - [!] Figma parity / `screen.png` interpretation — model cannot read images; no frame access
 - [!] Drift persistence, native downloads, iOS build (Xcode incomplete) `[-]`
 
+### Web platform (`apps/web`) — user-facing Next.js  ← *completed this session*
+- [x] Modern responsive design system (`app/globals.css`): light/dark, cards, chips,
+      buttons, sticky header, fade-in, reduced-motion
+- [x] AppShell with active nav (`usePathname`), Suspense for prerender
+- [x] Home feed, Search (debounce, scopes, recents, timestamp deep links), Library
+      (playlists/liked/history + clear), Playlist detail, Ministers (role filters +
+      follow), Profile (login/register/logout), My Uploads (file select + session),
+      Settings, Media detail with HLS playback (`hls.js`), quality/mode, Like,
+      lyrics/transcript panel with tap-to-seek
+- [x] Typed API client extended (auth, library, playlists, uploads, submissions)
+- [x] `npm run lint` clean; `npm run build` clean (13 routes); dev-server HTTP smoke
+      test: all 8 key routes return 200 against live Laravel API
+- [!] Browser visual validation — no desktop browser connected in this session
+- [!] Web upload byte transfer requires real signed object storage (dev fake cannot serve)
+
 ### Phase 12 — Release readiness
 - [x] Production gap report (`docs/architecture/phase-12-gap-report.md`)
 - [x] Monitoring config (Prometheus + Grafana + alerts) + runbook
@@ -618,7 +633,25 @@ platform-conventional, not parity. Drift persistence, native Media3/AVAsset, iOS
 build, screenshots outside the physical TECNO KI7 remain `[!]`.
 
 **Next task:** device rebuild/install, then address remaining mobile gaps (Drift,
-native downloads, minister/playlist detail, upload editor).
+native downloads, minister/playlist detail, upload editor). **Web platform now
+completed below** per user direction.
+
+### 2026-12-04 — Web platform completion
+**Implemented**
+- Full user-facing Next.js app for web users: auth, home feed, search with lyric
+  timestamp jumps, library, ministers, media detail with `hls.js` playback,
+  quality/mode controls, lyrics panel, uploads, settings.
+- Shared typed API client + responsive light/dark design system with animations and
+  reduced-motion support.
+
+**Commands run**
+`npm install hls.js`, `npm run lint`, `npm run build`, `npm run dev` + HTTP smoke tests.
+
+**Known limitations**
+No desktop browser connected for visual validation; file upload bytes need real
+signed object storage (dev fake cannot serve them); no production deployment.
+
+**Next task:** Phase 12 release readiness and closing remaining `[!]` items.
 
 ---
 

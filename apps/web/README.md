@@ -1,36 +1,30 @@
-# apps/web — Prayvotion Next.js (user-facing web platform)
+# apps/web — Prayvotion user-facing web platform
 
-A Next.js (React, App Router, TypeScript) web app that is **user-facing**, not merely
-an admin tool. It reuses the Laravel `/api/v1` contract as the single source of truth;
-**all authorization is server-side** and no unapproved media is ever exposed.
+A Next.js (App Router, TypeScript) web app for people who prefer web. It reuses the
+Laravel `/api/v1` contract; **all authorization is enforced server-side** and no
+unapproved media is ever exposed. This is a user platform, not only an admin tool.
 
-## Intent (from `plan.md`)
-For people who prefer web, the app aims to offer the same core capabilities as the
-Flutter mobile app:
-- Personalised discovery + global search (incl. lyric/transcript **timestamp jumps**)
-- Persistent player with audio/video modes and quality controls
-- Playlists, likes, follows, listening history
-- Uploads with editable drafts and submission-status tracking
-- Downloads where the web platform allows
-- Ministers / artists / events / organisations / venues / locations browsing
-- Profile / settings
+## Features
+- Auth (login/register/logout) with token in `localStorage` (web demo; production
+  should use HttpOnly secure cookies from the API).
+- Home feed with reasons; Search (debounced, scopes, recents, lyric timestamp jumps).
+- Library: playlists (with detail), liked media, listening history + clear.
+- Ministers directory with role filters and follow.
+- Media detail: HLS playback via `hls.js`, quality/mode controls, Like, lyrics /
+  transcript panel with tap-to-seek and machine-generated labelling.
+- My Uploads: file selection + upload session creation (direct byte upload requires
+  real signed object storage; dev fake adapter cannot serve bytes).
+- Settings: data saver, Wi-Fi-only, autoplay, video previews, default quality.
+- Responsive light/dark design system, animations and reduced-motion support.
 
-Admin/moderation tools may live here or in a responsive Laravel admin panel; never
-authorized only in the client.
-
-## Status
-Scaffolded (`create-next-app`, Next 16 + React 19 + TS). `npm install`, `npm run lint`
-and `npm run build` are verified. Feature screens are not yet implemented; the default
-template page is still in place. **Design tokens are not invented** — the provided
-`design/screen.png` reference cannot be read by this model; apply a textual spec.
-
-## Environment
-Requires Node `>=22.13.0` (or `>=24`). This environment has Node v22.6.0; a clean
-`rm -rf node_modules package-lock.json && npm install` was used to install.
-
+## Run
 ```bash
-npm install
-npm run dev    # http://localhost:3000
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000/api/v1 npm run dev
 npm run lint
 npm run build
 ```
+Requires Node ≥22.13.0 (or ≥24); tested with Node v22.6.0 on a clean install.
+
+## Status
+`npm run lint` and `npm run build` pass; all key routes returned HTTP 200 against a
+live Laravel API. Visual browser validation is `[!]` (no browser connected here).

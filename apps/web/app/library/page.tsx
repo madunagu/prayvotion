@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { api } from '@/lib/api';
+import Link from 'next/link';
+import { api, ApiError } from '@/lib/api';
 import type { Media, Playlist } from '@/lib/types';
 
 type Tab = 'playlists' | 'liked' | 'history';
@@ -10,63 +11,88 @@ export default function LibraryPage() {
   const [tab, setTab] = useState<Tab>('playlists');
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [liked, setLiked] = useState<Media[]>([]);
+  const [history, setHistory] = useState<Array<Record<string, unknown>>>([]);
   const [status, setStatus] = useState<'loading' | 'success' | 'error' | 'offline'>('loading');
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    const load = async () => {
+    async function load() {
+      setStatus('loading');
       try {
         if (tab === 'playlists') setPlaylists(await api.playlists());
         if (tab === 'liked') setLiked(await api.likes());
+        if (tab === 'history') setHistory(await api.history());
         if (!cancelled) setStatus('success');
-      } catch (error: unknown) {
-        if (!cancelled) setStatus((error as { status?: number })?.status === 0 ? 'offline' : 'error');
+      } catch (e: unknown) {
+        if (cancelled) return;
+        setStatus(e instanceof ApiError && e.status === 0 ? 'offline' : 'error');
+        setError(e instanceof Error ? e.message : 'Could not load.');
       }
-    };
+    }
     load();
-    return () => {
-      cancelled = true;
-    };
-  }, [tab]);
+    return () => { cancelled = true; };
+  }, [tab, attempt]);
 
   return (
     <section>
-      <h1>Library</h1>
-      <div role="tablist" style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+      <h1 className="page-title">Library</h1>
+      <p className="page-subtitle">Your playlists, liked media and listening history.</p>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 18 }}>
         {(['playlists', 'liked', 'history'] as Tab[]).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => { setStatus('loading'); setTab(t); }}>
+          <button key={t} className={`chip ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>
             {t === 'playlists' ? 'Playlists' : t === 'liked' ? 'Liked' : 'History'}
           </button>
         ))}
+        {tab === 'history' && (
+          <button className="btn ghost" onClick={async () => { await api.clearHistory().catch(() => {}); setAttempt((n) => n + 1); }}>Clear history</button>
+        )}
       </div>
 
-      {status === 'loading' && <p>Loading…</p>}
-      {status === 'offline' && <p role="alert">You appear to be offline. Cached playlists remain available.</p>}
-      {status === 'error' && <p role="alert">Couldn&apos;t load. Please retry.</p>}
+      {status === 'loading' && <div className="state"><div className="spinner" /><span>Loading…</span></div>}
+      {status === 'offline' && <div className="state error">You appear to be offline.</div>}
+      {status === 'error' && <div className="state error">{error}</div>}
 
-      {tab === 'playlists' && (
-        <ul style={{ listStyle: 'none', padding: 0 }}>
-          {playlists.length === 0 && status === 'success' && <p>No playlists yet.</p>}
+      {status === 'success' && tab === 'playlists' && (
+        <div className="card fade-in" style={{ padding: 0 }}>
+          {playlists.length === 0 && <div className="state">No playlists yet.</div>}
           {playlists.map((p) => (
-            <li key={p.id} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '0.75rem', marginBottom: '0.5rem' }}>
-              {p.title} <span style={{ color: 'var(--muted)' }}>({p.items?.length ?? 0})</span>
-            </li>
+            <div className="row" key={p.id}>
+              <div className="row-main">
+                <Link href={`/playlists/${p.id}`} className="row-title">{p.title}</Link>
+                <div className="row-sub">{p.items?.length ?? 0} tracks · {p.visibility}</div>
+              </div>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
 
-      {tab === 'liked' && (
-        <ul style={{ listStyle: 'none', padding: 0 }}>
-          {liked.length === 0 && status === 'success' && <p>No liked media yet.</p>}
+      {status === 'success' && tab === 'liked' && (
+        <div className="card fade-in" style={{ padding: 0 }}>
+          {liked.length === 0 && <div className="state">No liked media yet.</div>}
           {liked.map((m) => (
-            <li key={m.id} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '0.75rem', marginBottom: '0.5rem' }}>
-              <a href={`/media/${m.id}`}>{m.title}</a>
-            </li>
+            <div className="row" key={m.id}>
+              <div className="row-main"><Link href={`/media/${m.id}`} className="row-title">{m.title}</Link></div>
+              <button className="btn ghost" onClick={async () => { await api.unlike(m.id); setAttempt((n) => n + 1); }}>Unlike</button>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
 
-      {tab === 'history' && <p>Listening history appears here. You can clear it anytime from Profile.</p>}
+      {status === 'success' && tab === 'history' && (
+        <div className="card fade-in" style={{ padding: 0 }}>
+          {history.length === 0 && <div className="state">No listening history yet.</div>}
+          {history.map((h, i) => (
+            <div className="row" key={String(h.id ?? i)}>
+              <div className="row-main">
+                <Link href={`/media/${String(h.media_id)}`} className="row-title">{String(h.media_id)}</Link>
+                <div className="row-sub">played {String(h.played_at ?? '')}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

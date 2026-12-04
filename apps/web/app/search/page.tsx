@@ -1,91 +1,116 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/lib/api';
+import { useRef, useState } from 'react';
+import { api, ApiError } from '@/lib/api';
 import type { SearchResult } from '@/lib/types';
 
 type Scope = 'all' | 'media' | 'lyrics';
+const SCOPES: Array<{ value: Scope; label: string }> = [
+  { value: 'all', label: 'All' },
+  { value: 'media', label: 'Songs / Media' },
+  { value: 'lyrics', label: 'Lyrics' },
+];
+const RECENTS_KEY = 'prayvotion_recent_searches';
 
 export default function SearchPage() {
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<Scope>('all');
   const [results, setResults] = useState<SearchResult[]>([]);
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error' | 'offline'>('idle');
-  const recentsKey = 'prayvotion_recent_searches';
-
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const recents = useMemo<string[]>(() => {
+  const [recents, setRecents] = useState<string[]>(() => {
     if (typeof window === 'undefined') return [];
     try {
-      return JSON.parse(window.localStorage.getItem(recentsKey) ?? '[]');
+      return JSON.parse(window.localStorage.getItem(RECENTS_KEY) ?? '[]');
     } catch {
       return [];
     }
-  }, [results]);
+  });
+  const [error, setError] = useState('');
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Debounce + cancel obsolete requests; don't send every keystroke (plan §5.6).
-  useEffect(() => {
+  function runSearch(q: string, s: Scope) {
+    if (q.trim().length < 2) return;
+    setStatus('loading');
+    setError('');
+    api
+      .search(q.trim(), s)
+      .then((data) => {
+        setResults(data);
+        setStatus('success');
+        const next = [q.trim(), ...recents.filter((r) => r !== q.trim())].slice(0, 8);
+        setRecents(next);
+        window.localStorage.setItem(RECENTS_KEY, JSON.stringify(next));
+      })
+      .catch((e: unknown) => {
+        setStatus(e instanceof ApiError && e.status === 0 ? 'offline' : 'error');
+        setError(e instanceof Error ? e.message : 'Search failed.');
+      });
+  }
+
+  function onQueryChange(next: string) {
+    setQuery(next);
     if (timer.current) clearTimeout(timer.current);
-    if (query.trim().length < 2) {
+    if (next.trim().length < 2) {
       setResults([]);
       setStatus('idle');
       return;
     }
-    timer.current = setTimeout(() => {
-      setStatus('loading');
-      api
-        .search(query.trim(), scope)
-        .then((data) => {
-          setResults(data);
-          setStatus('success');
-          const next = [query.trim(), ...recents.filter((r) => r !== query.trim())].slice(0, 8);
-          window.localStorage.setItem(recentsKey, JSON.stringify(next));
-        })
-        .catch((error) => setStatus(error?.status === 0 ? 'offline' : 'error'));
-    }, 300);
-    return () => {
-      if (timer.current) clearTimeout(timer.current);
-    };
-  }, [query, scope, recents]);
+    // Debounce + cancel obsolete requests; don't send every keystroke (plan §5.6).
+    timer.current = setTimeout(() => runSearch(next, scope), 300);
+  }
+
+  function onScopeChange(next: Scope) {
+    setScope(next);
+    runSearch(query, next);
+  }
 
   return (
     <section>
-      <h1>Search</h1>
-      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Songs, lyrics, ministers, events, locations"
-          aria-label="Search"
-          style={{ flex: 1, minWidth: 200, padding: '0.5rem', border: '1px solid var(--border)', borderRadius: 8 }}
-        />
-        <label>
-          Scope{' '}
-          <select value={scope} onChange={(e) => setScope(e.target.value as Scope)}>
-            <option value="all">All</option>
-            <option value="media">Songs/Media</option>
-            <option value="lyrics">Lyrics</option>
-          </select>
-        </label>
+      <h1 className="page-title">Search</h1>
+      <p className="page-subtitle">Songs, lyrics, ministers, events and locations. Lyrics matches jump to the exact timestamp.</p>
+      <input
+        className="search-input"
+        value={query}
+        onChange={(e) => onQueryChange(e.target.value)}
+        placeholder="Try “worship” or “shepherd”"
+        aria-label="Search"
+        autoComplete="off"
+      />
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '14px 0' }}>
+        {SCOPES.map((s) => (
+          <button key={s.value} className={`chip ${scope === s.value ? 'active' : ''}`} onClick={() => onScopeChange(s.value)}>
+            {s.label}
+          </button>
+        ))}
       </div>
 
-      {status === 'loading' && <p>Searching…</p>}
-      {status === 'offline' && <p role="alert">You appear to be offline.</p>}
-      {status === 'error' && <p role="alert">Search failed. Please retry.</p>}
-      {status === 'success' && results.length === 0 && <p>No results. Try a correction or different filters.</p>}
+      {recents.length > 0 && (
+        <p className="row-sub">
+          Recent: {recents.map((r) => (
+            <button key={r} className="chip" style={{ marginRight: 6 }} onClick={() => { setQuery(r); runSearch(r, scope); }}>{r}</button>
+          ))}
+        </p>
+      )}
 
-      <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: '0.5rem' }}>
+      {status === 'loading' && <div className="state"><div className="spinner" /><span>Searching…</span></div>}
+      {status === 'offline' && <div className="state error" role="alert">You appear to be offline.</div>}
+      {status === 'error' && <div className="state error" role="alert">{error || 'Search failed. Please retry.'}</div>}
+      {status === 'success' && results.length === 0 && <div className="state">No results. Try a correction or different filters.</div>}
+
+      <div className="card fade-in" style={{ padding: 0 }}>
         {results.map((r, i) => (
-          <li key={`${r.type}:${r.segment_id ?? r.id}:${i}`} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '0.75rem' }}>
-            <a href={r.start_ms != null ? `/media/${r.id}?t=${r.start_ms}` : `/media/${r.id}`}>
-              {r.title}
-              {r.start_ms != null && <span style={{ color: 'var(--muted)' }}> · {formatMs(r.start_ms)}</span>}
-            </a>
-            {r.excerpt && <p style={{ color: 'var(--muted)', margin: '0.25rem 0 0' }}>{r.excerpt}</p>}
-            <div style={{ color: 'var(--muted)', fontSize: '0.8rem' }}>match: {r.match_type}</div>
-          </li>
+          <div className="row" key={`${r.type}:${r.segment_id ?? r.id}:${i}`}>
+            <div className="row-main">
+              <a href={r.start_ms != null ? `/media/${r.id}?t=${r.start_ms}` : `/media/${r.id}`}>
+                {r.title}
+                {r.start_ms != null && <span className="row-sub"> · {formatMs(r.start_ms)}</span>}
+              </a>
+              {r.excerpt && <div className="row-sub">{r.excerpt}</div>}
+              <div className="row-sub">match: {r.match_type} · {r.type}</div>
+            </div>
+          </div>
         ))}
-      </ul>
+      </div>
     </section>
   );
 }

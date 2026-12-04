@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
 const NAV = [
   { href: '/', label: 'Home' },
@@ -8,34 +11,25 @@ const NAV = [
   { href: '/profile', label: 'Profile' },
 ];
 
-// Mirrors the mobile five-destination model (plan §5.2); web uses a top nav.
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   return (
-    <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
-      <header
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '1rem',
-          padding: '0.75rem 1rem',
-          borderBottom: '1px solid var(--border)',
-          flexWrap: 'wrap',
-        }}
-      >
-        <Link href="/" style={{ fontWeight: 700, color: 'var(--foreground)' }}>
-          Prayvotion
-        </Link>
-        <nav style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }} aria-label="Primary">
+    <div>
+      <header className="app-header">
+        <Link href="/" className="app-brand">Prayvotion</Link>
+        <nav className="app-nav" aria-label="Primary">
           {NAV.map((item) => (
-            <Link key={item.href} href={item.href}>
+            <Link
+              key={item.href}
+              href={item.href}
+              className={pathname === item.href ? 'active' : ''}
+            >
               {item.label}
             </Link>
           ))}
         </nav>
       </header>
-      <main style={{ flex: 1, padding: '1rem', maxWidth: 1100, width: '100%', margin: '0 auto' }}>
-        {children}
-      </main>
+      <main className="app-main fade-in">{children}</main>
     </div>
   );
 }

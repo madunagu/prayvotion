@@ -78,6 +78,27 @@ export interface FeedItem {
   reasons: string[];
 }
 
+export interface TranscriptSegment {
+  id: string;
+  sequence: number;
+  start_ms: number;
+  end_ms: number;
+  text: string;
+  segment_type: 'speech' | 'sung_lyric' | 'unknown';
+  confidence?: number | null;
+  is_machine_generated?: boolean;
+}
+
+export interface TranscriptWindow {
+  id: string;
+  media_id: string;
+  language: string | null;
+  source_type: string;
+  is_machine_generated: boolean;
+  version_number: number;
+  segments: TranscriptSegment[];
+}
+
 export interface CatalogueEntity {
   id: string;
   type?: string | null;

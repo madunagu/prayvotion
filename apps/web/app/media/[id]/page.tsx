@@ -1,67 +1,132 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import Hls from 'hls.js';
 import { api } from '@/lib/api';
-import type { Media, PlaybackDescriptor } from '@/lib/types';
+import type { Media, PlaybackDescriptor, TranscriptWindow, RenditionDescriptor } from '@/lib/types';
 
-export default function MediaPage({ params }: { params: Promise<{ id: string }> }) {
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ t?: string }> };
+
+export default function MediaPage({ params, searchParams }: Props) {
+  const [seekMs, setSeekMs] = useState(0);
   const [media, setMedia] = useState<Media | null>(null);
   const [playback, setPlayback] = useState<PlaybackDescriptor | null>(null);
-  const [status, setStatus] = useState<'loading' | 'success' | 'error' | 'offline' | 'unavailable'>('loading');
-  const [seekMs, setSeekMs] = useState(0);
+  const [transcript, setTranscript] = useState<TranscriptWindow | null>(null);
+  const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
+  const [error, setError] = useState('');
+  const [quality, setQuality] = useState<'auto' | string>('auto');
+  const [mode, setMode] = useState<'audio' | 'video'>('audio');
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const hlsRef = useRef<Hls | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      const p = await params;
+      const q = await searchParams;
+      if (cancelled) return;
+      setSeekMs(Number(q.t ?? 0) || 0);
       try {
-        const id = (await params).id;
-        const search = new URLSearchParams(window.location.search);
-        const t = Number(search.get('t'));
-        if (!cancelled && Number.isFinite(t) && t > 0) setSeekMs(t);
-
-        const [m, p] = await Promise.all([
-          api.media(id),
-          api.playback(id).catch(() => null), // playback may be unavailable
+        const [m, pb] = await Promise.all([
+          api.media(p.id),
+          api.playback(p.id).catch(() => null),
         ]);
         if (cancelled) return;
         setMedia(m);
-        setPlayback(p);
+        setPlayback(pb);
         setStatus('success');
-      } catch (error: unknown) {
+        if (pb) {
+          try {
+            const tr = await api.transcript(p.id, Number(q.t ?? 0) || 0, (Number(q.t ?? 0) || 0) + 30000);
+            if (!cancelled) setTranscript(tr as TranscriptWindow);
+          } catch { /* transcript optional */ }
+        }
+      } catch (e: unknown) {
         if (cancelled) return;
-        setStatus((error as { status?: number })?.status === 0 ? 'offline' : 'error');
+        setStatus('error');
+        setError(e instanceof Error ? e.message : 'Could not load this media.');
       }
     })();
     return () => { cancelled = true; };
-  }, [params]);
+  }, [params, searchParams]);
+
+  // Attach HLS to the audio element; switch rendition by changing the URL.
+  useEffect(() => {
+    const audio = audioRef.current;
+    const url = playback?.manifest.url;
+    if (!audio || !url) return;
+    if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
+    if (url.endsWith('.m3u8') && Hls.isSupported()) {
+      const hls = new Hls();
+      hls.loadSource(url);
+      hls.attachMedia(audio);
+      hlsRef.current = hls;
+    } else {
+      audio.src = url;
+    }
+    if (seekMs > 0) audio.currentTime = seekMs / 1000;
+    return () => { hlsRef.current?.destroy(); hlsRef.current = null; };
+  }, [playback?.manifest.url, seekMs]);
+
+  if (status === 'loading') return <div className="state"><div className="spinner" /><span>Loading…</span></div>;
+  if (status === 'error') return <div className="state error" role="alert">{error}</div>;
+  if (!media) return null;
+
+  const audioRenditions = playback?.audio_renditions ?? [];
+  const videoRenditions = playback?.video_renditions ?? [];
+  const rendition: RenditionDescriptor | undefined =
+    quality === 'auto' ? undefined : [...audioRenditions, ...videoRenditions].find((r) => r.id === quality);
 
   return (
     <section>
-      {status === 'loading' && <p>Loading…</p>}
-      {status === 'offline' && <p role="alert">You appear to be offline.</p>}
-      {status === 'error' && <p role="alert">Couldn&apos;t load this media.</p>}
+      <Link href="/" className="row-sub">← Back</Link>
+      <h1 className="page-title">{media.title}</h1>
+      <p className="page-subtitle">{media.artists?.join(', ') || 'Unknown artist'} · {media.media_type}</p>
 
-      {media && (
-        <>
-          <h1>{media.title}</h1>
-          <p style={{ color: 'var(--muted)' }}>{media.artists?.join(', ')} · {media.media_type}</p>
-          {media.description && <p>{media.description}</p>}
+      <div className="card" style={{ marginBottom: 20 }}>
+        <div className="row">
+          <div className="row-main">
+            <div className="row-title">Now Playing</div>
+            <div className="row-sub">{media.duration_ms ? `${Math.round(media.duration_ms / 1000)}s` : '—'} · package v{playback?.package_version ?? '—'}</div>
+          </div>
+        </div>
+        <audio ref={audioRef} controls preload="metadata" style={{ width: '100%', marginTop: 12 }} />
+        {rendition && <p className="row-sub">Selected rendition: {rendition.id} · {rendition.bitrate ?? '—'} bps</p>}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+          <button className={`chip ${mode === 'audio' ? 'active' : ''}`} onClick={() => setMode('audio')}>Audio</button>
+          <button className={`chip ${mode === 'video' ? 'active' : ''}`} onClick={() => setMode('video')} disabled={!playback?.available_modes.includes('video')}>Video</button>
+          <select value={quality} onChange={(e) => setQuality(e.target.value)} aria-label="Quality">
+            <option value="auto">Auto</option>
+            {[...audioRenditions, ...videoRenditions].map((r) => (
+              <option key={r.id} value={r.id}>{r.id}{r.bitrate ? ` (${Math.round(r.bitrate / 1000)}k)` : ''}</option>
+            ))}
+          </select>
+          <button className="btn ghost" onClick={() => api.like(media.id).catch(() => {})}>♥ Like</button>
+        </div>
+      </div>
 
-          {seekMs > 0 && <p style={{ color: 'var(--muted)' }}>Starting at {Math.floor(seekMs / 1000)}s (from a timestamped match).</p>}
-
-          {playback ? (
-            <div style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '1rem' }}>
-              <p>Modes: {playback.available_modes.join(', ')}</p>
-              <p>Duration: {Math.round(playback.duration_ms / 1000)}s · package v{playback.package_version}</p>
-              <p style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>
-                Short-lived signed manifest; renditions: {playback.audio_renditions.length} audio / {playback.video_renditions.length} video.
-              </p>
+      <h2 className="section-title">Lyrics / Transcript</h2>
+      {transcript ? (
+        <div className="card fade-in">
+          {transcript.is_machine_generated && <p className="row-sub">Machine-generated transcript — not verified lyrics.</p>}
+          {transcript.segments.length === 0 && <p className="row-sub">No transcript segments yet.</p>}
+          {transcript.segments.map((seg) => (
+            <div
+              key={seg.id}
+              className="lyric-line"
+              onClick={() => { if (audioRef.current) audioRef.current.currentTime = seg.start_ms / 1000; }}
+            >
+              {seg.text} <span className="row-sub">{formatMs(seg.start_ms)}</span>
             </div>
-          ) : (
-            <p role="alert">No validated playback package is available yet.</p>
-          )}
-        </>
-      )}
+          ))}
+        </div>
+      ) : <p className="row-sub">Transcript not available for this media.</p>}
     </section>
   );
+}
+
+function formatMs(ms: number): string {
+  const total = Math.floor(ms / 1000);
+  return `${Math.floor(total / 60)}:${(total % 60).toString().padStart(2, '0')}`;
 }

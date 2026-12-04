@@ -90,6 +90,54 @@ export const api = {
 
   // library
   playlists: () => request<{ data: Playlist[] }>('/playlists').then((r) => r.data),
+  playlist: (id: string) => request<{ data: Playlist }>(`/playlists/${id}`).then((r) => r.data),
+  createPlaylist: (title: string) =>
+    request<{ data: Playlist }>('/playlists', {
+      method: 'POST',
+      body: JSON.stringify({ title }),
+    }).then((r) => r.data),
+  addPlaylistItem: (id: string, mediaId: string) =>
+    request<{ data: Playlist }>(`/playlists/${id}/items`, {
+      method: 'POST',
+      body: JSON.stringify({ media_id: mediaId }),
+    }).then((r) => r.data),
+  reorderPlaylist: (id: string, itemIds: string[]) =>
+    request<{ data: Playlist }>(`/playlists/${id}/reorder`, {
+      method: 'POST',
+      body: JSON.stringify({ item_ids: itemIds }),
+    }).then((r) => r.data),
   likes: () => request<{ data: Media[] }>('/library/likes').then((r) => r.data),
+  like: (mediaId: string) =>
+    request('/library/likes', {
+      method: 'POST',
+      body: JSON.stringify({ media_id: mediaId }),
+    }),
+  unlike: (mediaId: string) => request(`/library/likes/${mediaId}`, { method: 'DELETE' }),
   follows: () => request<{ data: Array<{ followable_type: string; followable_id: string }> }>('/library/follows').then((r) => r.data),
+  follow: (type: string, entityId: string) =>
+    request('/library/follows', {
+      method: 'POST',
+      body: JSON.stringify({ type, entity_id: entityId }),
+    }),
+  unfollow: (type: string, entityId: string) =>
+    request(`/library/follows/${type}/${entityId}`, { method: 'DELETE' }),
+  history: () => request<{ data: Array<Record<string, unknown>> }>('/library/history').then((r) => r.data),
+  clearHistory: () => request('/library/history', { method: 'DELETE' }),
+
+  // uploads + submissions
+  uploads: () => request<{ data: Array<Record<string, unknown>> }>('/uploads').then((r) => r.data),
+  createUpload: (input: {
+    idempotency_key: string;
+    type: string;
+    original_filename: string;
+    mime: string;
+    size: number;
+  }) =>
+    request<{ data: Record<string, unknown> }>('/uploads', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }).then((r) => r.data),
+  submissions: () => request<{ data: Array<Record<string, unknown>> }>('/submissions').then((r) => r.data),
+  submitSubmission: (id: string) =>
+    request<{ data: Record<string, unknown> }>(`/submissions/${id}/submit`, { method: 'POST' }).then((r) => r.data),
 };
