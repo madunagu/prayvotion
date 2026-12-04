@@ -10,7 +10,8 @@ use App\Domain\Search\SearchHit;
 /**
  * In-memory search projection for tests/dev. Implements conservative lexical
  * retrieval (exact, alias, prefix, bounded typo) with stable IDs and deterministic
- * ordering. Production binds a Meilisearch adapter behind the same interface.
+ * ordering. Optionally persists to a JSON file so separate HTTP requests see the
+ * same index (development only — production binds a Meilisearch adapter).
  */
 final class FakeSearchIndex implements SearchIndex
 {
@@ -20,9 +21,53 @@ final class FakeSearchIndex implements SearchIndex
     /** @var array<string, string> */
     private array $aliases = [];
 
+    public function __construct(
+        private readonly bool $persist = false,
+        private readonly ?string $path = null,
+    ) {
+        $this->load();
+    }
+
+    private function filePath(): string
+    {
+        return $this->path ?? storage_path('app/search/fake-index.json');
+    }
+
+    private function load(): void
+    {
+        if (! $this->persist) {
+            return;
+        }
+        $path = $this->filePath();
+        if (! is_file($path)) {
+            return;
+        }
+        $data = json_decode((string) file_get_contents($path), true);
+        if (is_array($data)) {
+            $this->indexes = $data['indexes'] ?? [];
+            $this->aliases = $data['aliases'] ?? [];
+        }
+    }
+
+    private function save(): void
+    {
+        if (! $this->persist) {
+            return;
+        }
+        $path = $this->filePath();
+        if (! is_dir(dirname($path))) {
+            mkdir(dirname($path), 0755, true);
+        }
+        file_put_contents($path, json_encode([
+            'indexes' => $this->indexes,
+            'aliases' => $this->aliases,
+        ]));
+    }
+
     public function createIndex(string $name): void
     {
         $this->indexes[$name] ??= [];
+        $this->save();
     }
 
     public function upsert(string $index, array $documents): void
@@ -32,6 +77,7 @@ final class FakeSearchIndex implements SearchIndex
             $id = (string) $document['id'];
             $this->indexes[$index][$id] = $document;
         }
+        $this->save();
     }
 
     public function delete(string $index, array $ids): void
@@ -39,11 +85,13 @@ final class FakeSearchIndex implements SearchIndex
         foreach ($ids as $id) {
             unset($this->indexes[$index][$id]);
         }
+        $this->save();
     }
 
     public function clear(string $index): void
     {
         $this->indexes[$index] = [];
+        $this->save();
     }
 
     public function search(string $index, string $query, array $filters, int $limit): array
@@ -77,6 +125,7 @@ final class FakeSearchIndex implements SearchIndex
     {
         $this->createIndex($index);
         $this->aliases[$alias] = $index;
+        $this->save();
     }
 
     public function documentCount(string $index): int

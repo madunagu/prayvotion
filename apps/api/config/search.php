@@ -5,6 +5,8 @@ declare(strict_types=1);
 return [
     // Self-hosted Meilisearch Community Edition. Key stays server-side only.
     'driver' => env('SEARCH_DRIVER', 'fake'), // fake | meilisearch
+    // Dev fake index persists to a JSON file so it survives separate HTTP requests.
+    'fake_persist' => env('SEARCH_FAKE_PERSIST', false),
     'host' => env('MEILISEARCH_HOST', 'http://127.0.0.1:7700'),
     'key' => env('MEILISEARCH_KEY'),
 

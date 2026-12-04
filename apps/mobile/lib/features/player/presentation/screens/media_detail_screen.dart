@@ -1,0 +1,114 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/api/api_providers.dart';
+
+class MediaDetailScreen extends ConsumerStatefulWidget {
+  const MediaDetailScreen({
+    super.key,
+    required this.id,
+    this.initialPositionMs,
+  });
+  final String id;
+  final int? initialPositionMs;
+
+  @override
+  ConsumerState<MediaDetailScreen> createState() => _MediaDetailScreenState();
+}
+
+class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
+  Map<String, dynamic>? _media;
+  Map<String, dynamic>? _playback;
+  String _status = 'loading';
+  String _error = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final api = ref.read(apiClientProvider);
+    try {
+      final media = await api.media(widget.id);
+      final playback = await api.playback(widget.id);
+      if (mounted) {
+        setState(() {
+          _media = media;
+          _playback = playback;
+          _status = 'success';
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _status = 'error';
+          _error = '$error';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = _media;
+    final playback = _playback;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Media')),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: _status == 'loading'
+            ? const Center(child: CircularProgressIndicator())
+            : _status == 'error'
+            ? Center(
+                child: Text(
+                  'Error: $_error',
+                  style: const TextStyle(color: Colors.red),
+                ),
+              )
+            : ListView(
+                children: [
+                  Text(
+                    media?['title']?.toString() ?? 'Untitled',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Type: ${media?['media_type']} · Public: ${media?['is_public']}',
+                  ),
+                  if (widget.initialPositionMs != null)
+                    Text(
+                      'Deep link seek: ${Duration(milliseconds: widget.initialPositionMs!)}',
+                    ),
+                  const Divider(),
+                  if (playback == null)
+                    const Text('No playback package available yet.')
+                  else ...[
+                    Text(
+                      'Modes: ${(playback['available_modes'] as List?)?.join(', ') ?? '—'}',
+                    ),
+                    Text(
+                      'Duration: ${Duration(milliseconds: (playback['duration_ms'] as num?)?.toInt() ?? 0)}',
+                    ),
+                    Text('Package v${playback['package_version']}'),
+                    Text(
+                      'Audio renditions: ${(playback['audio_renditions'] as List?)?.length ?? 0}',
+                    ),
+                    Text(
+                      'Video renditions: ${(playback['video_renditions'] as List?)?.length ?? 0}',
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: () => context.push('/now-playing'),
+                      icon: const Icon(Icons.play_arrow),
+                      label: const Text('Open player'),
+                    ),
+                  ],
+                ],
+              ),
+      ),
+    );
+  }
+}

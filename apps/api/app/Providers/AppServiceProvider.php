@@ -60,7 +60,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Media-processing workhorses are bound behind interfaces so production
         // workers can replace the fakes without touching domain logic.
-        $this->app->singleton(SearchIndex::class, FakeSearchIndex::class);
+        $this->app->singleton(SearchIndex::class, static fn (): SearchIndex => new FakeSearchIndex(
+            persist: (bool) config('search.fake_persist', false),
+        ));
         $this->app->bind(FfprobeInspector::class, FakeFfprobeInspector::class);
         $this->app->bind(Transcriber::class, FakeTranscriber::class);
         $this->app->singleton(MediaValidator::class, static fn (): MediaValidator => new MediaValidator(

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Domain\Search\Services\SearchIndexer;
 use App\Enums\AssetType;
 use App\Enums\PublicationStatus;
 use App\Enums\TranscriptSourceType;
@@ -64,5 +65,10 @@ class MockDataSeeder extends Seeder
             ['transcript_id' => $transcript->getKey(), 'sequence' => 1],
             ['media_id' => $media->getKey(), 'start_ms' => 1500, 'end_ms' => 3000, 'text' => 'Sample worship tone', 'segment_type' => 'sung_lyric'],
         );
+
+        // Populate the dev search projection so `/search` shows the mock data.
+        $indexer = app(SearchIndexer::class);
+        $indexer->indexMedia($media->fresh());
+        $indexer->indexTranscript($transcript->fresh()->load('segments'));
     }
 }

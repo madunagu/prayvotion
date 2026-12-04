@@ -5,6 +5,7 @@ import '../core/widgets/app_shell.dart';
 import '../features/home/presentation/screens/home_screen.dart';
 import '../features/library/presentation/screens/library_screen.dart';
 import '../features/ministers/presentation/screens/ministers_screen.dart';
+import '../features/player/presentation/screens/media_detail_screen.dart';
 import '../features/player/presentation/screens/now_playing_screen.dart';
 import '../features/profile/presentation/screens/profile_screen.dart';
 import '../features/search/presentation/screens/search_screen.dart';
@@ -67,6 +68,14 @@ final GoRouter appRouter = GoRouter(
       path: '/now-playing',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const NowPlayingScreen(),
+    ),
+    GoRoute(
+      path: '/media/:id',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => MediaDetailScreen(
+        id: state.pathParameters['id'] ?? '',
+        initialPositionMs: int.tryParse(state.uri.queryParameters['t'] ?? ''),
+      ),
     ),
   ],
 );

@@ -1,8 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Dev only: allow HTTP to the local Laravel server on the LAN. Remove for
+         production (HTTPS only). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="prayvotion"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"
