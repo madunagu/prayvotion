@@ -52,6 +52,23 @@ final class PlaybackDescriptorService
         $ttl = (int) config('uploads.presigned_url_ttl_seconds');
         $masterUrl = $this->storage->presignDownload($master->object_key, $ttl);
 
+        // Dev-only sample: stream a user-provided local MP3 through the tokenised
+        // endpoint instead of object storage. Never enabled in production.
+        /** @var \Illuminate\Database\Eloquent\Collection<int, MediaAsset> $originalAssets */
+        $originalAssets = $media->mediaAssets()
+            ->where('asset_type', AssetType::Original)
+            ->get();
+        $devAsset = $originalAssets->first(
+            fn (MediaAsset $asset): bool => (bool) ($asset->metadata['dev_media'] ?? false),
+        );
+        if ($devAsset !== null && config('dev_media.enabled', false)) {
+            $token = (string) config('dev_media.token', '');
+            if ($token !== '') {
+                $base = rtrim((string) config('dev_media.public_base'), '/');
+                $masterUrl = "{$base}/api/v1/dev-media/".rawurlencode($token);
+            }
+        }
+
         // Sign every child playlist and segment — signing only the master would
         // leave private HLS children anonymously fetchable (plan §11).
         $childUrls = [];

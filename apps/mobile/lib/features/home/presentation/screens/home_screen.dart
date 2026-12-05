@@ -8,6 +8,7 @@ import '../../../../core/api/api_client.dart';
 import '../../../../core/api/api_providers.dart';
 import '../../../../core/playback/playback_providers.dart';
 import '../../../../core/playback/unified_media_player.dart';
+import '../../../../core/widgets/app_network_image.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../domain/timeline_item.dart';
 
@@ -48,14 +49,7 @@ class _TimelineCard extends StatelessWidget {
                 width: 64,
                 height: 64,
                 child: item.imageUrl != null && item.imageUrl!.isNotEmpty
-                    ? Image.network(
-                        item.imageUrl!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stack) => Container(
-                          color: Theme.of(context).colorScheme.primaryContainer,
-                          child: Icon(icon),
-                        ),
-                      )
+                    ? AppNetworkImage(url: item.imageUrl!, fallbackIcon: icon)
                     : Container(
                         color: Theme.of(context).colorScheme.primaryContainer,
                         child: Icon(icon),

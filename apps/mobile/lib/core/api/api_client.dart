@@ -160,6 +160,18 @@ class ApiClient {
     '/media/$id',
   ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
 
+  Future<Map<String, dynamic>?> transcriptWindow(
+    String id, {
+    int fromMs = 0,
+    int toMs = 45000,
+  }) async {
+    final data = await _get<Map<String, dynamic>>(
+      '/media/$id/transcript',
+      query: {'from_ms': fromMs, 'to_ms': toMs},
+    );
+    return (data['data'] as Map?)?.cast<String, dynamic>();
+  }
+
   Future<Map<String, dynamic>?> playback(String id) async {
     try {
       final data = await _get<Map<String, dynamic>>('/media/$id/playback');

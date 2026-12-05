@@ -673,6 +673,13 @@ signed object storage (dev fake cannot serve them); no production deployment.
 **Known limitations:** CRUD/admin UI and search indexing for new content deferred.
 **Next task:** rebuild/install for emulator, then editorial CRUD and search indexing.
 
+### 2026-12-06 — Sample library + local audio/LRC
+**Implemented:** dev-only tokenised local MP3 streaming (`config/dev_media.php`, `LocalDevMediaController`, range support verified HTTP 206); LRC parser seeder creating `My Desire` published media with 69 timestamped transcript segments; sample ministers (4), events (4), playlists (3) with ordered items, likes and follows; SVG image rendering via `flutter_svg` (`AppNetworkImage`); Now Playing loads real transcript for current media; media detail “Play” loads descriptor into the unified player.
+**Bugs found/fixed:** dotenv whitespace needs quotes; FK inference for `post_id`/`prayer_point_id`; SVG decode failure on Android; wrong import paths; null-aware analyzer warnings.
+**Commands:** pint, phpstan, php artisan test (148 passed), migrate, db:seed, flutter analyze/test (49), curl smoke tests (timeline/playback/dev-media).
+**Known limitations:** local file never committed; dev endpoint disabled by default and tokenised; iOS build still blocked (Xcode incomplete).
+**Next task:** rebuild/install on emulator and walk through My Desire with LRC and sample playlists.
+
 ### Repository
 - Git initialised on `main`; remote `origin` = https://github.com/madunagu/prayvotion.git.
 - Commit `1384413` created locally (phases 0–8). Push is `[!]` blocked: no GitHub

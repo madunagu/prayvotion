@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_providers.dart';
+import '../../../../core/widgets/app_network_image.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../domain/timeline_item.dart';
 
@@ -41,7 +42,7 @@ class _DevotionalDetailScreenState
     }
   }
 
-  Widget _scripture(ScriptureRef refItem) => Container(
+  Widget _scripture(BuildContext context, ScriptureRef refItem) => Container(
     margin: const EdgeInsets.only(top: 6),
     padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(
@@ -83,13 +84,10 @@ class _DevotionalDetailScreenState
             if (d.imageUrl != null && d.imageUrl!.isNotEmpty)
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
-                child: Image.network(
-                  d.imageUrl!,
+                child: AppNetworkImage(
+                  url: d.imageUrl!,
+                  fallbackIcon: CupertinoIcons.book,
                   height: 180,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stack) =>
-                      const SizedBox.shrink(),
                 ),
               ),
             SizedBox(height: t.spacingSm),
@@ -102,7 +100,7 @@ class _DevotionalDetailScreenState
             ],
             if (d.themeScriptures.isNotEmpty) ...[
               AppSectionHeader(title: 'Theme scripture'),
-              for (final s in d.themeScriptures) _scripture(s),
+              for (final s in d.themeScriptures) _scripture(context, s),
             ],
             AppSectionHeader(title: 'Prayer points'),
             for (final point in d.prayerPoints)
@@ -116,7 +114,7 @@ class _DevotionalDetailScreenState
                     ),
                     SizedBox(height: 6),
                     Text(point.body, style: AppTextStyles.body(context)),
-                    for (final s in point.scriptures) _scripture(s),
+                    for (final s in point.scriptures) _scripture(context, s),
                   ],
                 ),
               ),

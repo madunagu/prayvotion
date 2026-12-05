@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/playback/playback_providers.dart';
+import '../../../../core/playback/unified_media_player.dart';
+
 import '../../../../core/api/api_providers.dart';
 
 class MediaDetailScreen extends ConsumerStatefulWidget {
@@ -101,9 +104,33 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
                     ),
                     const SizedBox(height: 12),
                     FilledButton.icon(
-                      onPressed: () => context.push('/now-playing'),
+                      onPressed: () async {
+                        final m = media!;
+                        final pb = playback;
+                        final source =
+                            ((pb['manifest'] as Map?) ?? const {})['url']
+                                ?.toString();
+                        final controller = ref.read(playbackControllerProvider);
+                        await controller.loadQueue([
+                          MediaPlaybackItem(
+                            mediaId: m['id']?.toString() ?? '',
+                            title: m['title']?.toString() ?? 'Untitled',
+                            artistNames: ((m['artists'] as List?) ?? [])
+                                .map((e) => e.toString())
+                                .toList(),
+                            artworkUrl: '',
+                            hasAudio: true,
+                            hasVideo:
+                                ((pb['available_modes'] as List?) ?? const [])
+                                    .contains('video'),
+                            sourceUrl: source,
+                          ),
+                        ]);
+                        await controller.play();
+                        if (context.mounted) context.push('/now-playing');
+                      },
                       icon: const Icon(Icons.play_arrow),
-                      label: const Text('Open player'),
+                      label: const Text('Play'),
                     ),
                   ],
                 ],

@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\ContentController;
 use App\Http\Controllers\Api\V1\DownloadController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\LibraryController;
+use App\Http\Controllers\Api\V1\LocalDevMediaController;
 use App\Http\Controllers\Api\V1\MediaController;
 use App\Http\Controllers\Api\V1\MediaLinkController;
 use App\Http\Controllers\Api\V1\MetricsController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\Api\V1\UploadController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('request.id')->prefix('v1')->group(function (): void {
+    Route::get('/dev-media/{token}', LocalDevMediaController::class)->where('token', '[A-Za-z0-9_-]+');
     Route::get('/metrics', MetricsController::class);
     Route::get('/search', SearchController::class)->middleware('throttle:30,1');
     Route::get('/posts/{post}', [ContentController::class, 'post'])->whereUlid('post');

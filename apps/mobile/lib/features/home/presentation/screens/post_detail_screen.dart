@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_providers.dart';
+import '../../../../core/widgets/app_network_image.dart';
 import '../../domain/timeline_item.dart';
 
 class PostDetailScreen extends ConsumerStatefulWidget {
@@ -79,15 +80,9 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                     label: images[index].altText ?? 'Post image ${index + 1}',
                     child: Hero(
                       tag: 'post-image-${images[index].id}',
-                      child: Image.network(
-                        images[index].url,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stack) => Container(
-                          color: Theme.of(context).colorScheme.primaryContainer,
-                          child: const Center(
-                            child: Icon(CupertinoIcons.photo),
-                          ),
-                        ),
+                      child: AppNetworkImage(
+                        url: images[index].url,
+                        fallbackIcon: CupertinoIcons.photo,
                       ),
                     ),
                   ),

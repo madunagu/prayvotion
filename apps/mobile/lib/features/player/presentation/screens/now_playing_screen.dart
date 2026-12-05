@@ -3,12 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_tokens.dart';
-import '../../../../core/playback/lyrics_sync.dart';
 import '../../../../core/playback/playback_controller.dart';
 import '../../../../core/playback/playback_providers.dart';
 import '../../../../core/playback/playback_state.dart';
 import '../../../../core/playback/repeat_mode.dart';
 import '../../../../core/playback/unified_media_player.dart';
+import '../../../../core/api/api_providers.dart';
+import '../../domain/transcript_window.dart';
 
 /// Separate immersive route, not a sixth bottom-navigation destination.
 /// Lyrics-first: the active line is animated, manual scrolling suspends
@@ -24,15 +25,12 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   final ScrollController _lyricsController = ScrollController();
   bool _manualScroll = false;
 
-  static const _sampleLyrics = [
-    LyricSegment(startMs: 0, endMs: 1500, text: '♪', source: 'transcript'),
-    LyricSegment(
-      startMs: 1500,
-      endMs: 3000,
-      text: 'Sample worship tone',
-      source: 'lyric',
-    ),
-  ];
+  TranscriptWindow _transcript = const TranscriptWindow(
+    available: false,
+    machineGenerated: false,
+    segments: [],
+  );
+  String? _loadedMediaId;
 
   @override
   void initState() {
@@ -61,6 +59,19 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     );
   }
 
+  void _loadTranscript(String? mediaId) {
+    if (mediaId == null || mediaId == _loadedMediaId) return;
+    _loadedMediaId = mediaId;
+    ref
+        .read(apiClientProvider)
+        .transcriptWindow(mediaId, fromMs: 0, toMs: 480000)
+        .then((data) {
+          if (!mounted) return;
+          setState(() => _transcript = TranscriptWindow.fromJson(data));
+        })
+        .catchError((_) {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(playbackStateProvider).value;
@@ -69,8 +80,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     final t = tokens(context);
     final reduced = MediaQuery.of(context).disableAnimations;
 
-    final lyrics = LyricsSync.from(_sampleLyrics);
     final positionMs = state?.snapshot.position.inMilliseconds ?? 0;
+    _loadTranscript(state?.current?.mediaId);
+    final lyrics = _transcript.lyrics;
     final activeIndex = lyrics.activeIndexAt(positionMs);
 
     WidgetsBinding.instance.addPostFrameCallback(

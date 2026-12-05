@@ -47,6 +47,7 @@ dependencies:
   audio_session: ^0.2.4
   audio_service: ^0.18.19
   file_picker: ^13.4.1
+  flutter_svg: ^2.3.0
 
 dev_dependencies:
   flutter_test:
