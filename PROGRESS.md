@@ -202,6 +202,17 @@ implemented in code where sensible but marked `[!]` for runtime verification.
 - [!] Browser visual validation — no desktop browser connected in this session
 - [!] Web upload byte transfer requires real signed object storage (dev fake cannot serve)
 
+### Unified timeline content — posts & devotionals  ← *completed this session*
+- [x] Intricate schema (`docs/architecture/timeline-content-schema.md`) + linked from `plan.md`: posts with ordered image carousels, devotionals with theme → ordered prayer points → scripture references, public-only visibility
+- [x] Migrations/models/factories/seeders: `written_posts`, `post_images`, `devotionals`, `devotional_prayer_points`, `scripture_references`, `devotional_scripture_references`; mock SVG assets
+- [x] `TimelineService` merges media/events/posts/devotionals; public-only, explainable reasons; `/home` and `/timeline`
+- [x] Detail endpoints `/posts/{id}` (ordered carousel) and `/devotionals/{id}` (grouped scriptures)
+- [x] Mobile: `TimelineItem`, carousel detail screen (PageView + dots), devotional detail (theme + ordered prayer points), API client + routes
+- [x] Web: timeline cards, post carousel detail, devotional detail; API client + types
+- [x] Tests: 4 backend timeline tests; Flutter analyze + 49 tests; web lint + build
+- [!] Editorial CRUD UI for posts/devotionals (seed/admin API only) `[-]`
+- [!] Search indexing of post/devotional content `[-]`
+
 ### Phase 12 — Release readiness
 - [x] Production gap report (`docs/architecture/phase-12-gap-report.md`)
 - [x] Monitoring config (Prometheus + Grafana + alerts) + runbook
@@ -224,7 +235,7 @@ implemented in code where sensible but marked `[!]` for runtime verification.
 
 | Check | Command | Result |
 |---|---|---|
-| Backend tests | `php artisan test` | 144 passed, 505 assertions |
+| Backend tests | `php artisan test` | 148 passed, 519 assertions |
 | Backend format | `./vendor/bin/pint --test` | PASS (all files) |
 | Backend static analysis | `./vendor/bin/phpstan analyse --memory-limit=512M` | No errors |
 | Flutter analyze | `flutter analyze` | No issues |
@@ -654,6 +665,13 @@ signed object storage (dev fake cannot serve them); no production deployment.
 **Next task:** Phase 12 release readiness and closing remaining `[!]` items.
 
 ---
+
+### 2026-12-05 — Unified timeline content
+**Implemented:** intricate schema, posts + image carousel, devotionals + prayer points + scripture references, unified timeline API, mobile/web detail screens.
+**Bugs found/fixed:** Laravel inferred wrong FK names (`written_post_id`, `devotional_prayer_point_id`) → explicit `post_id`/`prayer_point_id`; route `/timeline` was outside auth group → moved inside; PHPStan generic collection annotations.
+**Commands:** pint, phpstan, php artisan test, migrate, db:seed, flutter analyze/test, npm lint/build, curl smoke tests.
+**Known limitations:** CRUD/admin UI and search indexing for new content deferred.
+**Next task:** rebuild/install for emulator, then editorial CRUD and search indexing.
 
 ### Repository
 - Git initialised on `main`; remote `origin` = https://github.com/madunagu/prayvotion.git.

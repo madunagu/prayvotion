@@ -7,11 +7,13 @@ use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CatalogueController;
+use App\Http\Controllers\Api\V1\ContentController;
 use App\Http\Controllers\Api\V1\DownloadController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\LibraryController;
 use App\Http\Controllers\Api\V1\MediaController;
 use App\Http\Controllers\Api\V1\MediaLinkController;
+use App\Http\Controllers\Api\V1\MetricsController;
 use App\Http\Controllers\Api\V1\PlaybackController;
 use App\Http\Controllers\Api\V1\PlaylistController;
 use App\Http\Controllers\Api\V1\SearchController;
@@ -21,7 +23,10 @@ use App\Http\Controllers\Api\V1\UploadController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('request.id')->prefix('v1')->group(function (): void {
+    Route::get('/metrics', MetricsController::class);
     Route::get('/search', SearchController::class)->middleware('throttle:30,1');
+    Route::get('/posts/{post}', [ContentController::class, 'post'])->whereUlid('post');
+    Route::get('/devotionals/{devotional}', [ContentController::class, 'devotional'])->whereUlid('devotional');
 
     Route::get('/health', fn () => response()->json([
         'status' => 'ok',
@@ -68,6 +73,7 @@ Route::middleware('request.id')->prefix('v1')->group(function (): void {
 
         // Personalised home feed (paginated, explainable).
         Route::get('/home', [HomeController::class, 'index']);
+        Route::get('/timeline', [HomeController::class, 'index']);
 
         // Content reporting (any authenticated user; processed by admins).
         Route::post('/reports', [AdminModerationController::class, 'report'])->middleware('throttle:10,1');

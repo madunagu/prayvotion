@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -8,12 +9,88 @@ import '../../../../core/api/api_providers.dart';
 import '../../../../core/playback/playback_providers.dart';
 import '../../../../core/playback/unified_media_player.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../domain/timeline_item.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _TimelineCard extends StatelessWidget {
+  const _TimelineCard({required this.item, required this.onTap});
+
+  final TimelineItem item;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = tokens(context);
+    final icon = switch (item.type) {
+      'post' => CupertinoIcons.photo,
+      'devotional' => CupertinoIcons.book,
+      'event' => CupertinoIcons.calendar,
+      _ => CupertinoIcons.music_albums,
+    };
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: t.spacingSm),
+      child: AppCard(
+        onTap: onTap,
+        heroTag: 'feed-${item.id}',
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                width: 64,
+                height: 64,
+                child: item.imageUrl != null && item.imageUrl!.isNotEmpty
+                    ? Image.network(
+                        item.imageUrl!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stack) => Container(
+                          color: Theme.of(context).colorScheme.primaryContainer,
+                          child: Icon(icon),
+                        ),
+                      )
+                    : Container(
+                        color: Theme.of(context).colorScheme.primaryContainer,
+                        child: Icon(icon),
+                      ),
+              ),
+            ),
+            SizedBox(width: t.spacingSm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.type.toUpperCase(),
+                    style: AppTextStyles.metadata(context),
+                  ),
+                  Text(item.title, style: AppTextStyles.body(context)),
+                  if (item.excerpt != null && item.excerpt!.isNotEmpty)
+                    Text(
+                      item.excerpt!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.metadata(context),
+                    ),
+                  Text(
+                    'why: ${item.reasons.join(', ')}',
+                    style: AppTextStyles.metadata(context),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
@@ -38,7 +115,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (!await api.isAuthenticated) {
         await api.login(devDemoEmail, devDemoPassword);
       }
-      final feed = await api.home();
+      final feed = await api.timeline();
       if (mounted) {
         setState(() {
           _feed = feed;
@@ -110,20 +187,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                     SizedBox(height: t.spacingSm),
                     if (_status == 'success')
-                      for (final item in _feed.take(10))
-                        AppListRow(
-                          title: item is Map
-                              ? (item['title']?.toString() ?? 'Untitled')
-                              : '$item',
-                          subtitle: item is Map
-                              ? 'why: ${(item['reasons'] as List?)?.join(", ") ?? "—"}'
-                              : null,
-                          heroTag: item is Map
-                              ? 'feed-${item['media_id']}'
-                              : null,
-                          onTap: item is Map && item['media_id'] != null
-                              ? () => context.push('/media/${item['media_id']}')
-                              : null,
+                      for (final raw in _feed.take(20))
+                        _TimelineCard(
+                          item: TimelineItem.fromJson(
+                            (raw as Map).cast<String, dynamic>(),
+                          ),
+                          onTap: () => context.push(
+                            TimelineItem.fromJson(
+                              raw.cast<String, dynamic>(),
+                            ).route,
+                          ),
                         ),
                     if (_status != 'success' || _feed.isEmpty)
                       AppAsyncState(

@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Discovery\Services;
+
+use App\Enums\PublicationStatus;
+use App\Models\Devotional;
+use App\Models\Event;
+use App\Models\User;
+use App\Models\WrittenPost;
+use Illuminate\Support\Carbon;
+
+/** Builds an explainable, public-only timeline across all content types. */
+final class TimelineService
+{
+    public function __construct(
+        private readonly FeedService $feed,
+        private readonly ContentPresentationService $presentation,
+    ) {}
+
+    /** @return list<array<string, mixed>> */
+    public function build(User $user, int $limit = 30): array
+    {
+        $items = [];
+
+        foreach ($this->feed->build($user, $limit) as $entry) {
+            $media = $entry['media'];
+            $items[] = [
+                'type' => 'media',
+                'id' => $media->getKey(),
+                'media_id' => $media->getKey(), // backward compatibility
+                'title' => $media->title,
+                'excerpt' => $media->description,
+                'image_url' => null,
+                'published_at' => $media->published_at?->toISOString(),
+                'score' => (float) $entry['score'],
+                'reasons' => $entry['reasons'],
+                'data' => [
+                    'media_type' => $media->media_type,
+                    'artists' => $media->artists ?? [],
+                ],
+            ];
+        }
+
+        foreach (Event::query()->where('starts_at', '>=', now())->orderBy('starts_at')->limit(10)->get() as $event) {
+            $items[] = [
+                'type' => 'event',
+                'id' => $event->getKey(),
+                'title' => $event->name,
+                'excerpt' => $event->description,
+                'image_url' => null,
+                'published_at' => $event->starts_at?->toISOString(),
+                'score' => 1.0,
+                'reasons' => ['upcoming_event'],
+                'data' => [
+                    'starts_at' => $event->starts_at?->toISOString(),
+                    'venue_id' => $event->venue_id,
+                ],
+            ];
+        }
+
+        foreach (WrittenPost::query()->where('publication_status', PublicationStatus::Published)->latest('published_at')->limit($limit)->get() as $post) {
+            $images = $this->presentation->postImages($post->load('images'));
+            $items[] = [
+                'type' => 'post',
+                'id' => $post->getKey(),
+                'title' => $post->title,
+                'excerpt' => $post->excerpt ?? mb_substr($post->body, 0, 160),
+                'image_url' => $images[0]['url'] ?? null,
+                'published_at' => $post->published_at?->toISOString(),
+                'score' => 1.0,
+                'reasons' => ['written_post'],
+                'data' => [
+                    'image_count' => count($images),
+                    'body' => $post->body,
+                ],
+            ];
+        }
+
+        foreach (Devotional::query()->where('publication_status', PublicationStatus::Published)->latest('published_at')->limit($limit)->get() as $devotional) {
+            $items[] = [
+                'type' => 'devotional',
+                'id' => $devotional->getKey(),
+                'title' => $devotional->title,
+                'excerpt' => $devotional->summary,
+                'image_url' => $this->presentation->devotionalImageUrl($devotional),
+                'published_at' => $devotional->published_at?->toISOString(),
+                'score' => 1.0,
+                'reasons' => ['devotional'],
+                'data' => [
+                    'prayer_point_count' => $devotional->prayerPoints()->count(),
+                ],
+            ];
+        }
+
+        usort($items, static function (array $a, array $b): int {
+            $aTime = Carbon::parse($a['published_at'] ?? '1970-01-01')->timestamp;
+            $bTime = Carbon::parse($b['published_at'] ?? '1970-01-01')->timestamp;
+
+            return $bTime <=> $aTime ?: ($b['score'] <=> $a['score']);
+        });
+
+        return array_slice($items, 0, $limit);
+    }
+}

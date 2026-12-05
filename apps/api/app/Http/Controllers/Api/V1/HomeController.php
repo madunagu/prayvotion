@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Domain\Discovery\Services\FeedService;
+use App\Domain\Discovery\Services\TimelineService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class HomeController extends Controller
 {
-    public function __construct(private readonly FeedService $feed) {}
+    public function __construct(private readonly TimelineService $timeline) {}
 
-    /** Paginated, explainable feed. Never includes unpublished media. */
+    /** Paginated, explainable timeline. Never includes unpublished media. */
     public function index(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -22,15 +22,10 @@ class HomeController extends Controller
         ]);
         $limit = (int) ($data['limit'] ?? 20);
         $page = (int) ($data['page'] ?? 1);
-        $all = $this->feed->build($request->user(), $limit * $page);
-        $slice = array_slice($all, ($page - 1) * $limit, $limit);
+        $all = $this->timeline->build($request->user(), $limit * $page);
 
-        return response()->json(['data' => array_map(static fn (array $item): array => [
-            'media_id' => $item['media']->getKey(),
-            'title' => $item['media']->title,
-            'media_type' => $item['media']->media_type,
-            'score' => (float) $item['score'],
-            'reasons' => $item['reasons'],
-        ], $slice)]);
+        return response()->json([
+            'data' => array_slice($all, ($page - 1) * $limit, $limit),
+        ]);
     }
 }

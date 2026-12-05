@@ -2,7 +2,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/widgets/app_shell.dart';
+import '../features/home/presentation/screens/devotional_detail_screen.dart';
 import '../features/home/presentation/screens/home_screen.dart';
+import '../features/home/presentation/screens/post_detail_screen.dart';
 import '../features/library/presentation/screens/library_screen.dart';
 import '../features/ministers/presentation/screens/ministers_screen.dart';
 import '../features/player/presentation/screens/media_detail_screen.dart';
@@ -86,6 +88,22 @@ final GoRouter appRouter = GoRouter(
           id: state.pathParameters['id'] ?? '',
           initialPositionMs: int.tryParse(state.uri.queryParameters['t'] ?? ''),
         ),
+      ),
+    ),
+    GoRoute(
+      path: '/posts/:id',
+      parentNavigatorKey: _rootNavigatorKey,
+      pageBuilder: (context, state) => CupertinoPage(
+        key: state.pageKey,
+        child: PostDetailScreen(id: state.pathParameters['id'] ?? ''),
+      ),
+    ),
+    GoRoute(
+      path: '/devotionals/:id',
+      parentNavigatorKey: _rootNavigatorKey,
+      pageBuilder: (context, state) => CupertinoPage(
+        key: state.pageKey,
+        child: DevotionalDetailScreen(id: state.pathParameters['id'] ?? ''),
       ),
     ),
     GoRoute(

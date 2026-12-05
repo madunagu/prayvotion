@@ -1,0 +1,49 @@
+{
+  "uid": "prayvotion",
+  "title": "Prayvotion — Platform Health",
+  "tags": ["prayvotion"],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "panels": [
+    {
+      "type": "stat",
+      "title": "API 5xx rate (5m)",
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 0 },
+      "targets": [{ "expr": "rate(http_requests_total{status=~\"5..\"}[5m])", "refId": "A" }]
+    },
+    {
+      "type": "timeseries",
+      "title": "API p95 latency",
+      "gridPos": { "h": 8, "w": 16, "x": 8, "y": 0 },
+      "targets": [{ "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m]))", "refId": "A" }]
+    },
+    {
+      "type": "stat",
+      "title": "Pending search outbox",
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 6 },
+      "targets": [{ "expr": "search_outbox_pending_total", "refId": "A" }]
+    },
+    {
+      "type": "stat",
+      "title": "Failed processing stages",
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 6 },
+      "targets": [{ "expr": "sum(processing_stage_total{state=~\"retryable_failed|permanent_failed\"})", "refId": "A" }]
+    },
+    {
+      "type": "stat",
+      "title": "Storage available",
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 6 },
+      "targets": [{ "expr": "storage_available_bytes / storage_total_bytes", "refId": "A" }]
+    },
+    {
+      "type": "timeseries",
+      "title": "Uploads completed vs failed",
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 12 },
+      "targets": [
+        { "expr": "rate(upload_completed_total[5m])", "refId": "A", "legendFormat": "completed" },
+        { "expr": "rate(upload_failed_total[5m])", "refId": "B", "legendFormat": "failed" }
+      ]
+    }
+  ]
+}

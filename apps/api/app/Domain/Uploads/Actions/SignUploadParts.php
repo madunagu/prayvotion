@@ -38,13 +38,13 @@ final class SignUploadParts
             'last_activity_at' => now(),
         ]);
 
-        if ($upload->multipart_upload_id === null) {
-            throw new RuntimeException('This storage adapter does not use multipart uploads.');
-        }
+        // Dev adapters may not create a real multipart upload but can still issue
+        // signed part URLs; production S3 uses the real upload id.
+        $uploadId = $upload->multipart_upload_id ?? 'single-upload';
 
         return $this->storage->presignUploadParts(
             $upload->object_key,
-            $upload->multipart_upload_id,
+            $uploadId,
             $parts,
             (int) config('uploads.presigned_url_ttl_seconds'),
         );

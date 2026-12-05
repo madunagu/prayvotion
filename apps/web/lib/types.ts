@@ -70,6 +70,62 @@ export interface Playlist {
   items?: Array<{ id: string; media_id: string; position: number }>;
 }
 
+export interface TimelineItem {
+  type: 'media' | 'event' | 'post' | 'devotional';
+  id: string;
+  media_id?: string;
+  title: string;
+  excerpt?: string | null;
+  image_url?: string | null;
+  published_at?: string | null;
+  score: number;
+  reasons: string[];
+  data: Record<string, unknown>;
+}
+
+export interface PostImage {
+  id: string;
+  url: string;
+  caption?: string | null;
+  alt_text?: string | null;
+  sequence: number;
+}
+
+export interface PostDetail {
+  id: string;
+  title: string;
+  body: string;
+  excerpt?: string | null;
+  published_at?: string | null;
+  images: PostImage[];
+}
+
+export interface ScriptureRef {
+  id?: string | null;
+  label: string;
+  text?: string | null;
+  translation: string;
+  context?: string | null;
+}
+
+export interface PrayerPoint {
+  id: string;
+  sequence: number;
+  title?: string | null;
+  body: string;
+  scriptures: ScriptureRef[];
+}
+
+export interface DevotionalDetail {
+  id: string;
+  title: string;
+  summary?: string | null;
+  body?: string | null;
+  image_url?: string | null;
+  theme_scriptures: ScriptureRef[];
+  prayer_points: PrayerPoint[];
+}
+
 export interface FeedItem {
   media_id: string;
   title: string;

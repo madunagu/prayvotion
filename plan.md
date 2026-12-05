@@ -320,6 +320,10 @@ feature/
 
 Use Riverpod providers for dependency injection and state. Repositories own data-source coordination. Widgets should not call Dio directly.
 
+> **Timeline content schema:** `docs/architecture/timeline-content-schema.md` defines
+> written posts, devotionals (theme → ordered prayer points → scripture references)
+> and their place in the unified Home timeline alongside media and events.
+
 ## 5.2 Mobile navigation and information architecture
 
 Use five primary bottom-navigation destinations. The bottom bar is the top-level map of the product, not a shortcut list for every feature:

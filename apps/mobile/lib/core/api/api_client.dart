@@ -123,6 +123,23 @@ class ApiClient {
         return data;
       });
 
+  Future<List<dynamic>> timeline({int page = 1, int limit = 30}) async {
+    final data = await _get<Map<String, dynamic>>(
+      '/timeline',
+      query: {'page': page, 'limit': limit},
+    );
+    return (data['data'] as List?) ?? const [];
+  }
+
+  Future<Map<String, dynamic>> post(String id) => _get<Map<String, dynamic>>(
+    '/posts/$id',
+  ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
+  Future<Map<String, dynamic>> devotional(String id) =>
+      _get<Map<String, dynamic>>(
+        '/devotionals/$id',
+      ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
   Future<List<dynamic>> home({int page = 1, int limit = 20}) async {
     final data = await _get<Map<String, dynamic>>(
       '/home',
@@ -199,7 +216,17 @@ class ApiClient {
 
   Future<List<dynamic>> history() => _get<Map<String, dynamic>>(
     '/library/history',
-  ).then((v) => (v['data'] as List?) ?? const []);
+  ).then((v) => _listFromEnvelope(v['data']));
+
+  /// Normalises both `{data: [...]}` and Laravel paginator `{data: {data: [...]}}`.
+  List<dynamic> _listFromEnvelope(Object? value) {
+    if (value is List) return value;
+    if (value is Map) {
+      final inner = value['data'];
+      if (inner is List) return inner;
+    }
+    return const [];
+  }
 
   Future<void> clearHistory() => _delete('/library/history');
 

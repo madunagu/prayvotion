@@ -1,0 +1,18 @@
+route:
+  receiver: team
+  group_by: [alertname]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  - name: team
+    # Configure a real webhook/email/Slack receiver in deployment; no credentials here.
+    webhook_configs:
+      - url: http://alertmanager-webhook:8080/
+        send_resolved: true
+
+inhibit_rules:
+  - source_matchers: [severity="critical"]
+    target_matchers: [severity="warning"]
+    equal: [alertname]

@@ -6,9 +6,12 @@ import type {
   ApiUser,
   CatalogueEntity,
   FeedItem,
+  DevotionalDetail,
   Media,
+  PostDetail,
   PlaybackDescriptor,
   Playlist,
+  TimelineItem,
   SearchResult,
 } from './types';
 
@@ -73,6 +76,10 @@ export const api = {
   logout: () => request<{ message: string }>('/auth/logout', { method: 'POST' }),
 
   // discovery + search
+  timeline: (page = 1, limit = 30) =>
+    request<{ data: TimelineItem[] }>(`/timeline?page=${page}&limit=${limit}`).then((r) => r.data),
+  post: (id: string) => request<{ data: PostDetail }>(`/posts/${id}`).then((r) => r.data),
+  devotional: (id: string) => request<{ data: DevotionalDetail }>(`/devotionals/${id}`).then((r) => r.data),
   home: (page = 1, limit = 20) =>
     request<{ data: FeedItem[] }>(`/home?page=${page}&limit=${limit}`).then((r) => r.data),
   search: (q: string, scope: 'all' | 'media' | 'lyrics' = 'all', limit = 20) =>
@@ -121,7 +128,11 @@ export const api = {
     }),
   unfollow: (type: string, entityId: string) =>
     request(`/library/follows/${type}/${entityId}`, { method: 'DELETE' }),
-  history: () => request<{ data: Array<Record<string, unknown>> }>('/library/history').then((r) => r.data),
+  history: () => request<{ data: { data?: Array<Record<string, unknown>> } | Array<Record<string, unknown>> }>('/library/history').then((r) => {
+    const d = r.data;
+    if (Array.isArray(d)) return d;
+    return d?.data ?? [];
+  }),
   clearHistory: () => request('/library/history', { method: 'DELETE' }),
 
   // uploads + submissions
