@@ -14,6 +14,7 @@ use App\Models\Media;
 use App\Models\MediaAsset;
 use App\Models\Playlist;
 use App\Models\PlaylistItem;
+use App\Models\SearchIndexOutbox;
 use App\Models\Transcript;
 use App\Models\TranscriptSegment;
 use App\Models\User;
@@ -165,6 +166,16 @@ class SampleLibrarySeeder extends Seeder
                 'configuration' => ['source' => basename($lrcPath)],
             ],
         );
+        SearchIndexOutbox::query()->firstOrCreate([
+            'event_type' => 'media.published',
+            'aggregate_type' => 'media',
+            'aggregate_id' => $media->getKey(),
+        ], [
+            'payload' => ['media_id' => $media->getKey()],
+            'status' => 'pending',
+            'available_at' => now(),
+        ]);
+
         foreach ($segments as $index => $segment) {
             TranscriptSegment::query()->firstOrCreate(
                 ['transcript_id' => $transcript->getKey(), 'sequence' => $index + 1],
