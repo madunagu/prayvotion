@@ -6,6 +6,7 @@ import '../../../../core/playback/playback_providers.dart';
 import '../../../../core/playback/unified_media_player.dart';
 
 import '../../../../core/api/api_providers.dart';
+import '../../../comments/presentation/category_chips.dart';
 import '../../../comments/presentation/comments_list.dart';
 
 class MediaDetailScreen extends ConsumerStatefulWidget {
@@ -86,6 +87,10 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
                     Text(
                       'Deep link seek: ${Duration(milliseconds: widget.initialPositionMs!)}',
                     ),
+                  CategoryChips(
+                    type: 'media',
+                    id: media?['id']?.toString() ?? '',
+                  ),
                   const Divider(),
                   if (playback == null)
                     const Text('No playback package available yet.')

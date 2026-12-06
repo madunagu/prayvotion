@@ -5,6 +5,7 @@
 import type {
   ApiUser,
   CatalogueEntity,
+  Category,
   FeedItem,
   DevotionalDetail,
   Media,
@@ -90,6 +91,10 @@ export const api = {
   playback: (id: string) => request<{ data: PlaybackDescriptor }>(`/media/${id}/playback`).then((r) => r.data),
   transcript: (id: string, fromMs = 0, toMs = 30000) =>
     request<{ data: unknown }>(`/media/${id}/transcript?from_ms=${fromMs}&to_ms=${toMs}`).then((r) => r.data),
+
+  // categories
+  categories: (type: string, id: string) =>
+    request<{ data: Category[] }>(`/categories?type=${type}&id=${id}`).then((r) => r.data),
 
   // catalogue
   catalogue: (type: string, q?: string) =>

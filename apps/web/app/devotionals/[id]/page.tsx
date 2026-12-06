@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
-import type { DevotionalDetail, ScriptureRef } from '@/lib/types';
+import type { DevotionalDetail, ScriptureRef, Category } from '@/lib/types';
 
 export default function DevotionalPage({ params }: { params: Promise<{ id: string }> }) {
   const [devotional, setDevotional] = useState<DevotionalDetail | null>(null);
   const [error, setError] = useState('');
+  const [categories, setCategories] = useState<Category[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -14,7 +15,10 @@ export default function DevotionalPage({ params }: { params: Promise<{ id: strin
       try {
         const { id } = await params;
         const data = await api.devotional(id);
-        if (!cancelled) setDevotional(data);
+        if (!cancelled) {
+          setDevotional(data);
+          api.categories('devotional', id).then(setCategories).catch(() => {});
+        }
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : 'Could not load this devotional.');
       }
@@ -37,6 +41,9 @@ export default function DevotionalPage({ params }: { params: Promise<{ id: strin
     <section>
       <h1 className="page-title">{devotional.title}</h1>
       <p className="page-subtitle">Devotional · themed prayer points with scripture</p>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+        {categories.map((c) => <span key={c.id} className="chip active">{c.name}</span>)}
+      </div>
       {devotional.summary && <div className="card">{devotional.summary}</div>}
       {devotional.body && <div className="card" style={{ marginTop: 14, whiteSpace: 'pre-wrap' }}>{devotional.body}</div>}
 

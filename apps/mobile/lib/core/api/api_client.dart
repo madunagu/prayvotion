@@ -242,6 +242,14 @@ class ApiClient {
 
   Future<void> clearHistory() => _delete('/library/history');
 
+  Future<List<dynamic>> categories(String type, String id) async {
+    final data = await _get<Map<String, dynamic>>(
+      '/categories',
+      query: {'type': type, 'id': id},
+    );
+    return _listFromEnvelope(data['data']);
+  }
+
   // --- comments (public read, authenticated write) ---
   Future<List<dynamic>> comments(String type, String id, {int page = 1}) async {
     final data = await _get<Map<String, dynamic>>(

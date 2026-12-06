@@ -15,5 +15,6 @@ class DatabaseSeeder extends Seeder
         $this->call(TimelineContentSeeder::class);
         $this->call(SampleLibrarySeeder::class);
         $this->call(CommentSeeder::class);
+        $this->call(CategorySeeder::class);
     }
 }

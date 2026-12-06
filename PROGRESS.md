@@ -686,6 +686,13 @@ signed object storage (dev fake cannot serve them); no production deployment.
 **Known limitations:** local files never committed; dev endpoint disabled by default; no lyrics for tracks without matching `.lrc`.
 **Next task:** verify emulator walkthrough for multiple tracks.
 
+### 2026-12-07 — Comments & multi-category taxonomy
+**Implemented:** polymorphic comments (media/post/devotional/event) with auth writes, throttling, one-level replies, author/admin edit-delete, admin hide/restore with audit, public-only visibility re-check; seeded comments. Many-to-many `categories`/`categorizables` with allow-listed `media`/`event` targets, idempotent attach/detach, editor-only writes, public reads; seeded 7 categories and sample assignments; category chips in mobile/web detail views.
+**Bugs fixed:** Symfony HttpException extends RuntimeException — controller catches were converting 403/404 to 422; route constraint and FK naming; Dart list literal and null-aware lint issues.
+**Verified:** backend 156 tests, PHPStan/Pint clean; Flutter analyze + 49 tests; web lint; HTTP smoke tests for comments and categories. GitHub pushed (`d8636fd` for comments).
+**Known limitations:** comment edit window not enforced beyond author/admin; no category filter UI yet; web event detail page not created.
+**Next task:** confirm what the trailing “and add …” should include; rebuild device app.
+
 ### Repository
 - Git initialised on `main`; remote `origin` = https://github.com/madunagu/prayvotion.git.
 - Commit `1384413` created locally (phases 0–8). Push is `[!]` blocked: no GitHub

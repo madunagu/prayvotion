@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CatalogueController;
+use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\CommentController;
 use App\Http\Controllers\Api\V1\ContentController;
 use App\Http\Controllers\Api\V1\DownloadController;
@@ -31,6 +32,8 @@ Route::middleware('request.id')->prefix('v1')->group(function (): void {
     Route::get('/search', SearchController::class)->middleware('throttle:30,1');
     Route::get('/posts/{post}', [ContentController::class, 'post'])->whereUlid('post');
     Route::get('/devotionals/{devotional}', [ContentController::class, 'devotional'])->whereUlid('devotional');
+
+    Route::get('/categories', [CategoryController::class, 'index']);
 
     // Comments on public content (read public, write authenticated).
     Route::get('/comments', [CommentController::class, 'index']);
@@ -67,6 +70,9 @@ Route::middleware('request.id')->prefix('v1')->group(function (): void {
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/me', [AuthController::class, 'me']);
+
+        Route::post('/categories/{category}/attach', [CategoryController::class, 'attach']);
+        Route::delete('/categories/{category}/detach', [CategoryController::class, 'detach']);
 
         Route::post('/comments', [CommentController::class, 'store'])->middleware('throttle:20,1');
         Route::patch('/comments/{comment}', [CommentController::class, 'update'])->whereUlid('comment');

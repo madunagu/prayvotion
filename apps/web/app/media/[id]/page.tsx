@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Hls from 'hls.js';
 import { api } from '@/lib/api';
-import type { Media, PlaybackDescriptor, TranscriptWindow, RenditionDescriptor } from '@/lib/types';
+import type { Media, PlaybackDescriptor, TranscriptWindow, RenditionDescriptor, Category } from '@/lib/types';
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ t?: string }> };
 
@@ -13,6 +13,7 @@ export default function MediaPage({ params, searchParams }: Props) {
   const [media, setMedia] = useState<Media | null>(null);
   const [playback, setPlayback] = useState<PlaybackDescriptor | null>(null);
   const [transcript, setTranscript] = useState<TranscriptWindow | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [error, setError] = useState('');
   const [quality, setQuality] = useState<'auto' | string>('auto');
@@ -36,6 +37,7 @@ export default function MediaPage({ params, searchParams }: Props) {
         setMedia(m);
         setPlayback(pb);
         setStatus('success');
+        api.categories('media', p.id).then(setCategories).catch(() => {});
         if (pb) {
           try {
             const tr = await api.transcript(p.id, Number(q.t ?? 0) || 0, (Number(q.t ?? 0) || 0) + 30000);
@@ -83,6 +85,9 @@ export default function MediaPage({ params, searchParams }: Props) {
       <Link href="/" className="row-sub">← Back</Link>
       <h1 className="page-title">{media.title}</h1>
       <p className="page-subtitle">{media.artists?.join(', ') || 'Unknown artist'} · {media.media_type}</p>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+        {categories.map((c) => <span key={c.id} className="chip active">{c.name}</span>)}
+      </div>
 
       <div className="card" style={{ marginBottom: 20 }}>
         <div className="row">

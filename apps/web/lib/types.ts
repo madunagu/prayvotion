@@ -70,6 +70,14 @@ export interface Playlist {
   items?: Array<{ id: string; media_id: string; position: number }>;
 }
 
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  color_token?: string | null;
+}
+
 export interface TimelineItem {
   type: 'media' | 'event' | 'post' | 'devotional';
   id: string;

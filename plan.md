@@ -328,6 +328,10 @@ Use Riverpod providers for dependency injection and state. Repositories own data
 > server-moderated comment system shared by media (audio/video), posts, devotionals
 > and events, with public-only visibility and optional one-level replies.
 
+> **Categories schema:** `docs/architecture/categories-schema.md` defines reusable
+> many-to-many categories for media/audio and events, with an allow-listed polymorphic
+> pivot and public-only reads.
+
 ## 5.2 Mobile navigation and information architecture
 
 Use five primary bottom-navigation destinations. The bottom bar is the top-level map of the product, not a shortcut list for every feature:
