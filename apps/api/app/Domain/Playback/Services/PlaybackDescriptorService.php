@@ -62,7 +62,7 @@ final class PlaybackDescriptorService
             fn (MediaAsset $asset): bool => (bool) ($asset->metadata['dev_media'] ?? false),
         );
         if ($devAsset !== null && config('dev_media.enabled', false)) {
-            $token = (string) config('dev_media.token', '');
+            $token = (string) ($devAsset->metadata['dev_media_token'] ?? config('dev_media.token', ''));
             if ($token !== '') {
                 $base = rtrim((string) config('dev_media.public_base'), '/');
                 $masterUrl = "{$base}/api/v1/dev-media/".rawurlencode($token);

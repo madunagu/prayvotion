@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Domain\DevMedia\Services\LocalDevMediaCatalog;
 use App\Enums\PublicationStatus;
 use App\Enums\TranscriptSourceType;
 use App\Models\Artist;
@@ -29,12 +30,7 @@ class SampleLibrarySeeder extends Seeder
             ['email' => 'dev@example.com'],
             ['name' => 'Dev', 'password' => bcrypt('password123'), 'is_active' => true],
         );
-        $editor = User::query()->firstOrCreate(
-            ['email' => 'editor@example.com'],
-            ['name' => 'Editor', 'password' => bcrypt('password123'), 'is_active' => true],
-        );
 
-        // Ministers / artists.
         $ministers = [];
         foreach (['Theophilus Sunday', 'Miriam K.', 'Nathaniel Bassey', 'Eniola O'] as $name) {
             $ministers[$name] = Artist::query()->firstOrCreate(
@@ -43,8 +39,7 @@ class SampleLibrarySeeder extends Seeder
             );
         }
 
-        // Events.
-        foreach (['Sunrise Worship', 'Prayer & Worship Night', 'Bible Study'] as $index => $name) {
+        foreach (['Sunrise Worship', 'Prayer & Worship Night', 'Bible Study', 'Sunday Worship Gathering'] as $index => $name) {
             Event::query()->firstOrCreate(
                 ['name' => $name],
                 [
@@ -54,19 +49,17 @@ class SampleLibrarySeeder extends Seeder
             );
         }
 
-        // The user's local MP3 + LRC, seeded as a published media item when enabled.
-        $this->seedLocalAudio($demo, $ministers['Theophilus Sunday']);
-
-        // Playlists with ordered items.
-        $mediaIds = Media::query()->published()->pluck('id');
-        if ($mediaIds->isEmpty()) {
-            return;
+        $catalog = new LocalDevMediaCatalog((string) config('dev_media.token', ''));
+        foreach ($catalog->tracks() as $track) {
+            $this->seedTrack($demo, $ministers['Theophilus Sunday'], $track);
         }
+
+        $mediaIds = Media::query()->published()->pluck('id');
         foreach ([
-            ['Morning Worship', 'Start the day with worship.', 0],
-            ['Prayer & Reflection', 'Slow moments with God.', 1],
-            ['Recommended for You', 'A personalised mix.', 2],
-        ] as [$title, $description, $offset]) {
+            ['Morning Worship', 'Start the day with worship.'],
+            ['Prayer & Reflection', 'Slow moments with God.'],
+            ['Recommended for You', 'A personalised mix.'],
+        ] as [$title, $description]) {
             $playlist = Playlist::query()->firstOrCreate(
                 ['user_id' => $demo->getKey(), 'title' => $title],
                 ['description' => $description, 'visibility' => 'private'],
@@ -91,37 +84,58 @@ class SampleLibrarySeeder extends Seeder
         }
     }
 
-    private function seedLocalAudio(User $owner, Artist $artist): void
+    /** @param array{path: string, name: string, stem: string, lrc_path: ?string, token: string} $track */
+    private function seedTrack(User $owner, Artist $defaultArtist, array $track): void
     {
-        $path = (string) config('dev_media.path', '');
-        $lrcPath = (string) config('dev_media.lrc_path', '');
-        if (! config('dev_media.enabled', false) || $path === '' || $lrcPath === '' || ! is_file($path) || ! is_file($lrcPath)) {
+        if (! config('dev_media.enabled', false)) {
             return;
         }
 
+        $tags = [];
+        $segments = [];
+        if ($track['lrc_path'] !== null && is_file($track['lrc_path'])) {
+            [$tags, $segments] = $this->parseLrc((string) file_get_contents($track['lrc_path']));
+        }
+
+        $title = ucwords(str_replace(['_', '-'], ' ', $tags['ti'] ?? $track['name']));
+        $artistName = $tags['ar'] ?? $defaultArtist->name;
+        $artist = Artist::query()->firstOrCreate(
+            ['name' => $artistName],
+            ['description' => "Worship minister — {$artistName}.", 'normalized_name' => strtolower($artistName)],
+        );
+
         $media = Media::query()->firstOrCreate(
-            ['title' => 'My Desire'],
+            ['title' => $title],
             [
                 'owner_id' => $owner->getKey(),
+                'description' => isset($tags['al']) ? "Album: {$tags['al']}" : null,
                 'media_type' => 'audio',
                 'duration_ms' => 480_000,
-                'primary_language' => 'en',
+                'primary_language' => strtolower($tags['la'] ?? 'en'),
                 'publication_status' => PublicationStatus::Published,
                 'published_at' => now(),
             ],
         );
         $media->artists()->syncWithoutDetaching([$artist->getKey()]);
 
+        $objectKey = 'dev:'.$track['stem'];
+        $size = filesize($track['path']) ?: 0;
+        $metadata = [
+            'dev_media' => true,
+            'dev_media_token' => $track['token'],
+            'filename' => basename($track['path']),
+        ];
+
         $original = MediaAsset::query()->firstOrCreate(
             ['media_id' => $media->getKey(), 'asset_type' => 'original'],
             [
                 'storage_disk' => 'local_dev',
-                'object_key' => 'dev:my_desire.mp3',
+                'object_key' => $objectKey,
                 'mime_type' => 'audio/mpeg',
-                'size_bytes' => filesize($path) ?: 0,
+                'size_bytes' => $size,
                 'duration_ms' => 480_000,
                 'status' => 'succeeded',
-                'metadata' => ['dev_media' => true, 'filename' => basename($path)],
+                'metadata' => $metadata,
                 'package_version' => 'v1',
             ],
         );
@@ -129,7 +143,7 @@ class SampleLibrarySeeder extends Seeder
             ['media_id' => $media->getKey(), 'asset_type' => 'manifest'],
             [
                 'storage_disk' => 'local_dev',
-                'object_key' => 'dev:my_desire.m3u8',
+                'object_key' => $objectKey.'.m3u8',
                 'mime_type' => 'application/vnd.apple.mpegurl',
                 'duration_ms' => 480_000,
                 'status' => 'succeeded',
@@ -142,7 +156,7 @@ class SampleLibrarySeeder extends Seeder
             ['media_id' => $media->getKey(), 'asset_type' => 'audio_rendition'],
             [
                 'storage_disk' => 'local_dev',
-                'object_key' => 'dev:my_desire.mp3',
+                'object_key' => $objectKey,
                 'mime_type' => 'audio/mpeg',
                 'codec' => 'mp3',
                 'bitrate' => 64_000,
@@ -153,19 +167,6 @@ class SampleLibrarySeeder extends Seeder
             ],
         );
 
-        $segments = $this->parseLrc((string) file_get_contents($lrcPath));
-        $transcript = Transcript::query()->firstOrCreate(
-            ['media_id' => $media->getKey(), 'version_number' => 1],
-            [
-                'language' => 'en',
-                'source_type' => TranscriptSourceType::Imported,
-                'model_name' => 'lrc',
-                'model_version' => 'lrc-parser',
-                'status' => 'draft',
-                'is_current' => true,
-                'configuration' => ['source' => basename($lrcPath)],
-            ],
-        );
         SearchIndexOutbox::query()->firstOrCreate([
             'event_type' => 'media.published',
             'aggregate_type' => 'media',
@@ -176,6 +177,21 @@ class SampleLibrarySeeder extends Seeder
             'available_at' => now(),
         ]);
 
+        if ($segments === []) {
+            return;
+        }
+        $transcript = Transcript::query()->firstOrCreate(
+            ['media_id' => $media->getKey(), 'version_number' => 1],
+            [
+                'language' => strtolower($tags['la'] ?? 'en'),
+                'source_type' => TranscriptSourceType::Imported,
+                'model_name' => 'lrc',
+                'model_version' => 'lrc-parser',
+                'status' => 'draft',
+                'is_current' => true,
+                'configuration' => ['source' => basename($track['lrc_path'] ?? '')],
+            ],
+        );
         foreach ($segments as $index => $segment) {
             TranscriptSegment::query()->firstOrCreate(
                 ['transcript_id' => $transcript->getKey(), 'sequence' => $index + 1],
@@ -191,19 +207,23 @@ class SampleLibrarySeeder extends Seeder
         }
     }
 
-    /** @return list<array{start_ms: int, end_ms: int, text: string}> */
+    /** @return array{0: array<string, string>, 1: list<array{start_ms: int, end_ms: int, text: string}>} */
     private function parseLrc(string $contents): array
     {
+        $tags = [];
         $entries = [];
         foreach (preg_split('/\R/', $contents) ?: [] as $line) {
-            if (! preg_match('/^\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\](.*)$/', trim($line), $matches)) {
+            $line = trim($line);
+            if (preg_match('/^\[([a-z]{2}):([^\]]*)\]$/i', $line, $tag)) {
+                $tags[strtolower($tag[1])] = trim($tag[2]);
+
                 continue;
             }
-            $minutes = (int) $matches[1];
-            $seconds = (int) $matches[2];
-            $fraction = $matches[3] ?? '0';
-            $millis = (int) str_pad(substr($fraction, 0, 3), 3, '0');
-            $start = ($minutes * 60 + $seconds) * 1000 + $millis;
+            if (! preg_match('/^\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\](.*)$/', $line, $matches)) {
+                continue;
+            }
+            $millis = (int) str_pad(substr($matches[3] ?? '0', 0, 3), 3, '0');
+            $start = ((int) $matches[1] * 60 + (int) $matches[2]) * 1000 + $millis;
             $text = trim($matches[4]);
             if ($text === '' || str_starts_with($text, '---')) {
                 continue;
@@ -212,19 +232,19 @@ class SampleLibrarySeeder extends Seeder
         }
         usort($entries, static fn (array $a, array $b): int => $a['start_ms'] <=> $b['start_ms']);
 
-        $result = [];
+        $segments = [];
         foreach ($entries as $index => $entry) {
             $end = $entries[$index + 1]['start_ms'] ?? ($entry['start_ms'] + 4000);
             if ($end <= $entry['start_ms']) {
                 $end = $entry['start_ms'] + 4000;
             }
-            $result[] = [
+            $segments[] = [
                 'start_ms' => $entry['start_ms'],
                 'end_ms' => min($end, $entry['start_ms'] + 30_000),
                 'text' => $entry['text'],
             ];
         }
 
-        return $result;
+        return [$tags, $segments];
     }
 }

@@ -680,6 +680,12 @@ signed object storage (dev fake cannot serve them); no production deployment.
 **Known limitations:** local file never committed; dev endpoint disabled by default and tokenised; iOS build still blocked (Xcode incomplete).
 **Next task:** rebuild/install on emulator and walk through My Desire with LRC and sample playlists.
 
+### 2026-12-06 — Legacy tracks + LRC library
+**Implemented:** generalised dev-media catalog (multi-track, per-track HMAC token, range streaming, server-side path allowlist); `SampleLibrarySeeder` now imports all MP3s from `legacy/` and matching `.lrc` by stem (plus root tracks), parses LRC tags/timestamps into transcripts, seeds ministers/events/playlists/likes/follows and search outbox events. Fixed DI resolution of `LocalDevMediaCatalog`.
+**Verified:** 12 published media, 10 outbox events processed, dev-media HTTP 206 audio/mpeg, playback descriptor uses per-track token, PHPStan clean, 148 backend tests.
+**Known limitations:** local files never committed; dev endpoint disabled by default; no lyrics for tracks without matching `.lrc`.
+**Next task:** verify emulator walkthrough for multiple tracks.
+
 ### Repository
 - Git initialised on `main`; remote `origin` = https://github.com/madunagu/prayvotion.git.
 - Commit `1384413` created locally (phases 0–8). Push is `[!]` blocked: no GitHub
