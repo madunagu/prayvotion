@@ -324,6 +324,10 @@ Use Riverpod providers for dependency injection and state. Repositories own data
 > written posts, devotionals (theme → ordered prayer points → scripture references)
 > and their place in the unified Home timeline alongside media and events.
 
+> **Comments schema:** `docs/architecture/comments-schema.md` defines one
+> server-moderated comment system shared by media (audio/video), posts, devotionals
+> and events, with public-only visibility and optional one-level replies.
+
 ## 5.2 Mobile navigation and information architecture
 
 Use five primary bottom-navigation destinations. The bottom bar is the top-level map of the product, not a shortcut list for every feature:

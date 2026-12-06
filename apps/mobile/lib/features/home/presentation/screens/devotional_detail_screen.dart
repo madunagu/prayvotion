@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_providers.dart';
 import '../../../../core/widgets/app_network_image.dart';
+import '../../../comments/presentation/comments_list.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../domain/timeline_item.dart';
 
@@ -118,6 +119,8 @@ class _DevotionalDetailScreenState
                   ],
                 ),
               ),
+            const Divider(height: 32),
+            CommentsList(type: 'devotional', id: d.id),
           ],
         ),
       ),

@@ -242,6 +242,34 @@ class ApiClient {
 
   Future<void> clearHistory() => _delete('/library/history');
 
+  // --- comments (public read, authenticated write) ---
+  Future<List<dynamic>> comments(String type, String id, {int page = 1}) async {
+    final data = await _get<Map<String, dynamic>>(
+      '/comments',
+      query: {'type': type, 'id': id, 'page': page},
+    );
+    return _listFromEnvelope(data['data']);
+  }
+
+  Future<List<dynamic>> commentReplies(String commentId) async {
+    final data = await _get<Map<String, dynamic>>(
+      '/comments/$commentId/replies',
+    );
+    return _listFromEnvelope(data['data']);
+  }
+
+  Future<Map<String, dynamic>> addComment(
+    String type,
+    String id,
+    String body, {
+    String? parentId,
+  }) => _post<Map<String, dynamic>>('/comments', {
+    'type': type,
+    'id': id,
+    'body': body,
+    'parent_id': ?parentId,
+  }).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
   // --- uploads & submissions (Profile > My Uploads) ---
   Future<List<dynamic>> uploads() => _get<Map<String, dynamic>>(
     '/uploads',

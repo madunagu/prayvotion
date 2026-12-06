@@ -6,6 +6,7 @@ import '../../../../core/playback/playback_providers.dart';
 import '../../../../core/playback/unified_media_player.dart';
 
 import '../../../../core/api/api_providers.dart';
+import '../../../comments/presentation/comments_list.dart';
 
 class MediaDetailScreen extends ConsumerStatefulWidget {
   const MediaDetailScreen({
@@ -133,6 +134,11 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
                       label: const Text('Play'),
                     ),
                   ],
+                  const Divider(height: 32),
+                  CommentsList(
+                    type: 'media',
+                    id: media?['id']?.toString() ?? '',
+                  ),
                 ],
               ),
       ),

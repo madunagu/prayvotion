@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_providers.dart';
+import '../../../comments/presentation/comments_list.dart';
 import '../../../../core/widgets/app_network_image.dart';
 import '../../domain/timeline_item.dart';
 
@@ -114,6 +115,8 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
               SizedBox(height: t.spacingMd),
             ],
             Text(_post!.body, style: AppTextStyles.body(context)),
+            const Divider(height: 32),
+            CommentsList(type: 'post', id: _post!.id),
           ],
         ),
       ),

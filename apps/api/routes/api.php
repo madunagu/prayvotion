@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\V1\Admin\CommentModerationController;
 use App\Http\Controllers\Api\V1\Admin\ModerationController as AdminModerationController;
 use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CatalogueController;
+use App\Http\Controllers\Api\V1\CommentController;
 use App\Http\Controllers\Api\V1\ContentController;
 use App\Http\Controllers\Api\V1\DownloadController;
 use App\Http\Controllers\Api\V1\HomeController;
@@ -29,6 +31,10 @@ Route::middleware('request.id')->prefix('v1')->group(function (): void {
     Route::get('/search', SearchController::class)->middleware('throttle:30,1');
     Route::get('/posts/{post}', [ContentController::class, 'post'])->whereUlid('post');
     Route::get('/devotionals/{devotional}', [ContentController::class, 'devotional'])->whereUlid('devotional');
+
+    // Comments on public content (read public, write authenticated).
+    Route::get('/comments', [CommentController::class, 'index']);
+    Route::get('/comments/{comment}/replies', [CommentController::class, 'replies'])->whereUlid('comment');
 
     Route::get('/health', fn () => response()->json([
         'status' => 'ok',
@@ -61,6 +67,10 @@ Route::middleware('request.id')->prefix('v1')->group(function (): void {
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/me', [AuthController::class, 'me']);
+
+        Route::post('/comments', [CommentController::class, 'store'])->middleware('throttle:20,1');
+        Route::patch('/comments/{comment}', [CommentController::class, 'update'])->whereUlid('comment');
+        Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])->whereUlid('comment');
 
         // Upload orchestration: Laravel authorises and issues short-lived signed
         // URLs; file bytes go directly to private object storage.
@@ -125,6 +135,10 @@ Route::middleware('request.id')->prefix('v1')->group(function (): void {
             Route::delete('/users/{user}/roles/{role}', [AdminUserController::class, 'revokeRole'])->whereUlid('user');
             Route::post('/users/{user}/deactivate', [AdminUserController::class, 'deactivate'])->whereUlid('user');
             Route::get('/audit-logs', [AdminUserController::class, 'auditLogs']);
+
+            Route::get('/comments', [CommentModerationController::class, 'index']);
+            Route::post('/comments/{comment}/hide', [CommentModerationController::class, 'hide'])->whereUlid('comment');
+            Route::post('/comments/{comment}/restore', [CommentModerationController::class, 'restore'])->whereUlid('comment');
 
             // Moderation, takedown, user reactivation, processing health & retry.
             Route::get('/reports', [AdminModerationController::class, 'reports']);
