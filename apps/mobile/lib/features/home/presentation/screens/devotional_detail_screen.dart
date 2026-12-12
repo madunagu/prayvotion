@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_providers.dart';
 import '../../../../core/widgets/app_network_image.dart';
+import '../../../../core/widgets/engagement_bar.dart';
 import '../../../comments/presentation/comments_list.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../domain/timeline_item.dart';
@@ -97,6 +98,13 @@ class _DevotionalDetailScreenState
               ),
             SizedBox(height: t.spacingSm),
             Text(d.title, style: AppTextStyles.display(context)),
+            EngagementBar(
+              type: 'devotional',
+              id: d.id,
+              initialLiked: d.likedByMe,
+              initialLikeCount: d.likeCount,
+              initialViewCount: d.viewCount,
+            ),
             if (d.summary != null)
               Text(d.summary!, style: AppTextStyles.body(context)),
             if (d.body != null) ...[

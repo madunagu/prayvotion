@@ -10,6 +10,7 @@ import '../../../../core/api/api_providers.dart';
 import '../../../comments/presentation/category_chips.dart';
 import '../../../comments/presentation/comments_list.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../../core/widgets/engagement_bar.dart';
 import '../../../playlists/presentation/widgets/add_to_playlist_sheet.dart';
 
 class MediaDetailScreen extends ConsumerStatefulWidget {
@@ -91,6 +92,15 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
                   const SizedBox(height: 8),
                   Text(
                     'Type: ${media?['media_type']} · Public: ${media?['is_public']}',
+                  ),
+                  EngagementBar(
+                    type: 'media',
+                    id: media?['id']?.toString() ?? widget.id,
+                    initialLiked: media?['liked_by_me'] == true,
+                    initialLikeCount:
+                        (media?['like_count'] as num?)?.toInt() ?? 0,
+                    initialViewCount:
+                        (media?['view_count'] as num?)?.toInt() ?? 0,
                   ),
                   if (widget.initialPositionMs != null)
                     Text(

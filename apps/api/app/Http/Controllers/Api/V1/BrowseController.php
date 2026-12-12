@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Library\Services\EngagementService;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\CategoryResource;
 use App\Http\Resources\Api\V1\CommentResource;
@@ -117,6 +118,8 @@ class BrowseController extends Controller
             'images' => [],
             'attending' => $event->isAttending($request->user()?->getKey()),
             'attendee_count' => $event->attendeeCount(),
+            ...app(EngagementService::class)
+                ->summary($request->user(), 'event', (string) $event->getKey()),
             'attendees' => $attendees->map(
                 fn (EventAttendee $attendee): array => [
                     'name' => $attendee->user()->first()?->getAttribute('name'),

@@ -84,6 +84,9 @@ class PostDetail {
   final String? excerpt;
   final DateTime? publishedAt;
   final List<PostImage> images;
+  final int likeCount;
+  final int viewCount;
+  final bool likedByMe;
 
   const PostDetail({
     required this.id,
@@ -92,6 +95,9 @@ class PostDetail {
     this.excerpt,
     this.publishedAt,
     required this.images,
+    this.likeCount = 0,
+    this.viewCount = 0,
+    this.likedByMe = false,
   });
 
   factory PostDetail.fromJson(Map<String, dynamic> json) => PostDetail(
@@ -105,6 +111,9 @@ class PostDetail {
     images: ((json['images'] as List?) ?? [])
         .map((e) => PostImage.fromJson((e as Map).cast<String, dynamic>()))
         .toList(),
+    likeCount: (json['like_count'] as num?)?.toInt() ?? 0,
+    viewCount: (json['view_count'] as num?)?.toInt() ?? 0,
+    likedByMe: json['liked_by_me'] == true,
   );
 }
 
@@ -163,6 +172,9 @@ class DevotionalDetail {
   final String? imageUrl;
   final List<ScriptureRef> themeScriptures;
   final List<PrayerPoint> prayerPoints;
+  final int likeCount;
+  final int viewCount;
+  final bool likedByMe;
 
   const DevotionalDetail({
     required this.id,
@@ -172,6 +184,9 @@ class DevotionalDetail {
     this.imageUrl,
     required this.themeScriptures,
     required this.prayerPoints,
+    this.likeCount = 0,
+    this.viewCount = 0,
+    this.likedByMe = false,
   });
 
   factory DevotionalDetail.fromJson(
@@ -188,5 +203,8 @@ class DevotionalDetail {
     prayerPoints: ((json['prayer_points'] as List?) ?? [])
         .map((e) => PrayerPoint.fromJson((e as Map).cast<String, dynamic>()))
         .toList(),
+    likeCount: (json['like_count'] as num?)?.toInt() ?? 0,
+    viewCount: (json['view_count'] as num?)?.toInt() ?? 0,
+    likedByMe: json['liked_by_me'] == true,
   );
 }

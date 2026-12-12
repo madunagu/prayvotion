@@ -233,6 +233,19 @@ class ApiClient {
 
   Future<void> unlike(String mediaId) => _delete('/library/likes/$mediaId');
 
+  // --- engagement: likes + view counts for media/event/post/devotional ---
+  Future<Map<String, dynamic>> toggleContentLike(String type, String id) =>
+      _post<Map<String, dynamic>>(
+        '/engagement/$type/$id/like',
+        const {},
+      ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? const {});
+
+  Future<Map<String, dynamic>> recordContentView(String type, String id) =>
+      _post<Map<String, dynamic>>(
+        '/engagement/$type/$id/view',
+        const {},
+      ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? const {});
+
   Future<List<dynamic>> follows() => _get<Map<String, dynamic>>(
     '/library/follows',
   ).then((v) => _listFromEnvelope(v['data']));

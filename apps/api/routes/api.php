@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\CommentController;
 use App\Http\Controllers\Api\V1\CommentReactionController;
 use App\Http\Controllers\Api\V1\ContentController;
 use App\Http\Controllers\Api\V1\DownloadController;
+use App\Http\Controllers\Api\V1\EngagementController;
 use App\Http\Controllers\Api\V1\EventAttendanceController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\LibraryController;
@@ -28,9 +29,10 @@ use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\SubmissionController;
 use App\Http\Controllers\Api\V1\TranscriptController;
 use App\Http\Controllers\Api\V1\UploadController;
+use App\Http\Middleware\ResolveApiUser;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('request.id')->prefix('v1')->group(function (): void {
+Route::middleware(['request.id', ResolveApiUser::class])->prefix('v1')->group(function (): void {
     Route::get('/dev-media/{token}', LocalDevMediaController::class)->where('token', '[A-Za-z0-9_-]+');
     Route::put('/dev-objects/parts', [LocalObjectStorageController::class, 'storePart']);
     Route::get('/dev-objects/download', [LocalObjectStorageController::class, 'download']);
@@ -130,6 +132,12 @@ Route::middleware('request.id')->prefix('v1')->group(function (): void {
         Route::get('/library/likes', [LibraryController::class, 'likes']);
         Route::post('/library/likes', [LibraryController::class, 'like']);
         Route::delete('/library/likes/{mediaId}', [LibraryController::class, 'unlike']);
+
+        // Unified likes + view counts for media, events, posts, devotionals.
+        Route::post('/engagement/{type}/{id}/like', [EngagementController::class, 'toggleLike'])
+            ->whereIn('type', ['media', 'event', 'post', 'devotional'])->whereUlid('id');
+        Route::post('/engagement/{type}/{id}/view', [EngagementController::class, 'recordView'])
+            ->whereIn('type', ['media', 'event', 'post', 'devotional'])->whereUlid('id');
         Route::get('/library/follows', [LibraryController::class, 'follows']);
         Route::post('/library/follows', [LibraryController::class, 'follow']);
         Route::delete('/library/follows/{type}/{entityId}', [LibraryController::class, 'unfollow']);

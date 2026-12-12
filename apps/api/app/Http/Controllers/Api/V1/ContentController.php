@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Discovery\Services\ContentPresentationService;
+use App\Domain\Library\Services\EngagementService;
 use App\Http\Controllers\Controller;
 use App\Models\Devotional;
 use App\Models\DevotionalPrayerPoint;
@@ -19,13 +20,15 @@ class ContentController extends Controller
 {
     public function __construct(private readonly ContentPresentationService $presentation) {}
 
-    public function posts(): JsonResponse
+    public function posts(Request $request): JsonResponse
     {
         $posts = WrittenPost::query()
             ->where('publication_status', 'published')
             ->with('images')
             ->latest('published_at')
             ->paginate(20);
+        $engagement = app(EngagementService::class);
+        $user = $request->user();
 
         return response()->json(['data' => $posts->getCollection()->map(
             fn (WrittenPost $post): array => [
@@ -35,16 +38,19 @@ class ContentController extends Controller
                 'image_url' => $this->presentation->thumbnailUrl($post),
                 'image_count' => $post->images->count(),
                 'published_at' => $post->published_at?->toISOString(),
+                ...$engagement->summary($user, 'post', (string) $post->getKey()),
             ],
         )->values()->all()]);
     }
 
-    public function devotionals(): JsonResponse
+    public function devotionals(Request $request): JsonResponse
     {
         $devotionals = Devotional::query()
             ->where('publication_status', 'published')
             ->latest('published_at')
             ->paginate(20);
+        $engagement = app(EngagementService::class);
+        $user = $request->user();
 
         return response()->json(['data' => $devotionals->getCollection()->map(
             fn (Devotional $devotional): array => [
@@ -54,6 +60,7 @@ class ContentController extends Controller
                 'image_url' => $this->presentation->devotionalImageUrl($devotional),
                 'published_at' => $devotional->published_at?->toISOString(),
                 'prayer_point_count' => $devotional->prayerPoints()->count(),
+                ...$engagement->summary($user, 'devotional', (string) $devotional->getKey()),
             ],
         )->values()->all()]);
     }
@@ -101,6 +108,7 @@ class ContentController extends Controller
             'body' => $post->body,
             'excerpt' => $post->excerpt,
             'published_at' => $post->published_at?->toISOString(),
+            ...app(EngagementService::class)->summary(request()->user(), 'post', (string) $post->getKey()),
             'images' => $this->presentation->postImages($post->load('images')),
         ]]);
     }
@@ -145,6 +153,7 @@ class ContentController extends Controller
             'body' => $devotional->body,
             'image_url' => $this->presentation->devotionalImageUrl($devotional),
             'published_at' => $devotional->published_at?->toISOString(),
+            ...app(EngagementService::class)->summary(request()->user(), 'devotional', (string) $devotional->getKey()),
             'theme_scriptures' => $themeScriptures->all(),
             'prayer_points' => $points->all(),
         ]]);

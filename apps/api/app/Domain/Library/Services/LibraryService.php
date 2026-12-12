@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Library\Services;
 
+use App\Models\ContentLike;
 use App\Models\Follow;
 use App\Models\Like;
 use App\Models\Media;
@@ -20,11 +21,22 @@ final class LibraryService
     {
         Media::findOrFail($mediaId);
         Like::query()->firstOrCreate(['user_id' => $user->getKey(), 'media_id' => $mediaId]);
+        // Keep the polymorphic engagement counts in sync with library likes.
+        ContentLike::query()->firstOrCreate([
+            'user_id' => $user->getKey(),
+            'likeable_type' => 'media',
+            'likeable_id' => $mediaId,
+        ]);
     }
 
     public function unlike(User $user, string $mediaId): void
     {
         Like::query()->where('user_id', $user->getKey())->where('media_id', $mediaId)->delete();
+        ContentLike::query()
+            ->where('user_id', $user->getKey())
+            ->where('likeable_type', 'media')
+            ->where('likeable_id', $mediaId)
+            ->delete();
     }
 
     public function follow(User $user, string $type, string $entityId): void

@@ -6,6 +6,7 @@ import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_providers.dart';
 import '../../../comments/presentation/comments_list.dart';
 import '../../../../core/widgets/app_network_image.dart';
+import '../../../../core/widgets/engagement_bar.dart';
 import '../../domain/timeline_item.dart';
 
 class PostDetailScreen extends ConsumerStatefulWidget {
@@ -118,6 +119,14 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                 ),
               SizedBox(height: t.spacingMd),
             ],
+            EngagementBar(
+              type: 'post',
+              id: _post!.id,
+              initialLiked: _post!.likedByMe,
+              initialLikeCount: _post!.likeCount,
+              initialViewCount: _post!.viewCount,
+            ),
+            SizedBox(height: t.spacingSm),
             Text(_post!.body, style: AppTextStyles.body(context)),
             const Divider(height: 32),
             CommentsList(type: 'post', id: _post!.id),

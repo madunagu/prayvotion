@@ -6,6 +6,7 @@ import '../../../../core/api/api_providers.dart';
 import '../../../../core/util/relative_time.dart';
 import '../../../../core/widgets/app_network_image.dart';
 import '../../../../core/widgets/avatar_stack.dart';
+import '../../../../core/widgets/engagement_bar.dart';
 import '../../../comments/presentation/category_chips.dart';
 import '../../../comments/presentation/comments_list.dart';
 
@@ -261,6 +262,16 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                     busy: _busy,
                     onJoin: () => _setAttending(true),
                     onLeave: () => _setAttending(false),
+                  ),
+                  const SizedBox(height: 12),
+                  EngagementBar(
+                    type: 'event',
+                    id: widget.id,
+                    initialLiked: event['liked_by_me'] == true,
+                    initialLikeCount:
+                        (event['like_count'] as num?)?.toInt() ?? 0,
+                    initialViewCount:
+                        (event['view_count'] as num?)?.toInt() ?? 0,
                   ),
                 ],
               ),

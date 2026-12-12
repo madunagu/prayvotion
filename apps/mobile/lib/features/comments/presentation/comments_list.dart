@@ -18,11 +18,68 @@ class CommentsList extends ConsumerStatefulWidget {
   ConsumerState<CommentsList> createState() => _CommentsListState();
 }
 
+const _reactionIcons = <String, IconData>{
+  'like': Icons.thumb_up_outlined,
+  'love': Icons.favorite_outline,
+  'pray': Icons.self_improvement_outlined,
+  'amen': Icons.celebration_outlined,
+  'fire': Icons.local_fire_department_outlined,
+};
+
 class _CommentsListState extends ConsumerState<CommentsList> {
   List<Comment> _comments = [];
   String _status = 'loading';
   String _error = '';
   final _controller = TextEditingController();
+  final Map<String, Map<String, int>> _countOverrides = {};
+  final Map<String, String?> _mineOverrides = {};
+
+  Map<String, int> _countsFor(Comment comment) =>
+      _countOverrides[comment.id] ?? comment.reactionCounts;
+
+  String? _mineFor(Comment comment) => _mineOverrides.containsKey(comment.id)
+      ? _mineOverrides[comment.id]
+      : comment.myReaction;
+
+  Future<void> _react(Comment comment, String reaction) async {
+    final api = ref.read(apiClientProvider);
+    final previousCounts = _countsFor(comment);
+    final previousMine = _mineFor(comment);
+    final removing = previousMine == reaction;
+    final optimistic = {...previousCounts};
+    if (previousMine != null) {
+      optimistic[previousMine] = ((optimistic[previousMine] ?? 1) - 1).clamp(
+        0,
+        1 << 30,
+      );
+    }
+    if (!removing) {
+      optimistic[reaction] = (optimistic[reaction] ?? 0) + 1;
+    }
+    setState(() {
+      _countOverrides[comment.id] = optimistic;
+      _mineOverrides[comment.id] = removing ? null : reaction;
+    });
+    try {
+      final summary = removing
+          ? await api.removeReaction(comment.id)
+          : await api.setReaction(comment.id, reaction);
+      if (!mounted) return;
+      setState(() {
+        _countOverrides[comment.id] = Comment.reactionCountsOf(summary);
+        _mineOverrides[comment.id] = Comment.myReactionOf(summary);
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _countOverrides[comment.id] = previousCounts;
+        _mineOverrides[comment.id] = previousMine;
+      });
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Could not save reaction.')));
+    }
+  }
 
   @override
   void initState() {
@@ -105,6 +162,26 @@ class _CommentsListState extends ConsumerState<CommentsList> {
                     '${comment.replyCount} replies',
                     style: AppTextStyles.metadata(context),
                   ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    for (final entry in _reactionIcons.entries)
+                      InputChip(
+                        selected: _mineFor(comment) == entry.key,
+                        showCheckmark: false,
+                        avatar: Icon(entry.value, size: 14),
+                        label: Text(
+                          (_countsFor(comment)[entry.key] ?? 0) > 0
+                              ? '${entry.key} ${_countsFor(comment)[entry.key]}'
+                              : entry.key,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        onSelected: (_) => _react(comment, entry.key),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),

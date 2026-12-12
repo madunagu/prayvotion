@@ -746,6 +746,13 @@ signed object storage (dev fake cannot serve them); no production deployment.
 **Verified:** backend 162 tests (617 assertions), PHPStan/Pint clean; Flutter analyze clean, 55 tests pass; live timeline/event payloads checked over HTTP; emulator screenshots confirmed top-tab bar + cascade cards (no APK build in final pass per instruction, so latest colour/event-detail iteration is code/test-verified only).
 **Next task:** rebuild/install on device, visually confirm tab colours + event detail + drag-expand; event images remain unsupported until event-media schema exists.
 
+### 2026-12-12 — Unified likes, view counts and mobile comment reactions
+**Audit finding:** media had like endpoints but no exposed count or mobile button; events/posts/devotionals had no likes or view counts anywhere; comments had full backend reactions + web UI but mobile parsed neither counts nor my-reaction and rendered no chips.
+**Implemented:** polymorphic `content_likes` + `content_views` (existing media likes backfilled; LibraryService dual-writes so /library/likes stays in sync); `EngagementService` with server-side public-visibility checks (draft media/post/devotional and past events 404); `POST /engagement/{media|event|post|devotional}/{id}/like|view`; like_count/view_count/liked_by_me added to MediaResource, post/devotional list+detail payloads and event detail. Added `ResolveApiUser` optional-auth middleware so public detail routes resolve the Sanctum user from a bearer token (liked_by_me/my_reaction/attending now correct live; token attached via withAccessToken so logout revocation still works). Mobile: `EngagementBar` (heart+count, eye+view count, records a view on open) wired into media/post/devotional/event details; CommentsList reaction chips (like/love/pray/amen/fire) with counts and optimistic toggle.
+**Verified:** backend 169 tests (660 assertions) incl. new EngagementTest (toggle/view/counts, library sync, unpublished/past 404, bearer-token liked_by_me, anonymous counts), PHPStan/Pint clean; Flutter analyze clean, 57 tests pass; live HTTP: like+view on all four types return counts, post detail liked_by_me true with token / false anonymous, comment amen reaction counts.
+**Known limitations:** counts are absent from timeline/search cards (detail screens only); views count one row per detail open (no bot/session dedupe beyond that); web detail pages do not yet show content like/view counts (API ready; comment reactions already there).
+**Next task:** rebuild/install and visually confirm engagement bars + comment chips; consider web parity.
+
 ### Repository
 - Git initialised on `main`; remote `origin` = https://github.com/madunagu/prayvotion.git.
 - Commit `1384413` created locally (phases 0–8). Push is `[!]` blocked: no GitHub
