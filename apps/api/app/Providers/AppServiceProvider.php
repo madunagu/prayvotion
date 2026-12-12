@@ -12,6 +12,7 @@ use App\Domain\Search\Contracts\SearchIndex;
 use App\Domain\Transcription\Contracts\Transcriber;
 use App\Domain\Transcription\Services\FakeTranscriber;
 use App\Domain\Uploads\Adapters\FakeStorageAdapter;
+use App\Domain\Uploads\Adapters\LocalObjectStorageAdapter;
 use App\Domain\Uploads\Adapters\S3StorageAdapter;
 use App\Domain\Uploads\Contracts\StorageAdapter;
 use App\Enums\Permission;
@@ -39,6 +40,12 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(StorageAdapter::class, static function ($app): StorageAdapter {
+            if (config('uploads.storage_adapter') === 'local') {
+                return new LocalObjectStorageAdapter(
+                    secret: (string) config('app.key'),
+                    publicBase: (string) config('dev_media.public_base', config('app.url', 'http://127.0.0.1:8000')),
+                );
+            }
             if (config('uploads.storage_adapter') !== 's3') {
                 return new FakeStorageAdapter;
             }
@@ -60,6 +67,11 @@ class AppServiceProvider extends ServiceProvider
 
         // Media-processing workhorses are bound behind interfaces so production
         // workers can replace the fakes without touching domain logic.
+        $this->app->singleton(LocalObjectStorageAdapter::class, static fn (): LocalObjectStorageAdapter => new LocalObjectStorageAdapter(
+            secret: (string) config('app.key'),
+            publicBase: (string) config('dev_media.public_base', config('app.url', 'http://127.0.0.1:8000')),
+        ));
+
         $this->app->singleton(SearchIndex::class, static fn (): SearchIndex => new FakeSearchIndex(
             persist: (bool) config('search.fake_persist', false),
         ));

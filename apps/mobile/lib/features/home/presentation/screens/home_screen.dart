@@ -11,9 +11,12 @@ import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/curved_app_bar.dart';
 import '../../domain/timeline_item.dart';
 
-/// Home feed: each category is an independent tab with its own cache and scroll
-/// offset. Switching tabs never refetches; only scrolling to the bottom loads
-/// the next page for that tab (plan.md §5.2.0).
+/// Home feed. Category tabs are independent lazy feeds:
+/// - switching tabs never refetches a tab that has loaded;
+/// - each tab keeps its items, next page, and scroll offset;
+/// - scrolling near the bottom of that tab loads its next page;
+/// - swiping inside the feed (PageView) changes the category tab, not the
+///   bottom-navigation destination.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -23,46 +26,48 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final PageStorageBucket _bucket = PageStorageBucket();
-  List<dynamic> _categories = const [];
-  String? _selectedSlug;
+  final PageController _pageController = PageController();
   final Map<String, _FeedTabState> _tabs = {};
-  bool _tabsLoaded = false;
+  String _selectedKey = 'all';
+  bool _tabsSeeded = false;
 
   @override
   void initState() {
     super.initState();
-    _categories = ref.read(tabPrefetchProvider).data.categories;
-    _seedHomeTab();
     ref.read(tabPrefetchProvider).prefetch();
   }
 
-  void _seedHomeTab() {
-    final home = ref.read(tabPrefetchProvider).data.home;
-    if (home.isEmpty) return;
-    final state = _FeedTabState();
-    state.items = home
-        .map((e) => TimelineItem.fromJson((e as Map).cast<String, dynamic>()))
-        .toList();
-    state.page = 1;
-    state.hasMore = home.length >= 20;
-    _tabs['all'] = state;
-    _tabsLoaded = true;
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
   }
 
   _FeedTabState _stateFor(String key) =>
       _tabs.putIfAbsent(key, _FeedTabState.new);
 
+  void _seedAllTab(List<dynamic> home) {
+    if (_tabsSeeded || home.isEmpty) return;
+    final state = _stateFor('all');
+    state.items = home
+        .map((e) => TimelineItem.fromJson((e as Map).cast<String, dynamic>()))
+        .toList();
+    state.page = 1;
+    state.hasMore = home.length >= 20;
+    _tabsSeeded = true;
+  }
+
   Future<void> _loadPage(String key, {bool refresh = false}) async {
     final state = _stateFor(key);
-    if (state.loading || (!refresh && !state.hasMore)) return;
+    if (state.loading) return;
+    if (!refresh && !state.hasMore) return;
 
     state.loading = true;
     final page = refresh ? 1 : state.page + 1;
     try {
-      final category = key == 'all' ? null : key;
       final raw = await ref
           .read(apiClientProvider)
-          .timeline(page: page, limit: 20, category: category);
+          .timeline(page: page, limit: 20, category: key == 'all' ? null : key);
       final incoming = raw
           .map((e) => TimelineItem.fromJson((e as Map).cast<String, dynamic>()))
           .toList();
@@ -81,43 +86,65 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         });
       }
     } catch (_) {
-      // Keep showing cached items; a retry tab remains available via refresh.
+      // Keep showing cached items for this tab; explicit refresh can retry.
     } finally {
       state.loading = false;
       if (mounted) setState(() {});
     }
   }
 
-  Future<void> _refreshSelected() async {
-    await _loadPage(_selectedSlug ?? 'all', refresh: true);
+  void _ensureTabLoaded(String key) {
+    final state = _stateFor(key);
+    if (state.page == 0 && !state.loading) {
+      _loadPage(key);
+    }
   }
+
+  void _selectTab(int index, List<String> slugs) {
+    if (index < 0 || index >= slugs.length) return;
+    final key = slugs[index];
+    setState(() => _selectedKey = key);
+    _ensureTabLoaded(key);
+    if (_pageController.hasClients) {
+      _pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeInOut,
+      );
+    }
+  }
+
+  Future<void> _refreshSelected() => _loadPage(_selectedKey, refresh: true);
 
   @override
   Widget build(BuildContext context) {
     final t = tokens(context);
-    final accent = AppAccents.forId(_selectedSlug ?? 'home');
+    final prefetch = ref.read(tabPrefetchProvider);
 
     return PageStorage(
       bucket: _bucket,
       child: AnimatedBuilder(
-        animation: ref.read(tabPrefetchProvider).notifier,
+        animation: prefetch.notifier,
         builder: (context, _) {
-          final data = ref.read(tabPrefetchProvider).data;
-          if (!_tabsLoaded && data.loaded) {
-            _seedHomeTab();
-            _tabsLoaded = true;
-          }
-          if (_categories.isEmpty) _categories = data.categories;
+          final data = prefetch.data;
+          if (data.loaded) _seedAllTab(data.home);
 
           final slugs = [
             'all',
-            ..._categories.map((c) => (c is Map ? c['slug'] : c).toString()),
+            ...data.categories.map(
+              (c) => (c is Map ? c['slug'] : c).toString(),
+            ),
           ];
           final labels = [
             'All',
-            ..._categories.map((c) => (c is Map ? c['name'] : c).toString()),
+            ...data.categories.map(
+              (c) => (c is Map ? c['name'] : c).toString(),
+            ),
           ];
-          final selectedIndex = slugs.indexOf(_selectedSlug ?? 'all');
+          final selectedIndex = slugs
+              .indexOf(_selectedKey)
+              .clamp(0, slugs.length - 1);
+          final accent = AppAccents.forId(_selectedKey);
 
           return CustomScrollView(
             slivers: [
@@ -139,26 +166,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           child: ChoiceChip(
                             label: Text(labels[i]),
                             selected: selectedIndex == i,
-                            onSelected: (_) {
-                              // Never reload on switch: each tab keeps its cache.
-                              setState(
-                                () => _selectedSlug = slugs[i] == 'all'
-                                    ? null
-                                    : slugs[i],
-                              );
-                            },
+                            onSelected: (_) => _selectTab(i, slugs),
                           ),
                         ),
                     ],
                   ),
                 ),
               ),
-              _FeedSliverList(
-                state: _stateFor(_selectedSlug ?? 'all'),
-                loaded: data.loaded,
-                bucket: _bucket,
-                bucketKey: 'home-${_selectedSlug ?? 'all'}',
-                onLoadMore: () => _loadPage(_selectedSlug ?? 'all'),
+              SliverFillRemaining(
+                hasScrollBody: true,
+                child: PageView.builder(
+                  controller: _pageController,
+                  itemCount: slugs.length,
+                  onPageChanged: (index) {
+                    final key = slugs[index];
+                    setState(() => _selectedKey = key);
+                    _ensureTabLoaded(key);
+                  },
+                  itemBuilder: (context, index) {
+                    final key = slugs[index];
+                    return _FeedPage(
+                      key: PageStorageKey<String>('home-$key'),
+                      state: _stateFor(key),
+                      loaded: data.loaded,
+                      bucket: _bucket,
+                      bucketKey: 'home-$key',
+                      onLoadMore: () => _loadPage(key),
+                      onEnsureLoaded: () => _ensureTabLoaded(key),
+                    );
+                  },
+                ),
               ),
             ],
           );
@@ -175,13 +212,15 @@ class _FeedTabState {
   bool loading = false;
 }
 
-class _FeedSliverList extends StatefulWidget {
-  const _FeedSliverList({
+class _FeedPage extends StatefulWidget {
+  const _FeedPage({
+    super.key,
     required this.state,
     required this.loaded,
     required this.bucket,
     required this.bucketKey,
     required this.onLoadMore,
+    required this.onEnsureLoaded,
   });
 
   final _FeedTabState state;
@@ -189,27 +228,28 @@ class _FeedSliverList extends StatefulWidget {
   final PageStorageBucket bucket;
   final String bucketKey;
   final VoidCallback onLoadMore;
+  final VoidCallback onEnsureLoaded;
 
   @override
-  State<_FeedSliverList> createState() => _FeedSliverListState();
+  State<_FeedPage> createState() => _FeedPageState();
 }
 
-class _FeedSliverListState extends State<_FeedSliverList> {
+class _FeedPageState extends State<_FeedPage>
+    with AutomaticKeepAliveClientMixin {
   final ScrollController _controller = ScrollController();
+  bool _restorePending = true;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
     super.initState();
-    _controller.addListener(_maybeLoadMore);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _restoreOffset());
-  }
-
-  @override
-  void didUpdateWidget(covariant _FeedSliverList oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.bucketKey != widget.bucketKey) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _restoreOffset());
-    }
+    _controller.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      widget.onEnsureLoaded();
+      _restoreOffset();
+    });
   }
 
   void _restoreOffset() {
@@ -218,6 +258,7 @@ class _FeedSliverListState extends State<_FeedSliverList> {
     if (saved != null && saved > 0) {
       _controller.jumpTo(saved.clamp(0, _controller.position.maxScrollExtent));
     }
+    _restorePending = false;
   }
 
   double? _readBucket(String key) {
@@ -229,19 +270,30 @@ class _FeedSliverListState extends State<_FeedSliverList> {
     }
   }
 
-  void _maybeLoadMore() {
+  void _onScroll() {
     if (!_controller.hasClients) return;
-    if (!widget.state.hasMore || widget.state.loading) return;
     final position = _controller.position;
-    if (position.pixels >= position.maxScrollExtent - 200) {
-      widget.onLoadMore();
-    }
-    // Persist offset continuously so switching tabs restores it (plan.md §5.2.0).
+
+    // Persist continuously so switching tabs restores the exact offset.
     widget.bucket.writeState(
       context,
       position.pixels,
       identifier: widget.bucketKey,
     );
+
+    if (!widget.state.loading && widget.state.hasMore) {
+      if (position.pixels >= position.maxScrollExtent - 200) {
+        widget.onLoadMore();
+      }
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _FeedPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_restorePending) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _restoreOffset());
+    }
   }
 
   @override
@@ -253,21 +305,23 @@ class _FeedSliverListState extends State<_FeedSliverList> {
         identifier: widget.bucketKey,
       );
     }
-    _controller.removeListener(_maybeLoadMore);
+    _controller.removeListener(_onScroll);
     _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final t = tokens(context);
     final items = widget.state.items;
 
-    return SliverPadding(
-      padding: EdgeInsets.all(t.spacingMd),
-      sliver: SliverMainAxisGroup(
-        slivers: [
-          SliverToBoxAdapter(
+    return CustomScrollView(
+      controller: _controller,
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.all(t.spacingMd),
+          sliver: SliverToBoxAdapter(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -280,14 +334,18 @@ class _FeedSliverListState extends State<_FeedSliverList> {
                         style: AppTextStyles.title(context),
                       ),
                       SizedBox(height: t.spacingSm),
-                      if (!widget.loaded && items.isEmpty)
+                      if (!widget.loaded &&
+                          items.isEmpty &&
+                          widget.state.page == 0)
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 16),
                           child: Center(
                             child: CircularProgressIndicator.adaptive(),
                           ),
                         ),
-                      if (widget.loaded && items.isEmpty)
+                      if (widget.loaded &&
+                          items.isEmpty &&
+                          widget.state.page > 0)
                         const Text(
                           'Nothing here yet. Try searching or uploading.',
                         ),
@@ -313,8 +371,8 @@ class _FeedSliverListState extends State<_FeedSliverList> {
               ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

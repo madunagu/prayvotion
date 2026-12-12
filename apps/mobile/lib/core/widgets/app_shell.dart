@@ -104,17 +104,6 @@ class _AppShellState extends ConsumerState<AppShell> {
     return visible;
   }
 
-  void _switchTabBy(int delta) {
-    final visible = _visibleDestinations(ref.read(tabPrefetchProvider).data);
-    if (visible.length < 2) return;
-    final current = widget.navigationShell.currentIndex;
-    final index = visible.indexWhere((d) => d.branchIndex == current);
-    if (index < 0) return;
-    final next = (index + delta).clamp(0, visible.length - 1);
-    if (next == index) return;
-    widget.navigationShell.goBranch(visible[next].branchIndex);
-  }
-
   @override
   void dispose() {
     _prefetchNotifier.removeListener(_onPrefetchChanged);
@@ -143,21 +132,10 @@ class _AppShellState extends ConsumerState<AppShell> {
         child: Column(
           children: [
             Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.translucent,
-                onHorizontalDragEnd: (details) {
-                  final velocity = details.primaryVelocity ?? 0;
-                  if (velocity < -250) {
-                    _switchTabBy(1);
-                  } else if (velocity > 250) {
-                    _switchTabBy(-1);
-                  }
-                },
-                child: AnimatedSwitcher(
-                  duration: reduced ? Duration.zero : t.fast,
-                  switchInCurve: t.curve,
-                  child: widget.navigationShell,
-                ),
+              child: AnimatedSwitcher(
+                duration: reduced ? Duration.zero : t.fast,
+                switchInCurve: t.curve,
+                child: widget.navigationShell,
               ),
             ),
             if (hasSession) _MiniPlayer(playback: playback!),

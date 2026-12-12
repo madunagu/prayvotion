@@ -245,15 +245,50 @@ class AppListRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = tokens(context);
-    Widget row = ListTile(
-      minTileHeight: t.tileMinHeight,
-      leading: leading,
-      title: Text(title, style: AppTextStyles.body(context)),
-      subtitle: subtitle == null
-          ? null
-          : Text(subtitle!, style: AppTextStyles.metadata(context)),
-      trailing: trailing,
-      onTap: onTap,
+    // Material-safe on both Material and Cupertino pages: always provide a
+    // Material surface instead of ListTile (which requires one implicitly).
+    Widget row = Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: t.tileMinHeight),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: t.spacingMd,
+              vertical: t.spacingSm,
+            ),
+            child: Row(
+              children: [
+                ?leading,
+                if (leading != null) SizedBox(width: t.spacingSm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        style: AppTextStyles.body(context),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          style: AppTextStyles.metadata(context),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                    ],
+                  ),
+                ),
+                ?trailing,
+              ],
+            ),
+          ),
+        ),
+      ),
     );
     if (heroTag != null) row = Hero(tag: heroTag!, child: row);
     return row;

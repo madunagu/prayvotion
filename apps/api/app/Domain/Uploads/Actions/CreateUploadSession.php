@@ -60,7 +60,7 @@ final class CreateUploadSession
             $upload->expires_at = now()->addMinutes((int) config('uploads.session_ttl_minutes'));
             $upload->last_activity_at = now();
 
-            if ($state === 's3') {
+            if (in_array($state, ['s3', 'local'], true)) {
                 $upload->multipart_upload_id = $this->storage->createMultipartUpload(
                     $objectKey,
                     $claim['mime'],

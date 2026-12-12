@@ -72,6 +72,29 @@ final class S3StorageAdapter implements StorageAdapter
         ]);
     }
 
+    public function listParts(string $objectKey, string $uploadId): array
+    {
+        $parts = [];
+        $marker = 0;
+        do {
+            $result = $this->client->listParts([
+                'Bucket' => $this->bucket,
+                'Key' => $objectKey,
+                'UploadId' => $uploadId,
+                'PartNumberMarker' => $marker,
+            ]);
+            foreach ($result['Parts'] ?? [] as $part) {
+                $parts[] = [
+                    'part_number' => (int) $part['PartNumber'],
+                    'etag' => (string) $part['ETag'],
+                ];
+            }
+            $marker = (int) ($result['NextPartNumberMarker'] ?? 0);
+        } while (! empty($result['IsTruncated']));
+
+        return $parts;
+    }
+
     public function headObject(string $objectKey): array
     {
         $result = $this->client->headObject(['Bucket' => $this->bucket, 'Key' => $objectKey]);

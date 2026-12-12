@@ -1,12 +1,15 @@
 import 'dart:io';
 
-import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 
-import '../../../../core/api/api_client.dart';
+import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_providers.dart';
+import '../../../../core/widgets/app_widgets.dart';
+import '../../data/real_upload_service.dart';
 
 const _uploadStatesPrivate = {
   'created',
@@ -15,6 +18,7 @@ const _uploadStatesPrivate = {
   'failed',
   'cancelled',
   'expired',
+  'paused',
 };
 
 class MyUploadsScreen extends ConsumerStatefulWidget {
@@ -27,14 +31,29 @@ class MyUploadsScreen extends ConsumerStatefulWidget {
 class _MyUploadsScreenState extends ConsumerState<MyUploadsScreen> {
   int _tab = 0; // 0 uploads, 1 submissions
   List<dynamic> _items = const [];
+  List<PersistedUploadTask> _tasks = const [];
   String _status = 'idle';
   String _error = '';
+  double? _progressFraction;
   String _progress = '';
+
+  late final RealUploadService _uploader = RealUploadService(
+    ref.read(apiClientProvider),
+  );
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  void _onProgress(UploadProgress progress) {
+    if (!mounted) return;
+    setState(() {
+      _progressFraction = progress.fraction;
+      _progress =
+          '${progress.message} ${progress.completedParts}/${progress.totalParts} parts · ${(progress.fraction * 100).toStringAsFixed(0)}%';
+    });
   }
 
   Future<void> _load() async {
@@ -45,9 +64,11 @@ class _MyUploadsScreenState extends ConsumerState<MyUploadsScreen> {
     try {
       final api = ref.read(apiClientProvider);
       final data = _tab == 0 ? await api.uploads() : await api.submissions();
+      final persisted = await _uploader.tasks();
       if (mounted) {
         setState(() {
           _items = data;
+          _tasks = persisted;
           _status = 'success';
         });
       }
@@ -59,6 +80,22 @@ class _MyUploadsScreenState extends ConsumerState<MyUploadsScreen> {
         });
       }
     }
+  }
+
+  Future<File?> _materialize(PlatformFile file) async {
+    final path = file.path;
+    if (path != null && path.isNotEmpty && !path.contains('://')) {
+      return File(path);
+    }
+    // Content-URI picks: copy the stream to a temp file so offsets are seekable.
+    final dir = await getTemporaryDirectory();
+    final dest = File('${dir.path}/${file.name}');
+    final sink = dest.openWrite();
+    await for (final chunk in file.xFile.openRead()) {
+      sink.add(chunk);
+    }
+    await sink.close();
+    return dest;
   }
 
   Future<void> _startUpload() async {
@@ -76,60 +113,34 @@ class _MyUploadsScreenState extends ConsumerState<MyUploadsScreen> {
       ],
     );
     if (picked.isEmpty) return;
-    final file = picked.first;
-    final path = file.path;
-    final size = await file.length() ?? 0;
-    if (path == null || size <= 0) return;
+    final pickedFile = picked.first;
+    final file = await _materialize(pickedFile);
+    if (file == null) return;
 
-    final api = ref.read(apiClientProvider);
+    final mime = _mimeFor(pickedFile.extension);
     try {
       setState(() => _progress = 'Requesting upload session…');
-      final mime = _mimeFor(file.extension);
-      final session = await api.createUpload(
-        idempotencyKey: DateTime.now().microsecondsSinceEpoch.toString(),
-        type: mime.startsWith('video') ? 'video' : 'audio',
-        filename: file.name,
+      await _uploader.start(
+        file,
+        filename: pickedFile.name,
         mime: mime,
-        size: size,
-      );
-      final id = session['id']?.toString() ?? '';
-
-      setState(() => _progress = 'Requesting signed part URL…');
-      final urls = await api.signUploadParts(id);
-      if (urls.isEmpty) {
-        throw const ApiException('No signed part URL returned.', 422);
-      }
-
-      setState(
-        () => _progress = 'Uploading part 1 directly to object storage…',
-      );
-      final url = urls.entries.first.value;
-      if (url.contains('storage.invalid')) {
-        throw const ApiException(
-          'Dev fake storage has no real signed URL. Session created; byte upload requires S3/MinIO.',
-          0,
-        );
-      }
-      final bytes = await File(path).readAsBytes();
-      await Dio().put(
-        url,
-        data: bytes,
-        options: Options(headers: {'Content-Type': 'application/octet-stream'}),
-      );
-
-      setState(() => _progress = 'Verifying and completing…');
-      await api.completeUpload(id, [
-        {'part_number': 1, 'etag': 'dev-part-etag'},
-      ]);
-      setState(
-        () =>
-            _progress = 'Upload complete. Draft will appear after processing.',
+        type: mime.startsWith('video') ? 'video' : 'audio',
+        onProgress: _onProgress,
       );
       await _load();
     } catch (error) {
-      setState(() {
-        _progress = 'Upload paused: $error';
-      });
+      if (mounted) setState(() => _progress = 'Upload paused: $error');
+      await _load();
+    }
+  }
+
+  Future<void> _resume(PersistedUploadTask task) async {
+    try {
+      await _uploader.resume(task, onProgress: _onProgress);
+      await _load();
+    } catch (error) {
+      if (mounted) setState(() => _progress = 'Resume failed: $error');
+      await _load();
     }
   }
 
@@ -147,92 +158,149 @@ class _MyUploadsScreenState extends ConsumerState<MyUploadsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('My Uploads')),
-      floatingActionButton: _tab == 0
-          ? FloatingActionButton(
-              onPressed: _startUpload,
-              child: const Icon(Icons.add),
-            )
-          : null,
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Text(
-              _progress.isEmpty
-                  ? 'Uploads stay private until approved. Entered via Profile → My Uploads.'
-                  : _progress,
-              style: const TextStyle(fontSize: 13),
+    final t = tokens(context);
+    return CupertinoPageScaffold(
+      navigationBar: const CupertinoNavigationBar(middle: Text('My Uploads')),
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: EdgeInsets.all(t.spacingMd),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    _progress.isEmpty
+                        ? 'Uploads stay private until approved.'
+                        : _progress,
+                    style: AppTextStyles.metadata(context),
+                  ),
+                  if (_progressFraction != null) ...[
+                    SizedBox(height: t.spacingSm),
+                    LinearProgressIndicator(value: _progressFraction),
+                  ],
+                  SizedBox(height: t.spacingSm),
+                  AppSegmentedControl<int>(
+                    values: const [0, 1],
+                    labels: const ['Uploads', 'Submissions'],
+                    selected: _tab,
+                    onChanged: (index) {
+                      setState(() => _tab = index);
+                      _load();
+                    },
+                  ),
+                ],
+              ),
             ),
-          ),
-          Row(
-            children: [
-              ChoiceChip(
-                label: const Text('Uploads'),
-                selected: _tab == 0,
-                onSelected: (_) {
-                  setState(() => _tab = 0);
-                  _load();
-                },
+            if (_tab == 0)
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: t.spacingMd),
+                child: AppPrimaryButton(
+                  label: 'Upload file',
+                  icon: CupertinoIcons.cloud_upload,
+                  onPressed: _startUpload,
+                ),
               ),
-              const SizedBox(width: 8),
-              ChoiceChip(
-                label: const Text('Submissions'),
-                selected: _tab == 1,
-                onSelected: (_) {
-                  setState(() => _tab = 1);
-                  _load();
-                },
+            if (_tab == 0 && _tasks.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: t.spacingMd),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppSectionHeader(title: 'In progress on this device'),
+                    for (final task in _tasks)
+                      AppCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              task.filename,
+                              style: AppTextStyles.section(context),
+                            ),
+                            Text(
+                              '${task.status} · ${task.completedParts.length}/${task.totalParts} parts',
+                              style: AppTextStyles.metadata(context),
+                            ),
+                            Row(
+                              children: [
+                                TextButton(
+                                  onPressed: () => _resume(task),
+                                  child: const Text('Resume'),
+                                ),
+                                TextButton(
+                                  onPressed: () {
+                                    _uploader.pause();
+                                    setState(() => _progress = 'Paused.');
+                                  },
+                                  child: const Text('Pause'),
+                                ),
+                                TextButton(
+                                  onPressed: () async {
+                                    await _uploader.cancel(task);
+                                    await _load();
+                                  },
+                                  child: const Text('Cancel'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ],
-          ),
-          Expanded(
-            child: _status == 'loading'
-                ? const Center(child: CircularProgressIndicator())
-                : _status == 'error'
-                ? Center(
-                    child: Text(
-                      'Error: $_error',
-                      style: const TextStyle(color: Colors.red),
-                    ),
-                  )
-                : _items.isEmpty
-                ? const Center(child: Text('Nothing here yet.'))
-                : ListView.builder(
-                    itemCount: _items.length,
-                    itemBuilder: (context, index) {
-                      final item = _items[index] as Map;
-                      final state =
-                          (item['state'] ??
-                                  item['editorial_status'] ??
-                                  'unknown')
-                              .toString();
-                      final private = _uploadStatesPrivate.contains(state);
-                      return ListTile(
-                        title: Text(
-                          item['original_filename']?.toString() ??
+            Expanded(
+              child: _status == 'loading'
+                  ? const Center(child: CircularProgressIndicator.adaptive())
+                  : _status == 'error'
+                  ? Center(
+                      child: Text(
+                        'Error: $_error',
+                        style: const TextStyle(color: Colors.red),
+                      ),
+                    )
+                  : _items.isEmpty
+                  ? const Center(child: Text('Nothing here yet.'))
+                  : ListView.builder(
+                      itemCount: _items.length,
+                      itemBuilder: (context, index) {
+                        final item = _items[index] as Map;
+                        final state =
+                            (item['state'] ??
+                                    item['editorial_status'] ??
+                                    'unknown')
+                                .toString();
+                        final private = _uploadStatesPrivate.contains(state);
+                        final isAwaiting =
+                            state == 'awaiting_submission' ||
+                            state == 'awaiting_details';
+                        return AppListRow(
+                          title:
+                              item['original_filename']?.toString() ??
                               item['title']?.toString() ??
                               item['id']?.toString() ??
                               'Item',
-                        ),
-                        subtitle: Text('$state${private ? ' · private' : ''}'),
-                        trailing: _tab == 1 && state == 'awaiting_submission'
-                            ? TextButton(
-                                onPressed: () async {
-                                  await ref
-                                      .read(apiClientProvider)
-                                      .submitSubmission(item['id'].toString());
-                                  _load();
-                                },
-                                child: const Text('Submit'),
-                              )
-                            : null,
-                      );
-                    },
-                  ),
-          ),
-        ],
+                          subtitle: '$state${private ? ' · private' : ''}',
+                          trailing: _tab == 1 && isAwaiting
+                              ? TextButton(
+                                  onPressed: () async {
+                                    await ref
+                                        .read(apiClientProvider)
+                                        .submitSubmission(
+                                          item['id'].toString(),
+                                        );
+                                    _load();
+                                  },
+                                  child: const Text('Submit'),
+                                )
+                              : null,
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

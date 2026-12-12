@@ -66,6 +66,21 @@ final class FakeStorageAdapter implements StorageAdapter
         unset($this->objects[$objectKey]);
     }
 
+    public function listParts(string $objectKey, string $uploadId): array
+    {
+        $object = $this->objects[$objectKey] ?? null;
+        $parts = $object['parts'] ?? [];
+
+        return array_map(
+            static fn (int $number, string $etag): array => [
+                'part_number' => $number,
+                'etag' => $etag,
+            ],
+            array_keys($parts),
+            array_values($parts),
+        );
+    }
+
     public function headObject(string $objectKey): array
     {
         $object = $this->objects[$objectKey] ?? null;

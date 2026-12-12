@@ -667,6 +667,13 @@ Upload requirements:
 - Never make uploaded originals public.
 - Do not allow the client to set approval state.
 
+**Implementation note (2026-12-12):** the mobile uploader streams file ranges
+directly to short-lived signed part URLs (bounded concurrency, persisted tasks,
+reconcile-on-resume, pause/cancel). The local development object adapter serves
+the same signed PUT/GET contract from the filesystem; production uses the S3
+adapter. Upload completion verifies declared size and SHA-256 checksum
+idempotently; bytes never pass through ordinary Laravel API handlers.
+
 ## 5.8 Draft editing and entity matching UX
 
 After processing, present an editable draft with extracted information and provenance.

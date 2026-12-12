@@ -729,6 +729,12 @@ signed object storage (dev fake cannot serve them); no production deployment.
 **Documented:** plan.md §5.2.0 now specifies endpoint isolation and swipe navigation.
 **Verified:** flutter analyze clean, 53 tests pass.
 
+### 2026-12-12 — Real resumable upload (local object storage)
+**Implemented:** `LocalObjectStorageAdapter` with HMAC-signed part/download URLs, part storage, listing, multipart completion and SHA-256 verification; signed `/dev-objects/*` endpoints; `listParts` on the storage contract (Fake/S3/Local) wired into reconcile; mobile `RealUploadService` streams file ranges in bounded batches, computes SHA-256, persists tasks in SharedPreferences, supports pause/resume via server reconciliation and cancel; My Uploads UI shows persisted tasks with progress and actions.
+**Verified:** HTTP smoke test create→sign→PUT (ETag)→complete→state over the real local adapter; backend 162 tests, PHPStan/Pint clean; Flutter analyze + 53 tests.
+**Known limitations:** local adapter is dev-only (production remains S3); processing/draft creation after completion is still the existing Phase 5/6 path, not a new transcoding pipeline.
+**Next task:** rebuild/install and exercise upload from device.
+
 ### Repository
 - Git initialised on `main`; remote `origin` = https://github.com/madunagu/prayvotion.git.
 - Commit `1384413` created locally (phases 0–8). Push is `[!]` blocked: no GitHub

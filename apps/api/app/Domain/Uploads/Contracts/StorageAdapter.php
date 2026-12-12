@@ -27,6 +27,9 @@ interface StorageAdapter
     /** @param list<int> $partNumbers */
     public function abortMultipartUpload(string $objectKey, string $uploadId, array $partNumbers = []): void;
 
+    /** @return list<array{part_number: int, etag: string}> */
+    public function listParts(string $objectKey, string $uploadId): array;
+
     /** @return array{size: int, checksum: ?string} */
     public function headObject(string $objectKey): array;
 
