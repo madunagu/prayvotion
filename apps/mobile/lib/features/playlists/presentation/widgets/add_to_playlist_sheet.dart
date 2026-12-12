@@ -136,12 +136,9 @@ class _AddToPlaylistSheetState extends ConsumerState<AddToPlaylistSheet> {
                 ),
               ),
             const Divider(),
-            TextField(
+            CupertinoTextField(
               controller: _newName,
-              decoration: const InputDecoration(
-                hintText: 'New playlist name',
-                border: OutlineInputBorder(),
-              ),
+              placeholder: 'New playlist name',
             ),
             SizedBox(height: t.spacingSm),
             AppPrimaryButton(

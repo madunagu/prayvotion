@@ -9,6 +9,7 @@ import '../../../../core/playback/unified_media_player.dart';
 import '../../../../core/api/api_providers.dart';
 import '../../../comments/presentation/category_chips.dart';
 import '../../../comments/presentation/comments_list.dart';
+import '../../../../core/widgets/app_widgets.dart';
 import '../../../playlists/presentation/widgets/add_to_playlist_sheet.dart';
 
 class MediaDetailScreen extends ConsumerStatefulWidget {
@@ -114,7 +115,9 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: FilledButton.icon(
+                          child: AppPrimaryButton(
+                            label: 'Add to playlist',
+                            icon: CupertinoIcons.add,
                             onPressed: () => showCupertinoModalPopup(
                               context: context,
                               builder: (_) => AddToPlaylistSheet(
@@ -122,14 +125,14 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
                                 title: media?['title']?.toString(),
                               ),
                             ),
-                            icon: const Icon(CupertinoIcons.add),
-                            label: const Text('Add to playlist'),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
-                    FilledButton.icon(
+                    AppPrimaryButton(
+                      label: 'Play',
+                      icon: CupertinoIcons.play_fill,
                       onPressed: () async {
                         final m = media!;
                         final pb = playback;
@@ -155,8 +158,6 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
                         await controller.play();
                         if (context.mounted) context.push('/now-playing');
                       },
-                      icon: const Icon(Icons.play_arrow),
-                      label: const Text('Play'),
                     ),
                   ],
                   const Divider(height: 32),

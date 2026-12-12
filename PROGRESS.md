@@ -712,6 +712,12 @@ signed object storage (dev fake cannot serve them); no production deployment.
 **Bugs fixed:** Riverpod/Theme errors, null-safe navigation, paginator wrapping, single-flight prefetch reintroduced spin.
 **Next task:** rebuild/install on emulator and walk the new flows.
 
+### 2026-12-12 — Material-in-Cupertino fix
+**Implemented:** converted comment/add-to-playlist text fields to CupertinoTextField; redesigned `AppPrimaryButton` to use a `Material`+`InkWell` surface so it works in both Material and Cupertino contexts; replaced raw `FilledButton` in media detail with `AppPrimaryButton`; placed `Material` wrapper inside the card ink path so sheet/list surfaces have the required ancestor. Added `docs/architecture/caches-and-spins.md`.
+**Bugs fixed:** “No Material widget found” on add-to-playlist modal and comment areas on devotional/post screens; missing `flutter_svg` import paths; null-aware lint.
+**Verified:** flutter analyze clean, 52 tests pass.
+**Next task:** rebuild/install on emulator and confirm no Material errors.
+
 ### Repository
 - Git initialised on `main`; remote `origin` = https://github.com/madunagu/prayvotion.git.
 - Commit `1384413` created locally (phases 0–8). Push is `[!]` blocked: no GitHub

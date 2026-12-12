@@ -76,16 +76,32 @@ class AppPrimaryButton extends StatelessWidget {
       label: label,
       child: SizedBox(
         height: t.tileMinHeight,
-        child: FilledButton.icon(
-          style: FilledButton.styleFrom(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(t.buttonRadius),
+        child: Material(
+          color: Theme.of(context).colorScheme.primary,
+          borderRadius: BorderRadius.circular(t.buttonRadius),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(t.buttonRadius),
+            onTap: onPressed,
+            child: Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    icon,
+                    size: 20,
+                    color: Theme.of(context).colorScheme.onPrimary,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    label,
+                    style: AppTextStyles.button(
+                      context,
+                    ).copyWith(color: Theme.of(context).colorScheme.onPrimary),
+                  ),
+                ],
+              ),
             ),
-            textStyle: AppTextStyles.button(context),
           ),
-          onPressed: onPressed,
-          icon: Icon(icon, size: 20),
-          label: Text(label),
         ),
       ),
     );

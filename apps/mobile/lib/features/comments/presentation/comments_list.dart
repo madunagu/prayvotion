@@ -112,12 +112,9 @@ class _CommentsListState extends ConsumerState<CommentsList> {
         Row(
           children: [
             Expanded(
-              child: TextField(
+              child: CupertinoTextField(
                 controller: _controller,
-                decoration: const InputDecoration(
-                  hintText: 'Add a comment',
-                  border: OutlineInputBorder(),
-                ),
+                placeholder: 'Add a comment',
                 maxLines: 2,
               ),
             ),
