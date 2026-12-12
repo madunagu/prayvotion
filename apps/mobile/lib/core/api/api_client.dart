@@ -200,12 +200,12 @@ class ApiClient {
       _get<Map<String, dynamic>>(
         '/catalogue/$type',
         query: q == null || q.isEmpty ? null : {'q': q},
-      ).then((v) => (v['data'] as List?) ?? const []);
+      ).then((v) => _listFromEnvelope(v['data']));
 
   // --- library ---
   Future<List<dynamic>> playlists() => _get<Map<String, dynamic>>(
     '/playlists',
-  ).then((v) => (v['data'] as List?) ?? const []);
+  ).then((v) => _listFromEnvelope(v['data']));
 
   Future<Map<String, dynamic>> playlist(String id) =>
       _get<Map<String, dynamic>>(
@@ -226,7 +226,7 @@ class ApiClient {
 
   Future<List<dynamic>> likes() => _get<Map<String, dynamic>>(
     '/library/likes',
-  ).then((v) => (v['data'] as List?) ?? const []);
+  ).then((v) => _listFromEnvelope(v['data']));
 
   Future<void> like(String mediaId) =>
       _post('/library/likes', {'media_id': mediaId});
@@ -235,7 +235,7 @@ class ApiClient {
 
   Future<List<dynamic>> follows() => _get<Map<String, dynamic>>(
     '/library/follows',
-  ).then((v) => (v['data'] as List?) ?? const []);
+  ).then((v) => _listFromEnvelope(v['data']));
 
   Future<void> follow(String type, String entityId) =>
       _post('/library/follows', {'type': type, 'entity_id': entityId});
@@ -266,7 +266,7 @@ class ApiClient {
 
   Future<List<dynamic>> attendingEvents() => _get<Map<String, dynamic>>(
     '/events/attending',
-  ).then((v) => (v['data'] as List?) ?? const []);
+  ).then((v) => _listFromEnvelope(v['data']));
 
   Future<Map<String, dynamic>> eventAttendance(String id) =>
       _get<Map<String, dynamic>>(
@@ -334,7 +334,7 @@ class ApiClient {
   // --- uploads & submissions (Profile > My Uploads) ---
   Future<List<dynamic>> uploads() => _get<Map<String, dynamic>>(
     '/uploads',
-  ).then((v) => (v['data'] as List?) ?? const []);
+  ).then((v) => _listFromEnvelope(v['data']));
 
   Future<Map<String, dynamic>> createUpload({
     required String idempotencyKey,
@@ -382,7 +382,7 @@ class ApiClient {
 
   Future<List<dynamic>> submissions() => _get<Map<String, dynamic>>(
     '/submissions',
-  ).then((v) => (v['data'] as List?) ?? const []);
+  ).then((v) => _listFromEnvelope(v['data']));
 
   Future<Map<String, dynamic>> createSubmission(String mediaId) =>
       _post<Map<String, dynamic>>('/submissions', {

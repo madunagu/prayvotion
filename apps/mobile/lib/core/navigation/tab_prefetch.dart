@@ -90,45 +90,41 @@ class TabPrefetchController {
   }
 
   Future<void> _runPrefetch() async {
-    try {
-      if (!await _api.isAuthenticated) {
-        await _api.login(devDemoEmail, devDemoPassword);
-      }
-      final results = await Future.wait([
-        _api.timeline(page: 1, limit: 30),
-        _api.allCategories(),
-        _api.playlists(),
-        _api.likes(),
-        _api.history(),
-        _api.catalogue('artists'),
-        _api.me(),
-      ]);
-
-      notifier.value = TabPrefetchData(
-        loaded: true,
-        home: results[0] as List<dynamic>,
-        categories: results[1] as List<dynamic>,
-        playlists: results[2] as List<dynamic>,
-        likes: results[3] as List<dynamic>,
-        history: results[4] as List<dynamic>,
-        ministers: results[5] as List<dynamic>,
-        me: results[6] as Map<String, dynamic>?,
-      );
-    } catch (_) {
-      // Failure must not block navigation; screens retain their own retry states.
-      if (!notifier.value.loaded) {
-        notifier.value = TabPrefetchData(
-          loaded: true,
-          home: const [],
-          categories: const [],
-          playlists: const [],
-          likes: const [],
-          history: const [],
-          ministers: const [],
-          me: null,
-        );
+    Future<T> safe<T>(Future<T> Function() request, T fallback) async {
+      try {
+        return await request();
+      } catch (_) {
+        return fallback;
       }
     }
+
+    if (!await safe(() async => await _api.isAuthenticated, false)) {
+      // A failed login must not discard public endpoints (timeline/categories).
+      await safe(() async {
+        await _api.login(devDemoEmail, devDemoPassword);
+        return true;
+      }, false);
+    }
+    final results = await Future.wait<dynamic>([
+      safe(() => _api.timeline(page: 1, limit: 30), const <dynamic>[]),
+      safe(() => _api.allCategories(), const <dynamic>[]),
+      safe(() => _api.playlists(), const <dynamic>[]),
+      safe(() => _api.likes(), const <dynamic>[]),
+      safe(() => _api.history(), const <dynamic>[]),
+      safe(() => _api.catalogue('artists'), const <dynamic>[]),
+      safe<Map<String, dynamic>?>(() => _api.me(), null),
+    ]);
+
+    notifier.value = TabPrefetchData(
+      loaded: true,
+      home: results[0] as List<dynamic>,
+      categories: results[1] as List<dynamic>,
+      playlists: results[2] as List<dynamic>,
+      likes: results[3] as List<dynamic>,
+      history: results[4] as List<dynamic>,
+      ministers: results[5] as List<dynamic>,
+      me: results[6] as Map<String, dynamic>?,
+    );
   }
 
   void dispose() => notifier.dispose();

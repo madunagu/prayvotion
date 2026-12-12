@@ -88,65 +88,68 @@ class _AddToPlaylistSheetState extends ConsumerState<AddToPlaylistSheet> {
   @override
   Widget build(BuildContext context) {
     final t = tokens(context);
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.all(t.spacingMd),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AppSectionHeader(title: 'Add to playlist'),
-            Text(
-              widget.title ?? widget.mediaId,
-              style: AppTextStyles.metadata(context),
-            ),
-            if (_message.isNotEmpty)
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: t.spacingSm),
-                child: Text(
-                  _message,
-                  style: const TextStyle(color: Colors.red),
-                ),
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
+      child: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.all(t.spacingMd),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppSectionHeader(title: 'Add to playlist'),
+              Text(
+                widget.title ?? widget.mediaId,
+                style: AppTextStyles.metadata(context),
               ),
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator.adaptive()),
-              )
-            else if (_playlists.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(8),
-                child: Text('No playlists yet — create one below.'),
-              )
-            else
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 280),
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: _playlists.length,
-                  itemBuilder: (context, index) {
-                    final playlist = _playlists[index] as Map;
-                    return AppListRow(
-                      title: playlist['title']?.toString() ?? 'Untitled',
-                      subtitle: '${playlist['items']?.length ?? 0} tracks',
-                      leading: const Icon(CupertinoIcons.music_note_list),
-                      onTap: () => _add(playlist['id'].toString()),
-                    );
-                  },
+              if (_message.isNotEmpty)
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: t.spacingSm),
+                  child: Text(
+                    _message,
+                    style: const TextStyle(color: Colors.red),
+                  ),
                 ),
+              if (_loading)
+                const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(child: CircularProgressIndicator.adaptive()),
+                )
+              else if (_playlists.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(8),
+                  child: Text('No playlists yet — create one below.'),
+                )
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 280),
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: _playlists.length,
+                    itemBuilder: (context, index) {
+                      final playlist = _playlists[index] as Map;
+                      return AppListRow(
+                        title: playlist['title']?.toString() ?? 'Untitled',
+                        subtitle: '${playlist['items']?.length ?? 0} tracks',
+                        leading: const Icon(CupertinoIcons.music_note_list),
+                        onTap: () => _add(playlist['id'].toString()),
+                      );
+                    },
+                  ),
+                ),
+              const Divider(),
+              CupertinoTextField(
+                controller: _newName,
+                placeholder: 'New playlist name',
               ),
-            const Divider(),
-            CupertinoTextField(
-              controller: _newName,
-              placeholder: 'New playlist name',
-            ),
-            SizedBox(height: t.spacingSm),
-            AppPrimaryButton(
-              label: 'Create playlist and add',
-              icon: CupertinoIcons.add,
-              onPressed: _createAndAdd,
-            ),
-          ],
+              SizedBox(height: t.spacingSm),
+              AppPrimaryButton(
+                label: 'Create playlist and add',
+                icon: CupertinoIcons.add,
+                onPressed: _createAndAdd,
+              ),
+            ],
+          ),
         ),
       ),
     );

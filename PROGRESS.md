@@ -239,7 +239,7 @@ implemented in code where sensible but marked `[!]` for runtime verification.
 | Backend format | `./vendor/bin/pint --test` | PASS (all files) |
 | Backend static analysis | `./vendor/bin/phpstan analyse --memory-limit=512M` | No errors |
 | Flutter analyze | `flutter analyze` | No issues |
-| Flutter tests | `flutter test` | 52 passed |
+| Flutter tests | `flutter test` | 53 passed |
 
 ---
 
@@ -723,6 +723,11 @@ signed object storage (dev fake cannot serve them); no production deployment.
 **Bugs fixed:** `CupertinoTabBar` min-items assertion; Riverpod `ref` in dispose; `PageStorageBucket` API (`readState`/`writeState`); Material-in-Cupertino surfaces (previous slice).
 **Verified:** flutter analyze clean, 52 tests pass; API pint/phpstan clean, 161 tests pass; web lint clean.
 **Next task:** install on emulator and visually confirm accents, curved bar and infinite scroll; optionally persist scroll across app restarts.
+
+### 2026-12-12 — Empty-tab, Material sheet and swipe fixes
+**Fixed:** prefetch is now fault-isolated per endpoint (one failure no longer blanks every other tab); client list parsing normalises paginator envelopes for playlists/catalogue/likes/history; add-to-playlist sheet uses Cupertino fields and a Material surface; removed Home demo widget; shell supports swipe left/right between visible tabs without reloading. Added isolation unit test.
+**Documented:** plan.md §5.2.0 now specifies endpoint isolation and swipe navigation.
+**Verified:** flutter analyze clean, 53 tests pass.
 
 ### Repository
 - Git initialised on `main`; remote `origin` = https://github.com/madunagu/prayvotion.git.

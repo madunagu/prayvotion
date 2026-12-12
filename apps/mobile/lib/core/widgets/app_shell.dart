@@ -82,6 +82,39 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (mounted) setState(() {});
   }
 
+  List<NavDestination> _visibleDestinations(TabPrefetchData data) {
+    final visible = data.loaded
+        ? _destinations.where((d) => data.hasContent(d.branchIndex)).toList()
+        : List<NavDestination>.from(_destinations);
+    if (visible.length < 2) {
+      for (final fallback in [
+        TabIndex.search,
+        TabIndex.home,
+        TabIndex.profile,
+      ]) {
+        if (visible.length >= 2) break;
+        if (!visible.any((d) => d.branchIndex == fallback)) {
+          visible.add(
+            _destinations.firstWhere((d) => d.branchIndex == fallback),
+          );
+        }
+      }
+    }
+    visible.sort((a, b) => a.branchIndex.compareTo(b.branchIndex));
+    return visible;
+  }
+
+  void _switchTabBy(int delta) {
+    final visible = _visibleDestinations(ref.read(tabPrefetchProvider).data);
+    if (visible.length < 2) return;
+    final current = widget.navigationShell.currentIndex;
+    final index = visible.indexWhere((d) => d.branchIndex == current);
+    if (index < 0) return;
+    final next = (index + delta).clamp(0, visible.length - 1);
+    if (next == index) return;
+    widget.navigationShell.goBranch(visible[next].branchIndex);
+  }
+
   @override
   void dispose() {
     _prefetchNotifier.removeListener(_onPrefetchChanged);
@@ -98,25 +131,7 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     // Hide destinations with no content once prefetch has completed. Profile is
     // always kept so the user can access account/settings even with empty data.
-    final visible = data.loaded
-        ? _destinations.where((d) => data.hasContent(d.branchIndex)).toList()
-        : List<NavDestination>.from(_destinations);
-    // CupertinoTabBar requires at least two items. Keep Search and Profile as
-    // fallback tools so the app remains navigable even with no content.
-    if (visible.length < 2) {
-      for (final fallback in [
-        TabIndex.search,
-        TabIndex.home,
-        TabIndex.profile,
-      ]) {
-        if (visible.length >= 2) break;
-        if (!visible.any((d) => d.branchIndex == fallback)) {
-          visible.add(
-            _destinations.firstWhere((d) => d.branchIndex == fallback),
-          );
-        }
-      }
-    }
+    final visible = _visibleDestinations(data);
     final visibleBranches = visible.map((d) => d.branchIndex).toList();
     final currentBranch = widget.navigationShell.currentIndex;
     final selected = visibleBranches.indexOf(currentBranch);
@@ -128,10 +143,21 @@ class _AppShellState extends ConsumerState<AppShell> {
         child: Column(
           children: [
             Expanded(
-              child: AnimatedSwitcher(
-                duration: reduced ? Duration.zero : t.fast,
-                switchInCurve: t.curve,
-                child: widget.navigationShell,
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onHorizontalDragEnd: (details) {
+                  final velocity = details.primaryVelocity ?? 0;
+                  if (velocity < -250) {
+                    _switchTabBy(1);
+                  } else if (velocity > 250) {
+                    _switchTabBy(-1);
+                  }
+                },
+                child: AnimatedSwitcher(
+                  duration: reduced ? Duration.zero : t.fast,
+                  switchInCurve: t.curve,
+                  child: widget.navigationShell,
+                ),
               ),
             ),
             if (hasSession) _MiniPlayer(playback: playback!),

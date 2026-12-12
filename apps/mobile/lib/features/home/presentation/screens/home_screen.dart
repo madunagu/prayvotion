@@ -6,8 +6,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_providers.dart';
 import '../../../../core/navigation/tab_prefetch.dart';
-import '../../../../core/playback/playback_providers.dart';
-import '../../../../core/playback/unified_media_player.dart';
 import '../../../../core/widgets/app_network_image.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/curved_app_bar.dart';
@@ -161,30 +159,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 bucket: _bucket,
                 bucketKey: 'home-${_selectedSlug ?? 'all'}',
                 onLoadMore: () => _loadPage(_selectedSlug ?? 'all'),
-                onPlayDemo: _playDemo,
               ),
             ],
           );
         },
       ),
     );
-  }
-
-  Future<void> _playDemo() async {
-    final controller = ref.read(playbackControllerProvider);
-    await controller.loadQueue([
-      const MediaPlaybackItem(
-        mediaId: 'sample-1',
-        title: 'Sample Worship Song',
-        artistNames: ['Sample Minister'],
-        artworkUrl: '',
-        hasAudio: true,
-        hasVideo: false,
-        sourceUrl: 'asset:sample_tone.wav',
-      ),
-    ]);
-    await controller.play();
-    if (mounted) context.push('/now-playing');
   }
 }
 
@@ -202,7 +182,6 @@ class _FeedSliverList extends StatefulWidget {
     required this.bucket,
     required this.bucketKey,
     required this.onLoadMore,
-    required this.onPlayDemo,
   });
 
   final _FeedTabState state;
@@ -210,7 +189,6 @@ class _FeedSliverList extends StatefulWidget {
   final PageStorageBucket bucket;
   final String bucketKey;
   final VoidCallback onLoadMore;
-  final VoidCallback onPlayDemo;
 
   @override
   State<_FeedSliverList> createState() => _FeedSliverListState();
@@ -330,13 +308,6 @@ class _FeedSliverListState extends State<_FeedSliverList> {
                         ),
                     ],
                   ),
-                ),
-                SizedBox(height: t.spacingMd),
-                AppSectionHeader(title: 'Try a demo'),
-                AppPrimaryButton(
-                  label: 'Play sample (demo)',
-                  icon: CupertinoIcons.play_fill,
-                  onPressed: widget.onPlayDemo,
                 ),
                 SizedBox(height: t.spacingLg),
               ],

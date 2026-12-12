@@ -363,7 +363,10 @@ in `initState`. Loading/spinner states appear only during the initial warm-up or
 explicit refresh with no cached data. Category filtering and minister search are applied
 locally over the cached first page, avoiding per-tap requests. Manual refresh reuses the
 single-flight guard and repaints from the new snapshot. This is what keeps tab switches
-spin-free; a per-tab `initState` fetch would reintroduce the spinner. The bottom bar hides any
+spin-free; a per-tab `initState` fetch would reintroduce the spinner. Each prefetched
+endpoint is fault-isolated: one failing request falls back to empty for that destination
+only and must never blank the other tabs. The shell also supports swipe left/right between
+**visible** destinations without reloading the target. The bottom bar hides any
 destination whose prefetched content is empty — Home with no timeline, Search with no
 categories, Library with no playlists/likes/history/downloads, Ministers with no people.
 Profile is always present (account/settings must remain reachable) and Search is retained
