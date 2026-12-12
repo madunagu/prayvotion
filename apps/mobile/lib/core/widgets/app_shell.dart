@@ -4,44 +4,123 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_tokens.dart';
+import '../navigation/tab_prefetch.dart';
 import '../playback/playback_providers.dart';
 import '../playback/playback_state.dart';
 
-/// Five stable destinations. Upload lives under Profile → My Uploads (plan §5.2).
 const _destinations = [
-  NavDestination(CupertinoIcons.house, CupertinoIcons.house_fill, 'Home'),
-  NavDestination(CupertinoIcons.search, CupertinoIcons.search, 'Search'),
+  NavDestination(
+    CupertinoIcons.house,
+    CupertinoIcons.house_fill,
+    'Home',
+    TabIndex.home,
+  ),
+  NavDestination(
+    CupertinoIcons.search,
+    CupertinoIcons.search,
+    'Search',
+    TabIndex.search,
+  ),
   NavDestination(
     CupertinoIcons.rectangle_stack,
     CupertinoIcons.rectangle_stack_fill,
     'Library',
+    TabIndex.library,
   ),
   NavDestination(
     CupertinoIcons.person_2,
     CupertinoIcons.person_2_fill,
     'Ministers',
+    TabIndex.ministers,
   ),
-  NavDestination(CupertinoIcons.person, CupertinoIcons.person_fill, 'Profile'),
+  NavDestination(
+    CupertinoIcons.person,
+    CupertinoIcons.person_fill,
+    'Profile',
+    TabIndex.profile,
+  ),
 ];
 
 class NavDestination {
-  const NavDestination(this.icon, this.activeIcon, this.label);
+  const NavDestination(
+    this.icon,
+    this.activeIcon,
+    this.label,
+    this.branchIndex,
+  );
   final IconData icon;
   final IconData activeIcon;
   final String label;
+  final int branchIndex;
 }
 
-class AppShell extends ConsumerWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell> {
+  late final ValueNotifier<TabPrefetchData> _prefetchNotifier;
+
+  @override
+  void initState() {
+    super.initState();
+    // Warm every destination's first page once; tabs switch instantly.
+    final prefetch = ref.read(tabPrefetchProvider);
+    _prefetchNotifier = prefetch.notifier;
+    prefetch.prefetch().then((_) {
+      if (mounted) setState(() {});
+    });
+    _prefetchNotifier.addListener(_onPrefetchChanged);
+  }
+
+  void _onPrefetchChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _prefetchNotifier.removeListener(_onPrefetchChanged);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final playback = ref.watch(playbackStateProvider).value;
     final hasSession = playback?.current != null;
     final t = tokens(context);
     final reduced = MediaQuery.of(context).disableAnimations;
+    final data = ref.watch(tabPrefetchProvider).data;
+
+    // Hide destinations with no content once prefetch has completed. Profile is
+    // always kept so the user can access account/settings even with empty data.
+    final visible = data.loaded
+        ? _destinations.where((d) => data.hasContent(d.branchIndex)).toList()
+        : List<NavDestination>.from(_destinations);
+    // CupertinoTabBar requires at least two items. Keep Search and Profile as
+    // fallback tools so the app remains navigable even with no content.
+    if (visible.length < 2) {
+      for (final fallback in [
+        TabIndex.search,
+        TabIndex.home,
+        TabIndex.profile,
+      ]) {
+        if (visible.length >= 2) break;
+        if (!visible.any((d) => d.branchIndex == fallback)) {
+          visible.add(
+            _destinations.firstWhere((d) => d.branchIndex == fallback),
+          );
+        }
+      }
+    }
+    final visibleBranches = visible.map((d) => d.branchIndex).toList();
+    final currentBranch = widget.navigationShell.currentIndex;
+    final selected = visibleBranches.indexOf(currentBranch);
+    final safeSelected = selected >= 0 ? selected : 0;
 
     return Scaffold(
       body: SafeArea(
@@ -52,7 +131,7 @@ class AppShell extends ConsumerWidget {
               child: AnimatedSwitcher(
                 duration: reduced ? Duration.zero : t.fast,
                 switchInCurve: t.curve,
-                child: navigationShell,
+                child: widget.navigationShell,
               ),
             ),
             if (hasSession) _MiniPlayer(playback: playback!),
@@ -60,13 +139,17 @@ class AppShell extends ConsumerWidget {
         ),
       ),
       bottomNavigationBar: CupertinoTabBar(
-        currentIndex: navigationShell.currentIndex,
-        onTap: (index) => navigationShell.goBranch(
-          index,
-          initialLocation: index == navigationShell.currentIndex,
-        ),
+        currentIndex: safeSelected,
+        onTap: (position) {
+          if (position < 0 || position >= visible.length) return;
+          final branch = visible[position].branchIndex;
+          widget.navigationShell.goBranch(
+            branch,
+            initialLocation: branch == currentBranch,
+          );
+        },
         items: [
-          for (final destination in _destinations)
+          for (final destination in visible)
             BottomNavigationBarItem(
               icon: Icon(destination.icon),
               activeIcon: Icon(destination.activeIcon),
@@ -78,7 +161,7 @@ class AppShell extends ConsumerWidget {
   }
 }
 
-/// Global mini-player above the tab bar; linear progress + spring play/pause.
+/// Global mini-player above the tab bar; linear progress + animated play/pause.
 class _MiniPlayer extends ConsumerWidget {
   const _MiniPlayer({required this.playback});
 

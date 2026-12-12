@@ -239,7 +239,7 @@ implemented in code where sensible but marked `[!]` for runtime verification.
 | Backend format | `./vendor/bin/pint --test` | PASS (all files) |
 | Backend static analysis | `./vendor/bin/phpstan analyse --memory-limit=512M` | No errors |
 | Flutter analyze | `flutter analyze` | No issues |
-| Flutter tests | `flutter test` | 49 passed |
+| Flutter tests | `flutter test` | 52 passed |
 
 ---
 

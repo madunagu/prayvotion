@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_providers.dart';
+import '../../../../core/navigation/tab_prefetch.dart';
 import '../../../../core/widgets/app_widgets.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
@@ -22,12 +24,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   String _status = 'idle';
   String _error = '';
   String _scope = 'all';
+  List<dynamic> _suggestions = const [];
   static const _scopes = ['all', 'media', 'lyrics'];
   static const _scopeLabels = ['All', 'Songs', 'Lyrics'];
 
   @override
   void initState() {
     super.initState();
+    _suggestions = ref.read(tabPrefetchProvider).data.categories;
     _controller.text = 'Sample';
     _search('Sample');
   }
@@ -97,6 +101,28 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
           ),
         ),
+        if (_suggestions.isNotEmpty)
+          SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: t.spacingMd),
+            sliver: SliverToBoxAdapter(
+              child: Wrap(
+                spacing: t.spacingSm,
+                children: [
+                  for (final raw in _suggestions.take(6))
+                    ChoiceChip(
+                      label: Text((raw is Map ? raw['name'] : raw).toString()),
+                      selected: false,
+                      onSelected: (_) {
+                        final name = (raw is Map ? raw['name'] : raw)
+                            .toString();
+                        _controller.text = name;
+                        _search(name);
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ),
         SliverPadding(
           padding: EdgeInsets.symmetric(
             vertical: t.spacingSm,

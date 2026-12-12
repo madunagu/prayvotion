@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_providers.dart';
+import '../../../../core/navigation/tab_prefetch.dart';
 import '../../../../core/downloads/download_providers.dart';
 import '../../../../core/downloads/download_record.dart';
 import '../../../../core/widgets/app_widgets.dart';
@@ -26,7 +27,23 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    final cached = ref.read(tabPrefetchProvider).data;
+    if (cached.loaded &&
+        (cached.playlists.isNotEmpty ||
+            cached.likes.isNotEmpty ||
+            cached.history.isNotEmpty)) {
+      setState(() {
+        _items = switch (_tab) {
+          0 => cached.playlists,
+          2 => cached.likes,
+          3 => cached.history,
+          _ => const [],
+        };
+        _status = 'success';
+      });
+    } else {
+      _load();
+    }
   }
 
   Future<void> _load() async {

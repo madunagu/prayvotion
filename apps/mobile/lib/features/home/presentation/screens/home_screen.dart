@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_client.dart';
 import '../../../../core/api/api_providers.dart';
+import '../../../../core/navigation/tab_prefetch.dart';
 import '../../../../core/playback/playback_providers.dart';
 import '../../../../core/playback/unified_media_player.dart';
 import '../../../../core/widgets/app_network_image.dart';
@@ -98,8 +99,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _loadServerData();
-    _loadCategories();
+    final cached = ref.read(tabPrefetchProvider).data;
+    if (cached.loaded) {
+      setState(() {
+        _feed = cached.home;
+        _categories = cached.categories;
+        _status = 'success';
+      });
+      _ensureAuth(cached);
+    } else {
+      _loadServerData();
+      _loadCategories();
+    }
+  }
+
+  Future<void> _ensureAuth(TabPrefetchData cached) async {
+    final api = ref.read(apiClientProvider);
+    if (!await api.isAuthenticated) {
+      try {
+        await api.login(devDemoEmail, devDemoPassword);
+        if (mounted) setState(() => _source = api.baseUrl);
+      } catch (_) {}
+    }
   }
 
   Future<void> _loadCategories() async {

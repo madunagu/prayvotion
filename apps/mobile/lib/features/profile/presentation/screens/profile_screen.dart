@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/api/api_providers.dart';
+import '../../../../core/navigation/tab_prefetch.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -19,7 +20,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    final cached = ref.read(tabPrefetchProvider).data;
+    if (cached.loaded && cached.me != null) {
+      setState(() {
+        _user = cached.me;
+        _status = 'success';
+      });
+    } else {
+      _load();
+    }
   }
 
   Future<void> _load() async {

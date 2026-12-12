@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/api/api_providers.dart';
+import '../../../../core/navigation/tab_prefetch.dart';
 
 const _roles = ['All', 'Worship', 'Preaching', 'Prophetic'];
 
@@ -25,7 +26,15 @@ class _MinistersScreenState extends ConsumerState<MinistersScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    final cached = ref.read(tabPrefetchProvider).data;
+    if (cached.loaded && cached.ministers.isNotEmpty) {
+      setState(() {
+        _items = cached.ministers;
+        _status = 'success';
+      });
+    } else {
+      _load();
+    }
   }
 
   void _onChanged(String value) {

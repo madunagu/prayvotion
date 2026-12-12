@@ -349,6 +349,18 @@ Use five primary bottom-navigation destinations. The bottom bar is the top-level
 
 Use independent navigation stacks for the five destinations where supported by the chosen router. Switching tabs must preserve each tab's route, scroll position and relevant UI state. Re-selecting the active tab may return to its root or scroll to top only according to a deliberate, consistent interaction rule.
 
+### 5.2.0 Prefetch and empty-tab auto-hide
+On app start, prefetch the first page of **every** destination in parallel (Home timeline,
+Search categories, Library playlists/likes/history, Ministers directory, Profile identity)
+into one app-scoped controller. Tabs then open from warm data instead of loading on first
+tap, while each screen keeps its own explicit refresh/retry. The bottom bar hides any
+destination whose prefetched content is empty — Home with no timeline, Search with no
+categories, Library with no playlists/likes/history/downloads, Ministers with no people.
+Profile is always present (account/settings must remain reachable) and Search is retained
+as a fallback so the iOS tab bar keeps at least two items. The visible-tab list is derived
+from prefetch state and maps back to the correct branch index so navigation stacks stay
+correct. Manual refresh on a screen can repopulate a previously hidden tab.
+
 A persistent mini-player sits directly above the bottom navigation whenever there is an active or resumable playback session. It is global, not owned by an individual tab. It shows artwork, title, minister/artist, play/pause and a compact progress indicator; tapping its main area opens the full-screen player. A queue affordance may be included if it remains uncluttered. It must respect safe areas and never cover scrollable content.
 
 The full-screen Now Playing experience is a separate, immersive route/surface, not a sixth bottom-navigation destination. It opens from the mini-player or a media item and returns to the previously visible route when minimised. The bottom navigation is not shown over the immersive player unless a platform-specific usability test establishes a strong reason to do so.
