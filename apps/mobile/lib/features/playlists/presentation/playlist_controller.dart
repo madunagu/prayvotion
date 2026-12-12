@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:prayvotion/features/playlists/domain/playlist.dart';
+import '../domain/playlist.dart';
 
 /// App-scoped playlist state. The provider is kept alive, so switching bottom-nav
 /// destinations (or pushing the player route) never discards the user's playlist.

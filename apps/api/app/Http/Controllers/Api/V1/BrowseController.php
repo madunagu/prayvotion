@@ -44,6 +44,17 @@ class BrowseController extends Controller
         return $query->paginate(20);
     }
 
+    public function attending(Request $request): JsonResponse
+    {
+        $events = Event::query()
+            ->whereHas('attendees', fn ($query) => $query->where('user_id', $request->user()->getKey()))
+            ->where('starts_at', '>=', now())
+            ->orderBy('starts_at')
+            ->get();
+
+        return response()->json(['data' => $events]);
+    }
+
     public function event(Request $request, Event $event): JsonResponse
     {
         abort_unless($event->starts_at === null || $event->starts_at >= now(), 404);
@@ -55,6 +66,8 @@ class BrowseController extends Controller
             'starts_at' => $event->starts_at?->toISOString(),
             'ends_at' => $event->ends_at?->toISOString(),
             'venue_id' => $event->venue_id,
+            'attending' => $event->isAttending($request->user()?->getKey()),
+            'attendee_count' => $event->attendeeCount(),
             'categories' => CategoryResource::collection(
                 $event->categories()->sortBy('name')->values(),
             ),

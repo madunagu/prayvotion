@@ -100,18 +100,30 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 itemCount: items.length,
                 itemBuilder: (context, index) {
                   final item = items[index] as Map;
-                  final mediaId =
-                      item['media_id']?.toString() ?? item['id']?.toString();
+                  final id = item['id']?.toString();
+                  final mediaId = item['media_id']?.toString() ?? id;
+                  final target = _tab == 0 && id != null
+                      ? '/playlists/$id'
+                      : '/media/$mediaId';
                   return AppListRow(
                     title:
                         item['title']?.toString() ??
                         item['media_id']?.toString() ??
                         'Untitled',
-                    subtitle: _tab == 3
+                    subtitle: _tab == 0
+                        ? '${item['items']?.length ?? 0} tracks'
+                        : _tab == 3
                         ? 'played ${item['played_at'] ?? ''}'
                         : item['reasons']?.toString() ?? '',
-                    onTap: mediaId != null
-                        ? () => context.push('/media/$mediaId')
+                    leading: Icon(
+                      _tab == 0
+                          ? CupertinoIcons.music_note_list
+                          : _tab == 2
+                          ? CupertinoIcons.heart_fill
+                          : CupertinoIcons.clock,
+                    ),
+                    onTap: mediaId != null || id != null
+                        ? () => context.push(target)
                         : null,
                   );
                 },

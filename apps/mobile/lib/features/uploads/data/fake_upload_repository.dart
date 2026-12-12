@@ -1,5 +1,5 @@
-import 'package:prayvotion/features/uploads/data/upload_repository.dart';
-import 'package:prayvotion/features/uploads/domain/upload_task.dart';
+import 'upload_repository.dart';
+import '../domain/upload_task.dart';
 
 /// In-memory repository for unit tests and local development. Never sends bytes
 /// through the app server: it only simulates short-lived signed part URLs.

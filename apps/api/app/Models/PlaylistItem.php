@@ -8,6 +8,7 @@ use Database\Factories\PlaylistItemFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PlaylistItem extends Model
 {
@@ -19,4 +20,9 @@ class PlaylistItem extends Model
     protected $fillable = ['playlist_id', 'media_id', 'position', 'added_by'];
 
     protected $casts = ['position' => 'integer'];
+
+    public function media(): BelongsTo
+    {
+        return $this->belongsTo(Media::class);
+    }
 }

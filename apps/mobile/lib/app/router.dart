@@ -10,6 +10,7 @@ import '../features/library/presentation/screens/library_screen.dart';
 import '../features/ministers/presentation/screens/ministers_screen.dart';
 import '../features/player/presentation/screens/media_detail_screen.dart';
 import '../features/player/presentation/screens/now_playing_screen.dart';
+import '../features/playlists/presentation/screens/playlist_detail_screen.dart';
 import '../features/profile/presentation/screens/profile_screen.dart';
 import '../features/search/presentation/screens/search_screen.dart';
 import '../features/settings/presentation/screens/settings_screen.dart';
@@ -89,6 +90,14 @@ final GoRouter appRouter = GoRouter(
           id: state.pathParameters['id'] ?? '',
           initialPositionMs: int.tryParse(state.uri.queryParameters['t'] ?? ''),
         ),
+      ),
+    ),
+    GoRoute(
+      path: '/playlists/:id',
+      parentNavigatorKey: _rootNavigatorKey,
+      pageBuilder: (context, state) => CupertinoPage(
+        key: state.pageKey,
+        child: PlaylistDetailScreen(id: state.pathParameters['id'] ?? ''),
       ),
     ),
     GoRoute(

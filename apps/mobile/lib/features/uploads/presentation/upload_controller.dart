@@ -1,6 +1,6 @@
-import 'package:prayvotion/features/uploads/data/upload_repository.dart';
-import 'package:prayvotion/features/uploads/domain/upload_state_machine.dart';
-import 'package:prayvotion/features/uploads/domain/upload_task.dart';
+import '../data/upload_repository.dart';
+import '../domain/upload_state_machine.dart';
+import '../domain/upload_task.dart';
 
 /// Drives a single upload task through the workflow. Uploads bytes directly to
 /// storage via signed URLs; local task state advances only after each step.

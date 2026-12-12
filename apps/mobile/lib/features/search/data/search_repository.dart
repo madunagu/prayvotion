@@ -1,4 +1,4 @@
-import 'package:prayvotion/features/search/domain/search_result.dart';
+import '../domain/search_result.dart';
 
 abstract interface class SearchRepository {
   Future<List<SearchResult>> search(

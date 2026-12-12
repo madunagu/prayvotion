@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\CommentController;
 use App\Http\Controllers\Api\V1\CommentReactionController;
 use App\Http\Controllers\Api\V1\ContentController;
 use App\Http\Controllers\Api\V1\DownloadController;
+use App\Http\Controllers\Api\V1\EventAttendanceController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\LibraryController;
 use App\Http\Controllers\Api\V1\LocalDevMediaController;
@@ -74,8 +75,13 @@ Route::middleware('request.id')->prefix('v1')->group(function (): void {
     Route::get('/media/{media}/download', [DownloadController::class, 'show'])->whereUlid('media')->middleware('auth:sanctum');
 
     Route::middleware('auth:sanctum')->group(function (): void {
+        Route::get('/events/attending', [BrowseController::class, 'attending']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/me', [AuthController::class, 'me']);
+
+        Route::get('/events/{event}/attendance', [EventAttendanceController::class, 'show'])->whereUlid('event');
+        Route::post('/events/{event}/attendance', [EventAttendanceController::class, 'join'])->whereUlid('event');
+        Route::delete('/events/{event}/attendance', [EventAttendanceController::class, 'leave'])->whereUlid('event');
 
         Route::post('/comments/{comment}/reactions', [CommentReactionController::class, 'set'])->whereUlid('comment');
         Route::delete('/comments/{comment}/reactions', [CommentReactionController::class, 'remove'])->whereUlid('comment');

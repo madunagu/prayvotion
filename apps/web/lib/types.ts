@@ -94,6 +94,8 @@ export interface EventItem {
 }
 
 export interface EventDetail extends EventItem {
+  attending: boolean;
+  attendee_count: number;
   venue_id?: string | null;
   categories: Category[];
   comments: Comment[];

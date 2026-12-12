@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +9,7 @@ import '../../../../core/playback/unified_media_player.dart';
 import '../../../../core/api/api_providers.dart';
 import '../../../comments/presentation/category_chips.dart';
 import '../../../comments/presentation/comments_list.dart';
+import '../../../playlists/presentation/widgets/add_to_playlist_sheet.dart';
 
 class MediaDetailScreen extends ConsumerStatefulWidget {
   const MediaDetailScreen({
@@ -107,6 +109,24 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
                     ),
                     Text(
                       'Video renditions: ${(playback['video_renditions'] as List?)?.length ?? 0}',
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: () => showCupertinoModalPopup(
+                              context: context,
+                              builder: (_) => AddToPlaylistSheet(
+                                mediaId: widget.id,
+                                title: media?['title']?.toString(),
+                              ),
+                            ),
+                            icon: const Icon(CupertinoIcons.add),
+                            label: const Text('Add to playlist'),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 12),
                     FilledButton.icon(

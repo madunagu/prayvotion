@@ -2,9 +2,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../app/theme/app_tokens.dart';
-import '../../../../core/api/api_providers.dart';
-import '../../../../core/widgets/app_widgets.dart';
+import '../../../app/theme/app_tokens.dart';
+import '../../../core/api/api_providers.dart';
+import '../../../core/widgets/app_widgets.dart';
 import '../domain/comment.dart';
 
 /// Reusable comment thread for media, posts, devotionals and events.

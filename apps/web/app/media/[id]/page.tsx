@@ -11,6 +11,7 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ t?: stri
 
 export default function MediaPage({ params, searchParams }: Props) {
   const [seekMs, setSeekMs] = useState(0);
+  const [id, setId] = useState('');
   const [media, setMedia] = useState<Media | null>(null);
   const [playback, setPlayback] = useState<PlaybackDescriptor | null>(null);
   const [transcript, setTranscript] = useState<TranscriptWindow | null>(null);
@@ -26,6 +27,7 @@ export default function MediaPage({ params, searchParams }: Props) {
     let cancelled = false;
     (async () => {
       const p = await params;
+      if (!cancelled) setId(p.id);
       const q = await searchParams;
       if (cancelled) return;
       setSeekMs(Number(q.t ?? 0) || 0);
@@ -78,6 +80,19 @@ export default function MediaPage({ params, searchParams }: Props) {
 
   const audioRenditions = playback?.audio_renditions ?? [];
   const videoRenditions = playback?.video_renditions ?? [];
+  async function addToPlaylist(mediaId: string) {
+    try {
+      const playlists = await api.playlists();
+      const first = playlists[0];
+      if (first) {
+        await api.addPlaylistItem(first.id, mediaId);
+        return;
+      }
+      const name = window.prompt('New playlist name');
+      if (name) await api.createPlaylist(name);
+    } catch { /* ignore */ }
+  }
+
   const rendition: RenditionDescriptor | undefined =
     quality === 'auto' ? undefined : [...audioRenditions, ...videoRenditions].find((r) => r.id === quality);
 
@@ -109,6 +124,7 @@ export default function MediaPage({ params, searchParams }: Props) {
             ))}
           </select>
           <button className="btn ghost" onClick={() => api.like(media.id).catch(() => {})}>♥ Like</button>
+          <button className="btn ghost" onClick={() => void addToPlaylist(id)}>Add to playlist</button>
         </div>
       </div>
 

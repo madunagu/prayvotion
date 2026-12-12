@@ -52,6 +52,25 @@ class Event extends Model
         return $this->belongsTo(Venue::class);
     }
 
+    public function attendees(): HasMany
+    {
+        return $this->hasMany(EventAttendee::class);
+    }
+
+    public function isAttending(?string $userId): bool
+    {
+        if ($userId === null) {
+            return false;
+        }
+
+        return $this->attendees()->where('user_id', $userId)->exists();
+    }
+
+    public function attendeeCount(): int
+    {
+        return $this->attendees()->count();
+    }
+
     /** @return list<string> */
     public function categorySlugs(): array
     {

@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:prayvotion/features/search/data/search_repository.dart';
-import 'package:prayvotion/features/search/domain/search_result.dart';
+import '../data/search_repository.dart';
+import '../domain/search_result.dart';
 
 enum SearchStatus { initial, loading, success, error, offline }
 

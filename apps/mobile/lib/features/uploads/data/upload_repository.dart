@@ -1,4 +1,4 @@
-import 'package:prayvotion/features/uploads/domain/upload_task.dart';
+import '../domain/upload_task.dart';
 
 /// Contract for the upload workflow. The HTTP implementation (Dio) is wired in a
 /// later slice; fakes implement this for controller/state-machine tests.

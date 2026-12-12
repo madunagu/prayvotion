@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../app/theme/app_tokens.dart';
-import '../../../../core/api/api_providers.dart';
+import '../../../app/theme/app_tokens.dart';
+import '../../../core/api/api_providers.dart';
 
 /// Category chips for media/events, hydrated from the public categories endpoint.
 class CategoryChips extends ConsumerStatefulWidget {

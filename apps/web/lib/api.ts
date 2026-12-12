@@ -105,6 +105,10 @@ export const api = {
   events: (category?: string) =>
     request<{ data: EventItem[] }>(`/events${category ? `?category=${encodeURIComponent(category)}` : ''}`).then((r) => r.data),
   event: (id: string) => request<{ data: EventDetail }>(`/events/${id}`).then((r) => r.data),
+  joinEvent: (id: string) =>
+    request<{ data: { attending: boolean; attendee_count: number } }>(`/events/${id}/attendance`, { method: 'POST', body: JSON.stringify({ status: 'going' }) }).then((r) => r.data),
+  leaveEvent: (id: string) =>
+    request<{ data: { attending: boolean; attendee_count: number } }>(`/events/${id}/attendance`, { method: 'DELETE' }).then((r) => r.data),
   comments: (type: string, id: string) =>
     request<{ data: Comment[] }>(`/comments?type=${type}&id=${id}`).then((r) => r.data),
   addComment: (type: string, id: string, body: string) =>

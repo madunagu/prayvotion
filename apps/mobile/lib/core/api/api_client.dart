@@ -207,6 +207,18 @@ class ApiClient {
     '/playlists',
   ).then((v) => (v['data'] as List?) ?? const []);
 
+  Future<Map<String, dynamic>> playlist(String id) =>
+      _get<Map<String, dynamic>>(
+        '/playlists/$id',
+      ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
+  Future<Map<String, dynamic>> addPlaylistItem(
+    String playlistId,
+    String mediaId,
+  ) => _post<Map<String, dynamic>>('/playlists/$playlistId/items', {
+    'media_id': mediaId,
+  }).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
   Future<Map<String, dynamic>> createPlaylist(String title) =>
       _post<Map<String, dynamic>>('/playlists', {
         'title': title,
@@ -251,6 +263,25 @@ class ApiClient {
     final data = await _get<Map<String, dynamic>>('/categories');
     return _listFromEnvelope(data['data']);
   }
+
+  Future<List<dynamic>> attendingEvents() => _get<Map<String, dynamic>>(
+    '/events/attending',
+  ).then((v) => (v['data'] as List?) ?? const []);
+
+  Future<Map<String, dynamic>> eventAttendance(String id) =>
+      _get<Map<String, dynamic>>(
+        '/events/$id/attendance',
+      ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
+  Future<Map<String, dynamic>> joinEvent(
+    String id, {
+    String status = 'going',
+  }) => _post<Map<String, dynamic>>('/events/$id/attendance', {
+    'status': status,
+  }).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
+  Future<Map<String, dynamic>> leaveEvent(String id) =>
+      _delete<Map<String, dynamic>>('/events/$id/attendance');
 
   Future<Map<String, dynamic>> event(String id) => _get<Map<String, dynamic>>(
     '/events/$id',

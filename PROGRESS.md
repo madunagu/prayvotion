@@ -700,6 +700,18 @@ signed object storage (dev fake cannot serve them); no production deployment.
 **Known limitations:** category filter is slug-based (no combined filters yet); reactions require auth; no real-time updates.
 **Next task:** device install/walkthrough after push; clarify any remaining “add …” items.
 
+### 2026-12-12 — Modular design, interactive library, playlist sheet, event attendance
+**Restored:** deleted replaced `lib`, restored `lib1` as `lib`, repointed test imports to `package:prayvotion/...`.
+**Modular design:** new `lib/core/design/design_system.dart` single entry point; tokens, cards/buttons/rows/async states reusable via `AppTokens`/`AppCard` etc. Documented in `docs/architecture/mobile-app-schema.md`.
+**Playlist:** detail screen with ordered tracks, animated active row, “Play all”, and a now-playing dock that animates to the bottom/front and swaps with the track list on overscroll/drag like a bottom sheet (`CustomScrollView` + `OverscrollNotification` + drag on dock). Add-to-playlist modal sheet on media detail (existing or new playlist via API).
+**Library:** rows clickable for playlists/history/liked; segment state persists under the shell.
+**Profile:** My Uploads / My Activity / Settings / Sign out all wired with routes.
+**Backend:** `event_attendees` with join/leave/show, `attending` + `attendee_count` on event detail, richer playlist items (title/type/duration/artists).
+**Web:** same playlist/event detail, add-to-playlist, attendance toggle, comments/reactions, category chips.
+**Verified:** flutter analyze + tests, web lint/build, backend tests/analyze (see verification table).
+**Bugs fixed:** Riverpod/Theme errors, null-safe navigation, paginator wrapping, single-flight prefetch reintroduced spin.
+**Next task:** rebuild/install on emulator and walk the new flows.
+
 ### Repository
 - Git initialised on `main`; remote `origin` = https://github.com/madunagu/prayvotion.git.
 - Commit `1384413` created locally (phases 0–8). Push is `[!]` blocked: no GitHub

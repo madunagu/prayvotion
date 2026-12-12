@@ -40,6 +40,19 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     }
   }
 
+  Future<void> _toggleAttendance() async {
+    final attending = _event?['attending'] as bool? ?? false;
+    try {
+      final api = ref.read(apiClientProvider);
+      if (attending) {
+        await api.leaveEvent(widget.id);
+      } else {
+        await api.joinEvent(widget.id);
+      }
+      await _load();
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = tokens(context);
@@ -79,6 +92,19 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                 'Ends: ${event['ends_at']}',
                 style: AppTextStyles.metadata(context),
               ),
+            SizedBox(height: t.spacingSm),
+            Text(
+              '${event['attendee_count'] ?? event['attendeeCount'] ?? 0} attending',
+              style: AppTextStyles.metadata(context),
+            ),
+            SizedBox(height: t.spacingSm),
+            AppPrimaryButton(
+              label: event['attending'] == true ? 'You are going' : 'Going',
+              icon: event['attending'] == true
+                  ? CupertinoIcons.checkmark_circle_fill
+                  : CupertinoIcons.arrow_up_right_circle,
+              onPressed: _toggleAttendance,
+            ),
             SizedBox(height: t.spacingSm),
             CategoryChips(type: 'event', id: widget.id),
             const Divider(height: 32),
