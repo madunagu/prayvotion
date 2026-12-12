@@ -32,8 +32,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   void initState() {
     super.initState();
     _suggestions = ref.read(tabPrefetchProvider).data.categories;
-    _controller.text = 'Sample';
-    _search('Sample');
   }
 
   void _onChanged(String query) {

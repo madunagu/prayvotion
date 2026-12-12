@@ -353,7 +353,17 @@ Use independent navigation stacks for the five destinations where supported by t
 On app start, prefetch the first page of **every** destination in parallel (Home timeline,
 Search categories, Library playlists/likes/history, Ministers directory, Profile identity)
 into one app-scoped controller. Tabs then open from warm data instead of loading on first
-tap, while each screen keeps its own explicit refresh/retry. The bottom bar hides any
+tap, while each screen keeps its own explicit refresh/retry.
+
+**Algorithm (cache-first, single-flight, stale-while-revalidate):** the controller issues
+one `Future.wait` for all first pages and shares the same in-flight future with every
+caller, so switching tabs cannot start a second request wave. Screens subscribe to the
+shared data notifier and render from cache immediately; they do **not** run network loads
+in `initState`. Loading/spinner states appear only during the initial warm-up or an
+explicit refresh with no cached data. Category filtering and minister search are applied
+locally over the cached first page, avoiding per-tap requests. Manual refresh reuses the
+single-flight guard and repaints from the new snapshot. This is what keeps tab switches
+spin-free; a per-tab `initState` fetch would reintroduce the spinner. The bottom bar hides any
 destination whose prefetched content is empty — Home with no timeline, Search with no
 categories, Library with no playlists/likes/history/downloads, Ministers with no people.
 Profile is always present (account/settings must remain reachable) and Search is retained

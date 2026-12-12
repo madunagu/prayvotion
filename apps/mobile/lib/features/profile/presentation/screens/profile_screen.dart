@@ -1,9 +1,12 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_providers.dart';
 import '../../../../core/navigation/tab_prefetch.dart';
+import '../../../../core/widgets/app_widgets.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -13,101 +16,77 @@ class ProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
-  Map<String, dynamic>? _user;
-  String _status = 'loading';
-  String _error = '';
-
   @override
   void initState() {
     super.initState();
-    final cached = ref.read(tabPrefetchProvider).data;
-    if (cached.loaded && cached.me != null) {
-      setState(() {
-        _user = cached.me;
-        _status = 'success';
-      });
-    } else {
-      _load();
-    }
-  }
-
-  Future<void> _load() async {
-    try {
-      final user = await ref.read(apiClientProvider).me();
-      if (mounted) {
-        setState(() {
-          _user = user;
-          _status = 'success';
-        });
-      }
-    } catch (error) {
-      if (mounted) {
-        setState(() {
-          _status = 'error';
-          _error = '$error';
-        });
-      }
-    }
+    ref.read(tabPrefetchProvider).prefetch();
   }
 
   Future<void> _signOut() async {
     try {
       await ref.read(apiClientProvider).logout();
     } catch (_) {}
-    if (mounted) setState(() => _user = null);
+    if (mounted) context.go('/home');
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (_status == 'loading')
-            const Center(child: CircularProgressIndicator()),
-          if (_status == 'error')
-            Text('Error: $_error', style: const TextStyle(color: Colors.red)),
-          if (_user != null) ...[
-            ListTile(
-              leading: const CircleAvatar(child: Icon(Icons.person)),
-              title: Text(_user!['name']?.toString() ?? 'User'),
-              subtitle: Text(_user!['email']?.toString() ?? ''),
-            ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.cloud_upload_outlined),
-              title: const Text('My Uploads'),
-              subtitle: const Text(
-                'Drafts, processing, pending review, approved',
+    final t = tokens(context);
+    final prefetch = ref.read(tabPrefetchProvider);
+
+    return ValueListenableBuilder<TabPrefetchData>(
+      valueListenable: prefetch.notifier,
+      builder: (context, data, _) {
+        final user = data.me;
+        return CustomScrollView(
+          slivers: [
+            const CupertinoSliverNavigationBar(largeTitle: Text('Profile')),
+            SliverPadding(
+              padding: EdgeInsets.all(t.spacingMd),
+              sliver: SliverList(
+                delegate: SliverChildListDelegate([
+                  if (!data.loaded)
+                    const Center(child: CircularProgressIndicator.adaptive()),
+                  if (data.loaded && user == null) const Text('Not signed in.'),
+                  if (user != null) ...[
+                    AppListRow(
+                      title: user['name']?.toString() ?? 'User',
+                      subtitle: user['email']?.toString() ?? '',
+                      leading: const CircleAvatar(
+                        child: Icon(CupertinoIcons.person),
+                      ),
+                    ),
+                    const Divider(),
+                    AppListRow(
+                      title: 'My Uploads',
+                      subtitle: 'Drafts, processing, review status',
+                      leading: const Icon(CupertinoIcons.cloud_upload),
+                      onTap: () => context.push('/uploads'),
+                    ),
+                    AppListRow(
+                      title: 'My Activity',
+                      subtitle: 'Playlists, likes, downloads, history',
+                      leading: const Icon(CupertinoIcons.heart),
+                      onTap: () => context.go('/library'),
+                    ),
+                    AppListRow(
+                      title: 'Preferences & Settings',
+                      subtitle: 'Data saver, playback, privacy',
+                      leading: const Icon(CupertinoIcons.settings),
+                      onTap: () => context.push('/settings'),
+                    ),
+                    AppListRow(
+                      title: 'Sign out',
+                      leading: const Icon(CupertinoIcons.square_arrow_right),
+                      onTap: _signOut,
+                    ),
+                  ],
+                ]),
               ),
-              onTap: () => context.push('/uploads'),
             ),
-            ListTile(
-              leading: const Icon(Icons.favorite_outline),
-              title: const Text('My Activity'),
-              subtitle: const Text(
-                'Playlists, likes, downloads, history, follows',
-              ),
-              onTap: () => context.go('/library'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.settings_outlined),
-              title: const Text('Preferences & Settings'),
-              subtitle: const Text('Data saver, downloads, playback'),
-              onTap: () => context.push('/settings'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.logout),
-              title: const Text('Sign out'),
-              onTap: _signOut,
-            ),
-          ] else if (_status == 'success') ...[
-            const Text('Not signed in.'),
-            FilledButton(onPressed: _load, child: const Text('Retry')),
           ],
-        ],
-      ),
+        );
+      },
     );
   }
 }

@@ -1,12 +1,12 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_tokens.dart';
-import '../../../../core/api/api_providers.dart';
-import '../../../../core/navigation/tab_prefetch.dart';
 import '../../../../core/downloads/download_providers.dart';
 import '../../../../core/downloads/download_record.dart';
+import '../../../../core/navigation/tab_prefetch.dart';
 import '../../../../core/widgets/app_widgets.dart';
 
 class LibraryScreen extends ConsumerStatefulWidget {
@@ -18,147 +18,121 @@ class LibraryScreen extends ConsumerStatefulWidget {
 
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   int _tab = 0; // 0 playlists, 1 downloads, 2 liked, 3 history
-  List<dynamic> _items = const [];
   List<DownloadRecord> _downloads = const [];
-  String _status = 'idle';
-  String _error = '';
   static const _tabs = ['Playlists', 'Downloads', 'Liked', 'History'];
 
   @override
   void initState() {
     super.initState();
-    final cached = ref.read(tabPrefetchProvider).data;
-    if (cached.loaded &&
-        (cached.playlists.isNotEmpty ||
-            cached.likes.isNotEmpty ||
-            cached.history.isNotEmpty)) {
-      setState(() {
-        _items = switch (_tab) {
-          0 => cached.playlists,
-          2 => cached.likes,
-          3 => cached.history,
-          _ => const [],
-        };
-        _status = 'success';
-      });
-    } else {
-      _load();
-    }
-  }
-
-  Future<void> _load() async {
-    setState(() {
-      _status = 'loading';
-      _error = '';
+    // Downloads are a local in-memory store — no network, so no tab-entry spin.
+    ref.read(downloadManagerProvider).restoredRecords().then((records) {
+      if (mounted) setState(() => _downloads = records);
     });
-    try {
-      final api = ref.read(apiClientProvider);
-      final List<dynamic> data;
-      switch (_tab) {
-        case 0:
-          data = await api.playlists();
-        case 1:
-          _downloads = await ref
-              .read(downloadManagerProvider)
-              .restoredRecords();
-          data = const [];
-        case 2:
-          data = await api.likes();
-        case 3:
-          data = await api.history();
-        default:
-          data = const [];
-      }
-      if (mounted) {
-        setState(() {
-          _items = data;
-          _status = 'success';
-        });
-      }
-    } catch (error) {
-      if (mounted) {
-        setState(() {
-          _status = error.toString().contains('Cannot reach')
-              ? 'offline'
-              : 'error';
-          _error = '$error';
-        });
-      }
-    }
+    ref.read(tabPrefetchProvider).prefetch();
   }
 
   @override
   Widget build(BuildContext context) {
     final t = tokens(context);
-    return CustomScrollView(
-      slivers: [
-        const CupertinoSliverNavigationBar(largeTitle: Text('Library')),
-        SliverPadding(
-          padding: EdgeInsets.symmetric(
-            horizontal: t.spacingMd,
-            vertical: t.spacingSm,
-          ),
-          sliver: SliverToBoxAdapter(
-            child: AppSegmentedControl<int>(
-              values: const [0, 1, 2, 3],
-              labels: _tabs,
-              selected: _tab,
-              onChanged: (index) {
-                setState(() => _tab = index);
-                _load();
-              },
+    final prefetch = ref.read(tabPrefetchProvider);
+
+    return ValueListenableBuilder<TabPrefetchData>(
+      valueListenable: prefetch.notifier,
+      builder: (context, data, _) {
+        final items = switch (_tab) {
+          0 => data.playlists,
+          2 => data.likes,
+          3 => data.history,
+          _ => const [],
+        };
+        final empty = _tab == 1 ? _downloads.isEmpty : items.isEmpty;
+
+        return CustomScrollView(
+          slivers: [
+            CupertinoSliverNavigationBar(
+              largeTitle: const Text('Library'),
+              trailing: CupertinoButton(
+                padding: EdgeInsets.zero,
+                onPressed: () => prefetch.prefetch(force: true),
+                child: const Icon(CupertinoIcons.refresh),
+              ),
             ),
-          ),
-        ),
-        if (_status != 'success' || (_tab != 1 && _items.isEmpty))
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: AppAsyncState(
-              status: _status,
-              error: _error,
-              onRetry: _load,
-              emptyMessage: 'Nothing here yet.',
-            ),
-          )
-        else if (_tab == 1)
-          SliverList.builder(
-            itemCount: _downloads.length,
-            itemBuilder: (context, index) {
-              final record = _downloads[index];
-              return AppListRow(
-                title: record.mediaId,
-                subtitle:
-                    '${record.mode.name} · ${record.status.name} · ${record.bytesReceived}/${record.totalBytes}',
-                leading: Icon(
-                  record.isCompleted
-                      ? CupertinoIcons.check_mark_circled
-                      : CupertinoIcons.arrow_down_circle,
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: t.spacingMd),
+              sliver: SliverToBoxAdapter(
+                child: AppSegmentedControl<int>(
+                  values: const [0, 1, 2, 3],
+                  labels: _tabs,
+                  selected: _tab,
+                  onChanged: (index) => setState(() => _tab = index),
                 ),
-              );
-            },
-          )
-        else
-          SliverList.builder(
-            itemCount: _items.length,
-            itemBuilder: (context, index) {
-              final item = _items[index] as Map;
-              final mediaId = item['media_id']?.toString();
-              return AppListRow(
-                title:
-                    item['title']?.toString() ??
-                    item['media_id']?.toString() ??
-                    'Untitled',
-                subtitle: _tab == 3
-                    ? 'played ${item['played_at'] ?? ''}'
-                    : item['reasons']?.toString() ?? '',
-                heroTag: 'library-${mediaId ?? index}',
-                onTap: mediaId != null
-                    ? () => context.push('/media/$mediaId')
-                    : null,
-              );
-            },
-          ),
-      ],
+              ),
+            ),
+            if (!data.loaded)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: CircularProgressIndicator.adaptive()),
+              )
+            else if (empty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: _emptyMessage(context, _tab),
+              )
+            else if (_tab == 1)
+              SliverList.builder(
+                itemCount: _downloads.length,
+                itemBuilder: (context, index) {
+                  final record = _downloads[index];
+                  return AppListRow(
+                    title: record.mediaId,
+                    subtitle:
+                        '${record.mode.name} · ${record.status.name} · ${record.bytesReceived}/${record.totalBytes}',
+                    leading: Icon(
+                      record.isCompleted
+                          ? CupertinoIcons.check_mark_circled
+                          : CupertinoIcons.arrow_down_circle,
+                    ),
+                  );
+                },
+              )
+            else
+              SliverList.builder(
+                itemCount: items.length,
+                itemBuilder: (context, index) {
+                  final item = items[index] as Map;
+                  final mediaId =
+                      item['media_id']?.toString() ?? item['id']?.toString();
+                  return AppListRow(
+                    title:
+                        item['title']?.toString() ??
+                        item['media_id']?.toString() ??
+                        'Untitled',
+                    subtitle: _tab == 3
+                        ? 'played ${item['played_at'] ?? ''}'
+                        : item['reasons']?.toString() ?? '',
+                    onTap: mediaId != null
+                        ? () => context.push('/media/$mediaId')
+                        : null,
+                  );
+                },
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _emptyMessage(BuildContext context, int tab) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(switch (tab) {
+          0 => 'No playlists yet.',
+          1 => 'No downloads yet.',
+          2 => 'No liked media yet.',
+          _ => 'No listening history yet.',
+        }, style: AppTextStyles.metadata(context)),
+      ),
     );
   }
 }

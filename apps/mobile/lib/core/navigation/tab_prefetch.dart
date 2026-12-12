@@ -73,14 +73,23 @@ class TabPrefetchController {
   final ValueNotifier<TabPrefetchData> notifier = ValueNotifier(
     TabPrefetchData.empty,
   );
-  bool _started = false;
+  Future<void>? _inFlight;
 
   TabPrefetchData get data => notifier.value;
 
-  Future<void> prefetch({bool force = false}) async {
-    if (_started && !force) return;
-    _started = true;
+  /// Cache-first, single-flight prefetch. Concurrent callers share one future so
+  /// switching tabs never starts a second wave of requests (or a new spin state).
+  Future<void> prefetch({bool force = false}) {
+    final inFlight = _inFlight;
+    if (inFlight != null) return inFlight;
+    if (!force && notifier.value.loaded) return Future.value();
 
+    final future = _runPrefetch();
+    _inFlight = future;
+    return future.whenComplete(() => _inFlight = null);
+  }
+
+  Future<void> _runPrefetch() async {
     try {
       if (!await _api.isAuthenticated) {
         await _api.login(devDemoEmail, devDemoPassword);
