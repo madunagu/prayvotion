@@ -23,14 +23,21 @@ class HomeController extends Controller
         ]);
         $limit = (int) ($data['limit'] ?? 20);
         $page = (int) ($data['page'] ?? 1);
-        $all = $this->timeline->build(
+        $result = $this->timeline->paginate(
             $request->user(),
-            $limit * $page,
+            $page,
+            $limit,
             $data['category'] ?? null,
         );
 
         return response()->json([
-            'data' => array_slice($all, ($page - 1) * $limit, $limit),
+            'data' => $result['items'],
+            'meta' => [
+                'page' => $page,
+                'limit' => $limit,
+                'has_more' => $result['has_more'],
+                'category' => $data['category'] ?? null,
+            ],
         ]);
     }
 }

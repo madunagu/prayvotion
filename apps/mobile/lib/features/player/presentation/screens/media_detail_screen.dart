@@ -17,9 +17,11 @@ class MediaDetailScreen extends ConsumerStatefulWidget {
     super.key,
     required this.id,
     this.initialPositionMs,
+    this.accentColor,
   });
   final String id;
   final int? initialPositionMs;
+  final Color? accentColor;
 
   @override
   ConsumerState<MediaDetailScreen> createState() => _MediaDetailScreenState();
@@ -64,7 +66,11 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
     final media = _media;
     final playback = _playback;
     return Scaffold(
-      appBar: AppBar(title: const Text('Media')),
+      appBar: AppBar(
+        title: const Text('Media'),
+        backgroundColor: widget.accentColor,
+        foregroundColor: widget.accentColor == null ? null : Colors.white,
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: _status == 'loading'

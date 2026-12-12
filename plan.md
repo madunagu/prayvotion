@@ -371,6 +371,17 @@ as a fallback so the iOS tab bar keeps at least two items. The visible-tab list 
 from prefetch state and maps back to the correct branch index so navigation stacks stay
 correct. Manual refresh on a screen can repopulate a previously hidden tab.
 
+### 5.2.0.1 Infinite feed, per-tab scroll restoration, and accent propagation
+Home category tabs are lazy and independent: switching a tab never reloads it. Each tab
+keeps its own items, next page, `has_more` flag and scroll offset (via a shared
+`PageStorageBucket`), so returning to a tab restores the exact position without a spin
+state. Only scrolling near the bottom fetches the next page (server `paginate` with
+`has_more`; results are deduplicated by `type:id`). Each feed card derives a stable accent
+from its item id with a curated palette — never random per rebuild — and passes that colour
+via navigation `extra` into media, post, devotional and event detail screens, which tint
+their app bars. The reusable app bar (`CurvedSliverAppBar`) is pinned, has an optional tab
+row, and curves only the bottom-left corner (28dp by default).
+
 A persistent mini-player sits directly above the bottom navigation whenever there is an active or resumable playback session. It is global, not owned by an individual tab. It shows artwork, title, minister/artist, play/pause and a compact progress indicator; tapping its main area opens the full-screen player. A queue affordance may be included if it remains uncluttered. It must respect safe areas and never cover scrollable content.
 
 The full-screen Now Playing experience is a separate, immersive route/surface, not a sixth bottom-navigation destination. It opens from the mini-player or a media item and returns to the previously visible route when minimised. The bottom navigation is not shown over the immersive player unless a platform-specific usability test establishes a strong reason to do so.

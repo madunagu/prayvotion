@@ -10,8 +10,9 @@ import '../../../../core/widgets/app_widgets.dart';
 import '../../domain/timeline_item.dart';
 
 class DevotionalDetailScreen extends ConsumerStatefulWidget {
-  const DevotionalDetailScreen({super.key, required this.id});
+  const DevotionalDetailScreen({super.key, required this.id, this.accentColor});
   final String id;
+  final Color? accentColor;
 
   @override
   ConsumerState<DevotionalDetailScreen> createState() =>
@@ -77,7 +78,10 @@ class _DevotionalDetailScreenState
     final d = _devotional!;
 
     return CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(middle: Text(d.title)),
+      navigationBar: CupertinoNavigationBar(
+        middle: Text(d.title),
+        backgroundColor: widget.accentColor,
+      ),
       child: SafeArea(
         child: ListView(
           padding: EdgeInsets.all(t.spacingMd),

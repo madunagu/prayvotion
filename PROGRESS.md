@@ -718,6 +718,12 @@ signed object storage (dev fake cannot serve them); no production deployment.
 **Verified:** flutter analyze clean, 52 tests pass.
 **Next task:** rebuild/install on emulator and confirm no Material errors.
 
+### 2026-12-12 — Infinite feed, per-tab scroll restore, accents, curved app bar
+**Implemented:** server `TimelineService::paginate` + `meta.has_more`; mobile Home rewritten as per-category tabs that never reload on switch (single-flight shared prefetch seeds “All”; category tabs load lazily on first visit via `GET /timeline?category=`, then cache pages, dedupe by type:id, and only fetch more near the bottom); each tab persists its scroll offset in a shared `PageStorageBucket` and restores on return; stable per-item accent colours (`AppAccents.forId`) tint cards and are passed via router `extra` into media/post/devotional/event detail app bars; reusable `CurvedSliverAppBar` (pinned, bottom-left 28dp curve, optional tab row) used by Home; local Montserrat/Oxygen/CustomIcons fonts registered in pubspec and applied via theme.
+**Bugs fixed:** `CupertinoTabBar` min-items assertion; Riverpod `ref` in dispose; `PageStorageBucket` API (`readState`/`writeState`); Material-in-Cupertino surfaces (previous slice).
+**Verified:** flutter analyze clean, 52 tests pass; API pint/phpstan clean, 161 tests pass; web lint clean.
+**Next task:** install on emulator and visually confirm accents, curved bar and infinite scroll; optionally persist scroll across app restarts.
+
 ### Repository
 - Git initialised on `main`; remote `origin` = https://github.com/madunagu/prayvotion.git.
 - Commit `1384413` created locally (phases 0–8). Push is `[!]` blocked: no GitHub

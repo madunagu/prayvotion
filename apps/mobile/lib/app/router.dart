@@ -20,6 +20,11 @@ final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
 
 /// Independent navigation stacks per destination preserve each tab's route,
 /// scroll position and state (plan §5.2). Now Playing is a separate root route.
+Color? colorFromExtra(GoRouterState state) {
+  final extra = state.extra;
+  return extra is int ? Color(extra) : null;
+}
+
 final GoRouter appRouter = GoRouter(
   navigatorKey: _rootNavigatorKey,
   initialLocation: '/home',
@@ -89,6 +94,7 @@ final GoRouter appRouter = GoRouter(
         child: MediaDetailScreen(
           id: state.pathParameters['id'] ?? '',
           initialPositionMs: int.tryParse(state.uri.queryParameters['t'] ?? ''),
+          accentColor: colorFromExtra(state),
         ),
       ),
     ),
@@ -105,7 +111,10 @@ final GoRouter appRouter = GoRouter(
       parentNavigatorKey: _rootNavigatorKey,
       pageBuilder: (context, state) => CupertinoPage(
         key: state.pageKey,
-        child: EventDetailScreen(id: state.pathParameters['id'] ?? ''),
+        child: EventDetailScreen(
+          id: state.pathParameters['id'] ?? '',
+          accentColor: colorFromExtra(state),
+        ),
       ),
     ),
     GoRoute(
@@ -113,7 +122,10 @@ final GoRouter appRouter = GoRouter(
       parentNavigatorKey: _rootNavigatorKey,
       pageBuilder: (context, state) => CupertinoPage(
         key: state.pageKey,
-        child: PostDetailScreen(id: state.pathParameters['id'] ?? ''),
+        child: PostDetailScreen(
+          id: state.pathParameters['id'] ?? '',
+          accentColor: colorFromExtra(state),
+        ),
       ),
     ),
     GoRoute(
@@ -121,7 +133,10 @@ final GoRouter appRouter = GoRouter(
       parentNavigatorKey: _rootNavigatorKey,
       pageBuilder: (context, state) => CupertinoPage(
         key: state.pageKey,
-        child: DevotionalDetailScreen(id: state.pathParameters['id'] ?? ''),
+        child: DevotionalDetailScreen(
+          id: state.pathParameters['id'] ?? '',
+          accentColor: colorFromExtra(state),
+        ),
       ),
     ),
     GoRoute(

@@ -84,6 +84,32 @@ class AppTokens extends ThemeExtension<AppTokens> {
 AppTokens tokens(BuildContext context) =>
     Theme.of(context).extension<AppTokens>() ?? AppTokens.standard;
 
+/// Curated accent palette for timeline cards. The same item always maps to the
+/// same colour (stable hash), and the colour is handed to detail screens.
+abstract final class AppAccents {
+  static const palette = <Color>[
+    Color(0xFF6C5CE7),
+    Color(0xFFE84D8A),
+    Color(0xFF2E9D63),
+    Color(0xFF2F80ED),
+    Color(0xFFF2994A),
+    Color(0xFFEB5757),
+    Color(0xFF56CCF2),
+    Color(0xFF27AE60),
+    Color(0xFF9B51E0),
+    Color(0xFFF2C94C),
+  ];
+
+  static Color forId(String id) {
+    var hash = 2166136261;
+    for (final unit in id.codeUnits) {
+      hash ^= unit;
+      hash = (hash * 16777619) & 0xffffffff;
+    }
+    return palette[hash % palette.length];
+  }
+}
+
 /// Semantic text styles from the active theme (scales with system text settings).
 class AppTextStyles {
   const AppTextStyles._();

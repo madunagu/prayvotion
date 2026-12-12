@@ -11,6 +11,7 @@ abstract final class AppTheme {
 
   static ThemeData get light => ThemeData(
     useMaterial3: true,
+    fontFamily: 'Montserrat',
     colorScheme: ColorScheme.fromSeed(
       seedColor: _seed,
       brightness: Brightness.light,
@@ -20,6 +21,7 @@ abstract final class AppTheme {
 
   static ThemeData get dark => ThemeData(
     useMaterial3: true,
+    fontFamily: 'Montserrat',
     colorScheme: ColorScheme.fromSeed(
       seedColor: _seed,
       brightness: Brightness.dark,

@@ -9,8 +9,9 @@ import '../../../../core/widgets/app_network_image.dart';
 import '../../domain/timeline_item.dart';
 
 class PostDetailScreen extends ConsumerStatefulWidget {
-  const PostDetailScreen({super.key, required this.id});
+  const PostDetailScreen({super.key, required this.id, this.accentColor});
   final String id;
+  final Color? accentColor;
 
   @override
   ConsumerState<PostDetailScreen> createState() => _PostDetailScreenState();
@@ -65,7 +66,10 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
     final images = _post!.images
       ..sort((a, b) => a.sequence.compareTo(b.sequence));
     return CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(middle: Text(_post!.title)),
+      navigationBar: CupertinoNavigationBar(
+        middle: Text(_post!.title),
+        backgroundColor: widget.accentColor,
+      ),
       child: SafeArea(
         child: ListView(
           padding: EdgeInsets.all(t.spacingMd),

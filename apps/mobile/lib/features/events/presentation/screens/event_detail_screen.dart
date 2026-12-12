@@ -9,8 +9,9 @@ import '../../../comments/presentation/category_chips.dart';
 import '../../../comments/presentation/comments_list.dart';
 
 class EventDetailScreen extends ConsumerStatefulWidget {
-  const EventDetailScreen({super.key, required this.id});
+  const EventDetailScreen({super.key, required this.id, this.accentColor});
   final String id;
+  final Color? accentColor;
 
   @override
   ConsumerState<EventDetailScreen> createState() => _EventDetailScreenState();
@@ -71,6 +72,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(
         middle: Text((event['name'] ?? 'Event').toString()),
+        backgroundColor: widget.accentColor,
       ),
       child: SafeArea(
         child: ListView(

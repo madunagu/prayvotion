@@ -19,6 +19,24 @@ final class TimelineService
         private readonly ContentPresentationService $presentation,
     ) {}
 
+    /**
+     * @return array{items: list<array<string, mixed>>, has_more: bool}
+     */
+    public function paginate(User $user, int $page = 1, int $limit = 20, ?string $categorySlug = null): array
+    {
+        $page = max($page, 1);
+        $limit = max(1, min($limit, 50));
+        $offset = ($page - 1) * $limit;
+
+        $items = $this->build($user, $offset + $limit + 1, $categorySlug);
+        $slice = array_slice($items, $offset, $limit);
+
+        return [
+            'items' => $slice,
+            'has_more' => count($items) > $offset + count($slice),
+        ];
+    }
+
     /** @return list<array<string, mixed>> */
     public function build(User $user, int $limit = 30, ?string $categorySlug = null): array
     {
