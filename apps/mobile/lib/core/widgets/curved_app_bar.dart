@@ -13,6 +13,7 @@ class CurvedSliverAppBar extends StatelessWidget {
     this.bottom,
     this.accentColor,
     this.cornerRadius = 28,
+    this.version = 0,
   });
 
   final String title;
@@ -22,6 +23,10 @@ class CurvedSliverAppBar extends StatelessWidget {
   final Widget? bottom;
   final Color? accentColor;
   final double cornerRadius;
+
+  /// Bump whenever header content (selected tab, title, accent) changes so the
+  /// persistent-header delegate rebuilds instead of reusing a stale snapshot.
+  final int version;
 
   double get _height => bottom == null ? 96 : 152;
 
@@ -35,6 +40,7 @@ class CurvedSliverAppBar extends StatelessWidget {
       delegate: _CurvedAppBarDelegate(
         minHeight: _height,
         maxHeight: _height,
+        version: version,
         builder: (context) => ClipRRect(
           borderRadius: BorderRadius.only(
             bottomLeft: Radius.circular(cornerRadius),
@@ -98,11 +104,13 @@ class _CurvedAppBarDelegate extends SliverPersistentHeaderDelegate {
     required this.minHeight,
     required this.maxHeight,
     required this.builder,
+    required this.version,
   });
 
   final double minHeight;
   final double maxHeight;
   final WidgetBuilder builder;
+  final int version;
 
   @override
   double get minExtent => minHeight;
@@ -119,5 +127,7 @@ class _CurvedAppBarDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(covariant _CurvedAppBarDelegate oldDelegate) =>
-      minHeight != oldDelegate.minHeight || maxHeight != oldDelegate.maxHeight;
+      minHeight != oldDelegate.minHeight ||
+      maxHeight != oldDelegate.maxHeight ||
+      version != oldDelegate.version;
 }

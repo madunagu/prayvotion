@@ -735,6 +735,12 @@ signed object storage (dev fake cannot serve them); no production deployment.
 **Known limitations:** local adapter is dev-only (production remains S3); processing/draft creation after completion is still the existing Phase 5/6 path, not a new transcoding pipeline.
 **Next task:** rebuild/install and exercise upload from device.
 
+### 2026-12-12 — Lazy feed builder & selected-tab reflection fix
+**Implemented:** feed pages now use `SliverList.builder` with an 800px cache extent and per-item repaint boundaries instead of an eager `Column`; `_CurvedAppBarDelegate.shouldRebuild` compares an explicit `version` (selected index + slug count) so the pinned header reflects the current tab; programmatic chip animations ignore intermediate `PageView` pages so only the destination tab loads. Per-tab data and scroll offsets remain cached; no reload on switch.
+**Why navigation didn't reflect before:** the persistent-header delegate reused its first built header because only its height was compared, so chip `selected` state never repainted after `setState`.
+**Verified:** flutter analyze clean, 53 tests pass.
+**Next task:** rebuild/install; optionally add scroll-position persistence across restarts.
+
 ### Repository
 - Git initialised on `main`; remote `origin` = https://github.com/madunagu/prayvotion.git.
 - Commit `1384413` created locally (phases 0–8). Push is `[!]` blocked: no GitHub

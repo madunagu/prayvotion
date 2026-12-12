@@ -29,6 +29,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final PageController _pageController = PageController();
   final Map<String, _FeedTabState> _tabs = {};
   String _selectedKey = 'all';
+  int? _pendingPageIndex;
   bool _tabsSeeded = false;
 
   @override
@@ -106,11 +107,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     setState(() => _selectedKey = key);
     _ensureTabLoaded(key);
     if (_pageController.hasClients) {
-      _pageController.animateToPage(
-        index,
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeInOut,
-      );
+      _pendingPageIndex = index;
+      _pageController
+          .animateToPage(
+            index,
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeInOut,
+          )
+          .whenComplete(() {
+            if (_pendingPageIndex == index) _pendingPageIndex = null;
+          });
     }
   }
 
@@ -151,6 +157,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               CurvedSliverAppBar(
                 title: 'Home',
                 accentColor: accent,
+                version: Object.hash(selectedIndex, slugs.length, _selectedKey),
                 trailing: CupertinoButton(
                   padding: EdgeInsets.zero,
                   onPressed: _refreshSelected,
@@ -179,6 +186,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   controller: _pageController,
                   itemCount: slugs.length,
                   onPageChanged: (index) {
+                    // While a chip tap animates across intermediate pages, only
+                    // react to the destination page; user swipes land on each page.
+                    if (_pendingPageIndex != null &&
+                        index != _pendingPageIndex) {
+                      return;
+                    }
+                    _pendingPageIndex = null;
                     final key = slugs[index];
                     setState(() => _selectedKey = key);
                     _ensureTabLoaded(key);
@@ -318,60 +332,77 @@ class _FeedPageState extends State<_FeedPage>
 
     return CustomScrollView(
       controller: _controller,
+      // Pre-build a window of upcoming cards so flings stay smooth without
+      // building the whole feed (we never iterate every item into widgets).
+      cacheExtent: 800,
       slivers: [
         SliverPadding(
-          padding: EdgeInsets.all(t.spacingMd),
+          padding: EdgeInsets.fromLTRB(
+            t.spacingMd,
+            t.spacingMd,
+            t.spacingMd,
+            t.spacingSm,
+          ),
           sliver: SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AppCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Personalised for you',
-                        style: AppTextStyles.title(context),
-                      ),
-                      SizedBox(height: t.spacingSm),
-                      if (!widget.loaded &&
-                          items.isEmpty &&
-                          widget.state.page == 0)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16),
-                          child: Center(
-                            child: CircularProgressIndicator.adaptive(),
-                          ),
-                        ),
-                      if (widget.loaded &&
-                          items.isEmpty &&
-                          widget.state.page > 0)
-                        const Text(
-                          'Nothing here yet. Try searching or uploading.',
-                        ),
-                      for (final item in items)
-                        _TimelineCard(
-                          item: item,
-                          onTap: () => context.push(
-                            item.route,
-                            extra: AppAccents.forId(item.id).toARGB32(),
-                          ),
-                        ),
-                      if (widget.state.loading && items.isNotEmpty)
-                        const Padding(
-                          padding: EdgeInsets.all(12),
-                          child: Center(
-                            child: CircularProgressIndicator.adaptive(),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: t.spacingLg),
-              ],
+            child: Text(
+              'Personalised for you',
+              style: AppTextStyles.title(context),
             ),
           ),
         ),
+        if (!widget.loaded && items.isEmpty && widget.state.page == 0)
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Center(child: CircularProgressIndicator.adaptive()),
+            ),
+          ),
+        if (widget.loaded && items.isEmpty && widget.state.page > 0)
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('Nothing here yet. Try searching or uploading.'),
+            ),
+          ),
+        // Lazy list: only visible (+ cacheExtent) cards are built. Item data is
+        // cached in _FeedTabState, so leaving/returning never refetches or spins.
+        SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: t.spacingMd),
+          sliver: SliverList.builder(
+            addAutomaticKeepAlives: false,
+            itemCount:
+                items.length +
+                (widget.state.loading || widget.state.hasMore ? 1 : 0),
+            itemBuilder: (context, index) {
+              if (index >= items.length) {
+                return Padding(
+                  padding: EdgeInsets.symmetric(vertical: t.spacingMd),
+                  child: widget.state.loading
+                      ? const Center(
+                          child: CircularProgressIndicator.adaptive(),
+                        )
+                      : Text(
+                          'You are all caught up.',
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.metadata(context),
+                        ),
+                );
+              }
+              final item = items[index];
+              return RepaintBoundary(
+                key: ValueKey<String>('${item.type}:${item.id}'),
+                child: _TimelineCard(
+                  item: item,
+                  onTap: () => context.push(
+                    item.route,
+                    extra: AppAccents.forId(item.id).toARGB32(),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        SliverToBoxAdapter(child: SizedBox(height: t.spacingLg)),
       ],
     );
   }
