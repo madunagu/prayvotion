@@ -7,6 +7,8 @@ class Comment {
   final String? authorName;
   final String? authorId;
   final int replyCount;
+  final Map<String, int> reactionCounts;
+  final String? myReaction;
   final List<Comment> replies;
 
   const Comment({
@@ -18,6 +20,8 @@ class Comment {
     this.authorName,
     this.authorId,
     this.replyCount = 0,
+    this.reactionCounts = const {},
+    this.myReaction,
     this.replies = const [],
   });
 

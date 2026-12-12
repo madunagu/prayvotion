@@ -7,9 +7,11 @@ use App\Http\Controllers\Api\V1\Admin\ModerationController as AdminModerationCon
 use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BrowseController;
 use App\Http\Controllers\Api\V1\CatalogueController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\CommentController;
+use App\Http\Controllers\Api\V1\CommentReactionController;
 use App\Http\Controllers\Api\V1\ContentController;
 use App\Http\Controllers\Api\V1\DownloadController;
 use App\Http\Controllers\Api\V1\HomeController;
@@ -34,6 +36,10 @@ Route::middleware('request.id')->prefix('v1')->group(function (): void {
     Route::get('/devotionals/{devotional}', [ContentController::class, 'devotional'])->whereUlid('devotional');
 
     Route::get('/categories', [CategoryController::class, 'index']);
+    Route::get('/media', [BrowseController::class, 'media']);
+    Route::get('/events', [BrowseController::class, 'events']);
+    Route::get('/events/{event}', [BrowseController::class, 'event'])->whereUlid('event');
+    Route::get('/comments/{comment}/reactions', [CommentReactionController::class, 'show'])->whereUlid('comment');
 
     // Comments on public content (read public, write authenticated).
     Route::get('/comments', [CommentController::class, 'index']);
@@ -70,6 +76,9 @@ Route::middleware('request.id')->prefix('v1')->group(function (): void {
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/me', [AuthController::class, 'me']);
+
+        Route::post('/comments/{comment}/reactions', [CommentReactionController::class, 'set'])->whereUlid('comment');
+        Route::delete('/comments/{comment}/reactions', [CommentReactionController::class, 'remove'])->whereUlid('comment');
 
         Route::post('/categories/{category}/attach', [CategoryController::class, 'attach']);
         Route::delete('/categories/{category}/detach', [CategoryController::class, 'detach']);

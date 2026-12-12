@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/widgets/app_shell.dart';
 import '../features/home/presentation/screens/devotional_detail_screen.dart';
+import '../features/events/presentation/screens/event_detail_screen.dart';
 import '../features/home/presentation/screens/home_screen.dart';
 import '../features/home/presentation/screens/post_detail_screen.dart';
 import '../features/library/presentation/screens/library_screen.dart';
@@ -88,6 +89,14 @@ final GoRouter appRouter = GoRouter(
           id: state.pathParameters['id'] ?? '',
           initialPositionMs: int.tryParse(state.uri.queryParameters['t'] ?? ''),
         ),
+      ),
+    ),
+    GoRoute(
+      path: '/events/:id',
+      parentNavigatorKey: _rootNavigatorKey,
+      pageBuilder: (context, state) => CupertinoPage(
+        key: state.pageKey,
+        child: EventDetailScreen(id: state.pathParameters['id'] ?? ''),
       ),
     ),
     GoRoute(

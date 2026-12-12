@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiError } from '@/lib/api';
-import type { TimelineItem } from '@/lib/types';
+import type { Category, TimelineItem } from '@/lib/types';
 
 type LoadState = 'loading' | 'success' | 'error' | 'offline';
 
@@ -23,6 +23,8 @@ function href(item: TimelineItem): string {
 export default function HomePage() {
   const [items, setItems] = useState<TimelineItem[]>([]);
   const [status, setStatus] = useState<LoadState>('loading');
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
 
@@ -31,7 +33,8 @@ export default function HomePage() {
     async function load() {
       setStatus('loading');
       try {
-        const data = await api.timeline(1, 30);
+        const data = await api.timeline(1, 30, selected ?? undefined);
+        api.allCategories().then(setCategories).catch(() => {});
         if (cancelled) return;
         setItems(data);
         setStatus('success');
@@ -43,7 +46,7 @@ export default function HomePage() {
     }
     load();
     return () => { cancelled = true; };
-  }, [attempt]);
+  }, [attempt, selected]);
 
   return (
     <section>
@@ -52,6 +55,13 @@ export default function HomePage() {
       <div style={{ display: 'flex', gap: 8, marginBottom: 18 }}>
         <button className="btn ghost" onClick={() => setAttempt((n) => n + 1)}>Refresh</button>
         <Link className="btn primary" href="/search">Find something</Link>
+      </div>
+
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
+        <button className={`chip ${selected === null ? 'active' : ''}`} onClick={() => setSelected(null)}>All</button>
+        {categories.map((c) => (
+          <button key={c.id} className={`chip ${selected === c.slug ? 'active' : ''}`} onClick={() => setSelected(c.slug)}>{c.name}</button>
+        ))}
       </div>
 
       {status === 'loading' && <div className="state"><div className="spinner" /><span>Loading your timeline…</span></div>}

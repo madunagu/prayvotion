@@ -1,5 +1,6 @@
 'use client';
 
+import { Comments } from '@/components/Comments';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import type { DevotionalDetail, ScriptureRef, Category } from '@/lib/types';
@@ -58,6 +59,7 @@ export default function DevotionalPage({ params }: { params: Promise<{ id: strin
           {point.scriptures.map(scripture)}
         </div>
       ))}
+      <Comments type="devotional" id={devotional.id} />
     </section>
   );
 }

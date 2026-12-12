@@ -20,7 +20,7 @@ final class TimelineService
     ) {}
 
     /** @return list<array<string, mixed>> */
-    public function build(User $user, int $limit = 30): array
+    public function build(User $user, int $limit = 30, ?string $categorySlug = null): array
     {
         $items = [];
 
@@ -36,6 +36,7 @@ final class TimelineService
                 'published_at' => $media->published_at?->toISOString(),
                 'score' => (float) $entry['score'],
                 'reasons' => $entry['reasons'],
+                'categories' => $media->categorySlugs(),
                 'data' => [
                     'media_type' => $media->media_type,
                     'artists' => $media->artists ?? [],
@@ -53,6 +54,7 @@ final class TimelineService
                 'published_at' => $event->starts_at?->toISOString(),
                 'score' => 1.0,
                 'reasons' => ['upcoming_event'],
+                'categories' => $event->categorySlugs(),
                 'data' => [
                     'starts_at' => $event->starts_at?->toISOString(),
                     'venue_id' => $event->venue_id,
@@ -71,6 +73,7 @@ final class TimelineService
                 'published_at' => $post->published_at?->toISOString(),
                 'score' => 1.0,
                 'reasons' => ['written_post'],
+                'categories' => [],
                 'data' => [
                     'image_count' => count($images),
                     'body' => $post->body,
@@ -88,6 +91,7 @@ final class TimelineService
                 'published_at' => $devotional->published_at?->toISOString(),
                 'score' => 1.0,
                 'reasons' => ['devotional'],
+                'categories' => [],
                 'data' => [
                     'prayer_point_count' => $devotional->prayerPoints()->count(),
                 ],
@@ -100,6 +104,13 @@ final class TimelineService
 
             return $bTime <=> $aTime ?: ($b['score'] <=> $a['score']);
         });
+
+        if ($categorySlug !== null && $categorySlug !== '') {
+            $items = array_values(array_filter(
+                $items,
+                static fn (array $item): bool => in_array($categorySlug, $item['categories'], true),
+            ));
+        }
 
         return array_slice($items, 0, $limit);
     }

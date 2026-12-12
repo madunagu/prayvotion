@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Domain\Comments\Services\CommentReactionService;
 use App\Models\Comment;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -30,6 +31,10 @@ class CommentResource extends JsonResource
                     'name' => $author?->name,
                 ];
             }),
+            'reactions' => app(CommentReactionService::class)->summary(
+                $this->resource,
+                request()->user(),
+            ),
             'reply_count' => $this->whenCounted('replies'),
             'replies' => $this->whenLoaded('replies', fn () => CommentResource::collection($this->replies)),
         ];

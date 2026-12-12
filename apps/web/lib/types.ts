@@ -70,6 +70,35 @@ export interface Playlist {
   items?: Array<{ id: string; media_id: string; position: number }>;
 }
 
+export interface ReactionSummary {
+  counts: Record<string, number>;
+  my_reaction: string | null;
+}
+
+export interface Comment {
+  id: string;
+  parent_id?: string | null;
+  body: string;
+  created_at?: string | null;
+  author?: { id?: string | null; name?: string | null } | null;
+  reply_count?: number;
+  reactions?: ReactionSummary;
+}
+
+export interface EventItem {
+  id: string;
+  name: string;
+  description?: string | null;
+  starts_at?: string | null;
+  ends_at?: string | null;
+}
+
+export interface EventDetail extends EventItem {
+  venue_id?: string | null;
+  categories: Category[];
+  comments: Comment[];
+}
+
 export interface Category {
   id: string;
   name: string;

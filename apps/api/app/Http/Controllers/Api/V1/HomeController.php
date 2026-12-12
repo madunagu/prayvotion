@@ -19,10 +19,15 @@ class HomeController extends Controller
         $data = $request->validate([
             'limit' => ['sometimes', 'integer', 'min:1', 'max:50'],
             'page' => ['sometimes', 'integer', 'min:1'],
+            'category' => ['sometimes', 'string', 'max:80'],
         ]);
         $limit = (int) ($data['limit'] ?? 20);
         $page = (int) ($data['page'] ?? 1);
-        $all = $this->timeline->build($request->user(), $limit * $page);
+        $all = $this->timeline->build(
+            $request->user(),
+            $limit * $page,
+            $data['category'] ?? null,
+        );
 
         return response()->json([
             'data' => array_slice($all, ($page - 1) * $limit, $limit),

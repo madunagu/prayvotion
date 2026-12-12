@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\PublicationStatus;
 use Database\Factories\MediaFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -94,5 +95,33 @@ class Media extends Model
     public function scopePublished(Builder $query): void
     {
         $query->where('publication_status', PublicationStatus::Published->value);
+    }
+
+    /** @return list<string> */
+    public function categorySlugs(): array
+    {
+        $links = Categorizable::query()
+            ->where('categorizable_type', 'media')
+            ->where('categorizable_id', $this->getKey())
+            ->pluck('category_id');
+
+        return Category::query()->whereIn('id', $links)->pluck('slug')->values()->all();
+    }
+
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class, 'commentable_id')
+            ->where('commentable_type', 'media');
+    }
+
+    /** @return Collection<int, Category> */
+    public function categories(): Collection
+    {
+        $ids = Categorizable::query()
+            ->where('categorizable_type', 'media')
+            ->where('categorizable_id', $this->getKey())
+            ->pluck('category_id');
+
+        return Category::query()->whereIn('id', $ids)->orderBy('name')->get();
     }
 }

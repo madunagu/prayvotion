@@ -89,6 +89,8 @@ class _TimelineCard extends StatelessWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   List<dynamic> _feed = const [];
+  List<dynamic> _categories = const [];
+  String? _selectedCategory;
   String _status = 'idle'; // idle | loading | success | error | offline
   String _source = '—';
   String _error = '';
@@ -97,6 +99,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void initState() {
     super.initState();
     _loadServerData();
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      final data = await ref.read(apiClientProvider).allCategories();
+      if (mounted) setState(() => _categories = data);
+    } catch (_) {}
   }
 
   Future<void> _loadServerData() async {
@@ -109,7 +119,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (!await api.isAuthenticated) {
         await api.login(devDemoEmail, devDemoPassword);
       }
-      final feed = await api.timeline();
+      final feed = await api.timeline(category: _selectedCategory);
       if (mounted) {
         setState(() {
           _feed = feed;
@@ -169,6 +179,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   'Server: $_source',
                   style: AppTextStyles.metadata(context),
                 ),
+              ),
+              SizedBox(height: t.spacingSm),
+              Wrap(
+                spacing: t.spacingSm,
+                children: [
+                  ChoiceChip(
+                    label: const Text('All'),
+                    selected: _selectedCategory == null,
+                    onSelected: (_) {
+                      setState(() => _selectedCategory = null);
+                      _loadServerData();
+                    },
+                  ),
+                  for (final raw in _categories)
+                    ChoiceChip(
+                      label: Text((raw is Map ? raw['name'] : raw).toString()),
+                      selected:
+                          _selectedCategory ==
+                          (raw is Map ? raw['slug'] : raw).toString(),
+                      onSelected: (_) {
+                        setState(
+                          () => _selectedCategory =
+                              (raw is Map ? raw['slug'] : raw).toString(),
+                        );
+                        _loadServerData();
+                      },
+                    ),
+                ],
               ),
               SizedBox(height: t.spacingSm),
               AppCard(

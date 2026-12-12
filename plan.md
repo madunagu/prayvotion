@@ -332,6 +332,9 @@ Use Riverpod providers for dependency injection and state. Repositories own data
 > many-to-many categories for media/audio and events, with an allow-listed polymorphic
 > pivot and public-only reads.
 
+> **Reactions, filters & event detail schema:** `docs/architecture/reactions-and-filters-schema.md`
+> defines comment reactions, public category filtering and the event detail contract.
+
 ## 5.2 Mobile navigation and information architecture
 
 Use five primary bottom-navigation destinations. The bottom bar is the top-level map of the product, not a shortcut list for every feature:

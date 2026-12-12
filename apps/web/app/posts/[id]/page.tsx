@@ -1,5 +1,6 @@
 'use client';
 
+import { Comments } from '@/components/Comments';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import type { PostDetail } from '@/lib/types';
@@ -44,6 +45,7 @@ export default function PostPage({ params }: { params: Promise<{ id: string }> }
         </div>
       )}
       <div className="card" style={{ marginTop: 18, whiteSpace: 'pre-wrap' }}>{post.body}</div>
+      <Comments type="post" id={post.id} />
     </section>
   );
 }

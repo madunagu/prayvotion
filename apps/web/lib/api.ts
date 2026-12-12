@@ -6,6 +6,10 @@ import type {
   ApiUser,
   CatalogueEntity,
   Category,
+  Comment,
+  EventDetail,
+  EventItem,
+  ReactionSummary,
   FeedItem,
   DevotionalDetail,
   Media,
@@ -77,8 +81,10 @@ export const api = {
   logout: () => request<{ message: string }>('/auth/logout', { method: 'POST' }),
 
   // discovery + search
-  timeline: (page = 1, limit = 30) =>
-    request<{ data: TimelineItem[] }>(`/timeline?page=${page}&limit=${limit}`).then((r) => r.data),
+  timeline: (page = 1, limit = 30, category?: string) =>
+    request<{ data: TimelineItem[] }>(
+      `/timeline?page=${page}&limit=${limit}${category ? `&category=${encodeURIComponent(category)}` : ''}`,
+    ).then((r) => r.data),
   post: (id: string) => request<{ data: PostDetail }>(`/posts/${id}`).then((r) => r.data),
   devotional: (id: string) => request<{ data: DevotionalDetail }>(`/devotionals/${id}`).then((r) => r.data),
   home: (page = 1, limit = 20) =>
@@ -93,8 +99,18 @@ export const api = {
     request<{ data: unknown }>(`/media/${id}/transcript?from_ms=${fromMs}&to_ms=${toMs}`).then((r) => r.data),
 
   // categories
+  allCategories: () => request<{ data: Category[] }>('/categories').then((r) => r.data),
   categories: (type: string, id: string) =>
     request<{ data: Category[] }>(`/categories?type=${type}&id=${id}`).then((r) => r.data),
+  events: (category?: string) =>
+    request<{ data: EventItem[] }>(`/events${category ? `?category=${encodeURIComponent(category)}` : ''}`).then((r) => r.data),
+  event: (id: string) => request<{ data: EventDetail }>(`/events/${id}`).then((r) => r.data),
+  comments: (type: string, id: string) =>
+    request<{ data: Comment[] }>(`/comments?type=${type}&id=${id}`).then((r) => r.data),
+  addComment: (type: string, id: string, body: string) =>
+    request<{ data: Comment }>('/comments', { method: 'POST', body: JSON.stringify({ type, id, body }) }).then((r) => r.data),
+  setReaction: (commentId: string, reaction: string) =>
+    request<{ data: ReactionSummary }>(`/comments/${commentId}/reactions`, { method: 'POST', body: JSON.stringify({ reaction }) }).then((r) => r.data),
 
   // catalogue
   catalogue: (type: string, q?: string) =>

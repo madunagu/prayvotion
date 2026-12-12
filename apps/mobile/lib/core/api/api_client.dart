@@ -91,9 +91,10 @@ class ApiClient {
     }
   }
 
-  Future<void> _delete(String path) async {
+  Future<T> _delete<T>(String path) async {
     try {
-      await _dio.delete(path);
+      final response = await _dio.delete<T>(path);
+      return response.data as T;
     } on DioException catch (error) {
       throw ApiException(
         error.response?.data?['message'] as String? ?? _networkMessage(error),
@@ -123,12 +124,16 @@ class ApiClient {
         return data;
       });
 
-  Future<List<dynamic>> timeline({int page = 1, int limit = 30}) async {
+  Future<List<dynamic>> timeline({
+    int page = 1,
+    int limit = 30,
+    String? category,
+  }) async {
     final data = await _get<Map<String, dynamic>>(
       '/timeline',
-      query: {'page': page, 'limit': limit},
+      query: {'page': page, 'limit': limit, 'category': ?category},
     );
-    return (data['data'] as List?) ?? const [];
+    return _listFromEnvelope(data['data']);
   }
 
   Future<Map<String, dynamic>> post(String id) => _get<Map<String, dynamic>>(
@@ -242,6 +247,15 @@ class ApiClient {
 
   Future<void> clearHistory() => _delete('/library/history');
 
+  Future<List<dynamic>> allCategories() async {
+    final data = await _get<Map<String, dynamic>>('/categories');
+    return _listFromEnvelope(data['data']);
+  }
+
+  Future<Map<String, dynamic>> event(String id) => _get<Map<String, dynamic>>(
+    '/events/$id',
+  ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
   Future<List<dynamic>> categories(String type, String id) async {
     final data = await _get<Map<String, dynamic>>(
       '/categories',
@@ -265,6 +279,14 @@ class ApiClient {
     );
     return _listFromEnvelope(data['data']);
   }
+
+  Future<Map<String, dynamic>> setReaction(String commentId, String reaction) =>
+      _post<Map<String, dynamic>>('/comments/$commentId/reactions', {
+        'reaction': reaction,
+      }).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
+  Future<Map<String, dynamic>> removeReaction(String commentId) =>
+      _delete<Map<String, dynamic>>('/comments/$commentId/reactions');
 
   Future<Map<String, dynamic>> addComment(
     String type,

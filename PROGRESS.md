@@ -693,6 +693,13 @@ signed object storage (dev fake cannot serve them); no production deployment.
 **Known limitations:** comment edit window not enforced beyond author/admin; no category filter UI yet; web event detail page not created.
 **Next task:** confirm what the trailing “and add …” should include; rebuild device app.
 
+### 2026-12-11/12 — Reactions, category filters & event detail
+**Implemented:** `comment_reactions` (5 types, one per user per comment, toggle/replace, aggregated counts + my_reaction), category filtering (`/timeline?category=`, `/media?category=`, `/events?category=`) using slugs, public event detail with categories + comments; comment reaction chips in mobile `CommentsList` and web `<Comments>`; category filter chips on mobile Home and web Home; mobile event detail route; web `/events/[id]`.
+**Bugs found/fixed:** paginator envelopes wrapped twice (events 404/422 issues); nested `CategoryResource` path; duplicate `HasMany` import; Symfony HttpException being converted to 422 by broad RuntimeException catches; wrong enum in tests; `CommentResource` reaction summary attempted reactable check on hidden comments.
+**Verified:** backend 159 tests, PHPStan/Pint clean; Flutter analyze + 49 tests; web lint + build. GitHub already updated through 39c70af.
+**Known limitations:** category filter is slug-based (no combined filters yet); reactions require auth; no real-time updates.
+**Next task:** device install/walkthrough after push; clarify any remaining “add …” items.
+
 ### Repository
 - Git initialised on `main`; remote `origin` = https://github.com/madunagu/prayvotion.git.
 - Commit `1384413` created locally (phases 0–8). Push is `[!]` blocked: no GitHub

@@ -1,5 +1,6 @@
 'use client';
 
+import { Comments } from '@/components/Comments';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Hls from 'hls.js';
@@ -127,6 +128,7 @@ export default function MediaPage({ params, searchParams }: Props) {
           ))}
         </div>
       ) : <p className="row-sub">Transcript not available for this media.</p>}
+      <Comments type="media" id={id} />
     </section>
   );
 }
