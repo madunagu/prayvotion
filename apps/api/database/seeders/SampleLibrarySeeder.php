@@ -40,7 +40,8 @@ class SampleLibrarySeeder extends Seeder
         }
 
         foreach (['Sunrise Worship', 'Prayer & Worship Night', 'Bible Study', 'Sunday Worship Gathering'] as $index => $name) {
-            Event::query()->firstOrCreate(
+            // updateOrCreate keeps demo events upcoming when the seeder is re-run.
+            Event::query()->updateOrCreate(
                 ['name' => $name],
                 [
                     'description' => "Join us for {$name}.",

@@ -108,6 +108,47 @@ abstract final class AppAccents {
     }
     return palette[hash % palette.length];
   }
+
+  /// Per-tab colours for the feed (top) tab bar, assigned by tab position.
+  /// Lists keep their original order: trending first, then health, then music.
+  static const trendingColors = <Color>[
+    Color.fromARGB(255, 217, 111, 159),
+    Color.fromARGB(255, 133, 65, 176),
+    Color.fromARGB(255, 21, 4, 40),
+    Color.fromARGB(255, 142, 147, 179),
+  ];
+
+  static const healthColors = <Color>[
+    Color(0xffB4C55B),
+    Color(0xff52912E),
+    Color(0xff417623),
+    Color(0xff253E12),
+  ];
+
+  static const musicColors = <Color>[
+    Color(0xff4EBDEF),
+    Color(0xff4666E5),
+    Color(0xff132641),
+  ];
+
+  /// The colour lists, kept nested: each feed tab uses exactly one list.
+  static const tabLists = <List<Color>>[
+    trendingColors,
+    healthColors,
+    musicColors,
+  ];
+
+  /// Colour for feed tab [index] (0 = first tab/All, 1 = next tab, ...).
+  ///
+  /// Lists cycle trending -> health -> music -> trending..., and within a
+  /// list colours are used in their original order, wrapping when that list
+  /// is exhausted: tab0 trending[0], tab1 health[0], tab2 music[0],
+  /// tab3 trending[1], tab4 health[1], tab5 music[1], and so on.
+  static Color forTabIndex(int index) {
+    final list = tabLists[index % tabLists.length];
+    final occurrence = index ~/ tabLists.length;
+    return list[occurrence % list.length];
+  }
 }
 
 /// Semantic text styles from the active theme (scales with system text settings).

@@ -45,8 +45,10 @@ class TimelineItem {
         return '/devotionals/$id';
       case 'media':
         return '/media/$id';
+      case 'event':
+        return '/events/$id';
       default:
-        return '/media/$id'; // events open media/event detail placeholder
+        return '/media/$id';
     }
   }
 }

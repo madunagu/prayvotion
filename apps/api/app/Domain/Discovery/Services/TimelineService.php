@@ -7,8 +7,10 @@ namespace App\Domain\Discovery\Services;
 use App\Enums\PublicationStatus;
 use App\Models\Devotional;
 use App\Models\Event;
+use App\Models\EventAttendee;
 use App\Models\User;
 use App\Models\WrittenPost;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 
 /** Builds an explainable, public-only timeline across all content types. */
@@ -57,12 +59,15 @@ final class TimelineService
                 'categories' => $media->categorySlugs(),
                 'data' => [
                     'media_type' => $media->media_type,
-                    'artists' => $media->artists ?? [],
+                    'artists' => $media->artists()->pluck('name')->values()->all(),
+                    'duration_ms' => $media->duration_ms,
                 ],
             ];
         }
 
         foreach (Event::query()->where('starts_at', '>=', now())->orderBy('starts_at')->limit(10)->get() as $event) {
+            /** @var Collection<int, EventAttendee> $attendees */
+            $attendees = $event->attendees()->with('user')->limit(7)->get();
             $items[] = [
                 'type' => 'event',
                 'id' => $event->getKey(),
@@ -76,6 +81,14 @@ final class TimelineService
                 'data' => [
                     'starts_at' => $event->starts_at?->toISOString(),
                     'venue_id' => $event->venue_id,
+                    'attendee_count' => $event->attendees()->count(),
+                    'attendees' => $attendees
+                        ->map(fn (EventAttendee $attendee): array => [
+                            'name' => $attendee->user()->first()?->getAttribute('name'),
+                            'avatar' => null,
+                        ])
+                        ->values()
+                        ->all(),
                 ],
             ];
         }

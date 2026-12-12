@@ -13,10 +13,82 @@ use App\Models\ScriptureReference;
 use App\Models\WrittenPost;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class ContentController extends Controller
 {
     public function __construct(private readonly ContentPresentationService $presentation) {}
+
+    public function posts(): JsonResponse
+    {
+        $posts = WrittenPost::query()
+            ->where('publication_status', 'published')
+            ->with('images')
+            ->latest('published_at')
+            ->paginate(20);
+
+        return response()->json(['data' => $posts->getCollection()->map(
+            fn (WrittenPost $post): array => [
+                'id' => $post->getKey(),
+                'title' => $post->title,
+                'excerpt' => $post->excerpt ?? mb_substr($post->body, 0, 160),
+                'image_url' => $this->presentation->thumbnailUrl($post),
+                'image_count' => $post->images->count(),
+                'published_at' => $post->published_at?->toISOString(),
+            ],
+        )->values()->all()]);
+    }
+
+    public function devotionals(): JsonResponse
+    {
+        $devotionals = Devotional::query()
+            ->where('publication_status', 'published')
+            ->latest('published_at')
+            ->paginate(20);
+
+        return response()->json(['data' => $devotionals->getCollection()->map(
+            fn (Devotional $devotional): array => [
+                'id' => $devotional->getKey(),
+                'title' => $devotional->title,
+                'summary' => $devotional->summary,
+                'image_url' => $this->presentation->devotionalImageUrl($devotional),
+                'published_at' => $devotional->published_at?->toISOString(),
+                'prayer_point_count' => $devotional->prayerPoints()->count(),
+            ],
+        )->values()->all()]);
+    }
+
+    public function scriptures(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'q' => ['sometimes', 'string', 'max:120'],
+            'limit' => ['sometimes', 'integer', 'min:1', 'max:50'],
+        ]);
+
+        $query = ScriptureReference::query()
+            ->whereHas('devotionalLinks.devotional', fn ($q) => $q->where('publication_status', 'published'));
+
+        if (! empty($data['q'])) {
+            $term = '%'.$data['q'].'%';
+            $query->where(fn ($q) => $q->where('book', 'like', $term)->orWhere('text', 'like', $term));
+        }
+
+        $references = $query->orderBy('book')->orderBy('chapter')->limit((int) ($data['limit'] ?? 20))->get();
+
+        return response()->json(['data' => $references->map(
+            fn (ScriptureReference $ref): array => [
+                'id' => $ref->getKey(),
+                'label' => $ref->label(),
+                'book' => $ref->book,
+                'chapter' => $ref->chapter,
+                'verse_start' => $ref->verse_start,
+                'verse_end' => $ref->verse_end,
+                'translation' => $ref->translation,
+                'text' => $ref->text,
+                'url' => $ref->url,
+            ],
+        )->values()->all()]);
+    }
 
     public function post(WrittenPost $post): JsonResponse
     {

@@ -9,6 +9,7 @@ class CurvedSliverAppBar extends StatelessWidget {
   const CurvedSliverAppBar({
     super.key,
     required this.title,
+    this.leading,
     this.trailing,
     this.bottom,
     this.accentColor,
@@ -17,6 +18,7 @@ class CurvedSliverAppBar extends StatelessWidget {
   });
 
   final String title;
+  final Widget? leading;
   final Widget? trailing;
 
   /// Optional second row (for example category tabs). Keep it lightweight.
@@ -75,6 +77,7 @@ class CurvedSliverAppBar extends StatelessWidget {
                   children: [
                     Row(
                       children: [
+                        ?leading,
                         Expanded(
                           child: Text(
                             title,

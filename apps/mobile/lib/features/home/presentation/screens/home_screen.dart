@@ -8,8 +8,9 @@ import '../../../../core/api/api_providers.dart';
 import '../../../../core/navigation/tab_prefetch.dart';
 import '../../../../core/widgets/app_network_image.dart';
 import '../../../../core/widgets/app_widgets.dart';
-import '../../../../core/widgets/curved_app_bar.dart';
+import '../../../../core/widgets/feed_app_bar.dart';
 import '../../domain/timeline_item.dart';
+import '../widgets/curved_timeline_cards.dart';
 
 /// Home feed. Category tabs are independent lazy feeds:
 /// - switching tabs never refetches a tab that has loaded;
@@ -31,6 +32,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String _selectedKey = 'all';
   int? _pendingPageIndex;
   bool _tabsSeeded = false;
+  bool _barOpened = false;
 
   @override
   void initState() {
@@ -120,11 +122,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
-  Future<void> _refreshSelected() => _loadPage(_selectedKey, refresh: true);
+  Future<void> _handleLogout() async {
+    try {
+      await ref.read(apiClientProvider).logout();
+    } catch (_) {}
+    if (mounted) context.go('/home');
+  }
 
   @override
   Widget build(BuildContext context) {
-    final t = tokens(context);
     final prefetch = ref.read(tabPrefetchProvider);
 
     return PageStorage(
@@ -141,74 +147,135 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               (c) => (c is Map ? c['slug'] : c).toString(),
             ),
           ];
-          final labels = [
-            'All',
-            ...data.categories.map(
-              (c) => (c is Map ? c['name'] : c).toString(),
-            ),
-          ];
           final selectedIndex = slugs
               .indexOf(_selectedKey)
               .clamp(0, slugs.length - 1);
-          final accent = AppAccents.forId(_selectedKey);
 
-          return CustomScrollView(
-            slivers: [
-              CurvedSliverAppBar(
-                title: 'Home',
-                accentColor: accent,
-                version: Object.hash(selectedIndex, slugs.length, _selectedKey),
-                trailing: CupertinoButton(
-                  padding: EdgeInsets.zero,
-                  onPressed: _refreshSelected,
-                  child: const Icon(CupertinoIcons.refresh),
-                ),
-                bottom: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < slugs.length; i++)
-                        Padding(
-                          padding: EdgeInsets.only(right: t.spacingSm),
-                          child: ChoiceChip(
-                            label: Text(labels[i]),
-                            selected: selectedIndex == i,
-                            onSelected: (_) => _selectTab(i, slugs),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
+          // Feed app bar items: profile (YOU) is rendered by FeedAppBar
+          // itself; the items here map to slugs[0]='all', slugs[1..]=categories.
+          final me = data.me;
+          // Tab colours by tab order (0=All/first tab, 1..=categories):
+          // lists cycle trending -> health -> music, in-order within a list.
+          final navItems = <FeedNavItem>[
+            FeedNavItem(
+              key: 'all',
+              title: 'All',
+              icon: CupertinoIcons.home,
+              color: AppAccents.forTabIndex(0),
+            ),
+          ];
+          for (var i = 0; i < data.categories.length; i++) {
+            final c = data.categories[i];
+            if (c is! Map) continue;
+            final slug = (c['slug'] ?? '').toString();
+            final name = (c['name'] ?? '').toString();
+            navItems.add(
+              FeedNavItem(
+                key: slug,
+                title: name,
+                icon: _categoryIcon(slug, name),
+                color: AppAccents.forTabIndex(i + 1),
               ),
-              SliverFillRemaining(
-                hasScrollBody: true,
-                child: PageView.builder(
-                  controller: _pageController,
-                  itemCount: slugs.length,
-                  onPageChanged: (index) {
-                    // While a chip tap animates across intermediate pages, only
-                    // react to the destination page; user swipes land on each page.
-                    if (_pendingPageIndex != null &&
-                        index != _pendingPageIndex) {
-                      return;
+            );
+          }
+          final drawerLinks = <FeedDrawerLink>[
+            FeedDrawerLink(
+              title: 'Home',
+              icon: CupertinoIcons.home,
+              onTap: () => context.go('/home'),
+            ),
+            FeedDrawerLink(
+              title: 'Search',
+              icon: CupertinoIcons.search,
+              onTap: () => context.go('/search'),
+            ),
+            FeedDrawerLink(
+              title: 'Library',
+              icon: CupertinoIcons.rectangle_stack,
+              onTap: () => context.go('/library'),
+            ),
+            FeedDrawerLink(
+              title: 'Ministers',
+              icon: CupertinoIcons.person_2,
+              onTap: () => context.go('/ministers'),
+            ),
+            FeedDrawerLink(
+              title: 'My Uploads',
+              icon: CupertinoIcons.cloud_upload,
+              onTap: () => context.push('/uploads'),
+            ),
+            FeedDrawerLink(
+              title: 'Settings',
+              icon: CupertinoIcons.settings,
+              onTap: () => context.push('/settings'),
+            ),
+          ];
+
+          return Stack(
+            children: [
+              CustomScrollView(
+                slivers: [
+                  // Reserve the collapsed bar's height so feed content starts
+                  // below it; the bar itself overlays (reference design).
+                  const SliverToBoxAdapter(child: SizedBox(height: 156)),
+                  SliverFillRemaining(
+                    hasScrollBody: true,
+                    child: PageView.builder(
+                      controller: _pageController,
+                      itemCount: slugs.length,
+                      onPageChanged: (index) {
+                        // While a chip tap animates across intermediate pages, only
+                        // react to the destination page; user swipes land on each page.
+                        if (_pendingPageIndex != null &&
+                            index != _pendingPageIndex) {
+                          return;
+                        }
+                        _pendingPageIndex = null;
+                        final key = slugs[index];
+                        setState(() => _selectedKey = key);
+                        _ensureTabLoaded(key);
+                      },
+                      itemBuilder: (context, index) {
+                        final key = slugs[index];
+                        return _FeedPage(
+                          key: PageStorageKey<String>('home-$key'),
+                          state: _stateFor(key),
+                          loaded: data.loaded,
+                          bucket: _bucket,
+                          bucketKey: 'home-$key',
+                          onLoadMore: () => _loadPage(key),
+                          onEnsureLoaded: () => _ensureTabLoaded(key),
+                          onRefresh: () => _loadPage(key, refresh: true),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              Positioned(
+                left: 0,
+                top: 0,
+                right: 0,
+                child: FeedAppBar(
+                  items: navItems,
+                  // +1: index 0 is the YOU/profile item rendered by the bar.
+                  selectedIndex: selectedIndex + 1,
+                  onSelected: (index) {
+                    if (index == 0) {
+                      context.go('/profile');
+                    } else {
+                      _selectTab(index - 1, slugs);
                     }
-                    _pendingPageIndex = null;
-                    final key = slugs[index];
-                    setState(() => _selectedKey = key);
-                    _ensureTabLoaded(key);
                   },
-                  itemBuilder: (context, index) {
-                    final key = slugs[index];
-                    return _FeedPage(
-                      key: PageStorageKey<String>('home-$key'),
-                      state: _stateFor(key),
-                      loaded: data.loaded,
-                      bucket: _bucket,
-                      bucketKey: 'home-$key',
-                      onLoadMore: () => _loadPage(key),
-                      onEnsureLoaded: () => _ensureTabLoaded(key),
-                    );
-                  },
+                  profileName: me?['name']?.toString() ?? 'User',
+                  profileImageUrl:
+                      me?['avatar_url']?.toString() ??
+                      me?['avatar']?.toString(),
+                  drawerLinks: drawerLinks,
+                  onLogout: _handleLogout,
+                  opened: _barOpened,
+                  onOpenedChanged: (value) =>
+                      setState(() => _barOpened = value),
                 ),
               ),
             ],
@@ -217,6 +284,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
     );
   }
+}
+
+/// Icon per category slug/label, following the reference bar's icon set.
+IconData _categoryIcon(String slug, String label) {
+  final key = slug.toLowerCase();
+  if (key.contains('prophet')) return Icons.terrain_rounded;
+  if (key.contains('pray')) return Icons.groups_2_outlined;
+  if (key.contains('teach') || key.contains('message')) {
+    return Icons.menu_book_outlined;
+  }
+  if (key.contains('chant')) return Icons.music_note_outlined;
+  if (key.contains('night')) return Icons.dark_mode_outlined;
+  if (key.contains('conference') || key.contains('event')) {
+    return CupertinoIcons.calendar;
+  }
+  if (key.contains('worship') || key.contains('spirit')) {
+    return Icons.self_improvement_outlined;
+  }
+  if (key.contains('follow') || key.contains('trend')) {
+    return Icons.trending_up;
+  }
+  if (label.toLowerCase().contains('chant')) return Icons.music_note_outlined;
+  return CupertinoIcons.music_albums;
 }
 
 class _FeedTabState {
@@ -235,6 +325,7 @@ class _FeedPage extends StatefulWidget {
     required this.bucketKey,
     required this.onLoadMore,
     required this.onEnsureLoaded,
+    required this.onRefresh,
   });
 
   final _FeedTabState state;
@@ -243,6 +334,7 @@ class _FeedPage extends StatefulWidget {
   final String bucketKey;
   final VoidCallback onLoadMore;
   final VoidCallback onEnsureLoaded;
+  final Future<void> Function() onRefresh;
 
   @override
   State<_FeedPage> createState() => _FeedPageState();
@@ -330,89 +422,98 @@ class _FeedPageState extends State<_FeedPage>
     final t = tokens(context);
     final items = widget.state.items;
 
-    return CustomScrollView(
-      controller: _controller,
-      // Pre-build a window of upcoming cards so flings stay smooth without
-      // building the whole feed (we never iterate every item into widgets).
-      cacheExtent: 800,
-      slivers: [
-        SliverPadding(
-          padding: EdgeInsets.fromLTRB(
-            t.spacingMd,
-            t.spacingMd,
-            t.spacingMd,
-            t.spacingSm,
-          ),
-          sliver: SliverToBoxAdapter(
-            child: Text(
-              'Personalised for you',
-              style: AppTextStyles.title(context),
+    return RefreshIndicator(
+      onRefresh: widget.onRefresh,
+      child: CustomScrollView(
+        controller: _controller,
+        // Pre-build a window of upcoming cards so flings stay smooth without
+        // building the whole feed (we never iterate every item into widgets).
+        cacheExtent: 800,
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              t.spacingMd,
+              t.spacingMd,
+              t.spacingMd,
+              t.spacingSm,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Text(
+                'Personalised for you',
+                style: AppTextStyles.title(context),
+              ),
             ),
           ),
-        ),
-        if (!widget.loaded && items.isEmpty && widget.state.page == 0)
-          const SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
-              child: Center(child: CircularProgressIndicator.adaptive()),
+          if (!widget.loaded && items.isEmpty && widget.state.page == 0)
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(child: CircularProgressIndicator.adaptive()),
+              ),
             ),
-          ),
-        if (widget.loaded && items.isEmpty && widget.state.page > 0)
-          const SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('Nothing here yet. Try searching or uploading.'),
+          if (widget.loaded && items.isEmpty && widget.state.page > 0)
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('Nothing here yet. Try searching or uploading.'),
+              ),
             ),
-          ),
-        // Lazy list: only visible (+ cacheExtent) cards are built. Item data is
-        // cached in _FeedTabState, so leaving/returning never refetches or spins.
-        SliverPadding(
-          padding: EdgeInsets.symmetric(horizontal: t.spacingMd),
-          sliver: SliverList.builder(
-            addAutomaticKeepAlives: false,
-            itemCount:
-                items.length +
-                (widget.state.loading || widget.state.hasMore ? 1 : 0),
-            itemBuilder: (context, index) {
-              if (index >= items.length) {
-                return Padding(
-                  padding: EdgeInsets.symmetric(vertical: t.spacingMd),
-                  child: widget.state.loading
-                      ? const Center(
-                          child: CircularProgressIndicator.adaptive(),
-                        )
-                      : Text(
-                          'You are all caught up.',
-                          textAlign: TextAlign.center,
-                          style: AppTextStyles.metadata(context),
-                        ),
-                );
-              }
-              final item = items[index];
-              return RepaintBoundary(
-                key: ValueKey<String>('${item.type}:${item.id}'),
-                child: _TimelineCard(
-                  item: item,
-                  onTap: () => context.push(
-                    item.route,
-                    extra: AppAccents.forId(item.id).toARGB32(),
+          // Lazy list: only visible (+ cacheExtent) cards are built. Item data is
+          // cached in _FeedTabState, so leaving/returning never refetches or spins.
+          SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: t.spacingMd),
+            sliver: SliverList.builder(
+              addAutomaticKeepAlives: false,
+              itemCount:
+                  items.length +
+                  (widget.state.loading || widget.state.hasMore ? 1 : 0),
+              itemBuilder: (context, index) {
+                if (index >= items.length) {
+                  return Padding(
+                    padding: EdgeInsets.symmetric(vertical: t.spacingMd),
+                    child: widget.state.loading
+                        ? const Center(
+                            child: CircularProgressIndicator.adaptive(),
+                          )
+                        : Text(
+                            'You are all caught up.',
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.metadata(context),
+                          ),
+                  );
+                }
+                final item = items[index];
+                return RepaintBoundary(
+                  key: ValueKey<String>('${item.type}:${item.id}'),
+                  child: _TimelineCard(
+                    isFirst: index == 0,
+                    item: item,
+                    onTap: () => context.push(
+                      item.route,
+                      extra: AppAccents.forId(item.id).toARGB32(),
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
-        ),
-        SliverToBoxAdapter(child: SizedBox(height: t.spacingLg)),
-      ],
+          SliverToBoxAdapter(child: SizedBox(height: t.spacingLg)),
+        ],
+      ),
     );
   }
 }
 
 class _TimelineCard extends StatelessWidget {
-  const _TimelineCard({required this.item, required this.onTap});
+  const _TimelineCard({
+    required this.item,
+    required this.onTap,
+    this.isFirst = false,
+  });
 
   final TimelineItem item;
   final VoidCallback onTap;
+  final bool isFirst;
 
   @override
   Widget build(BuildContext context) {
@@ -424,6 +525,24 @@ class _TimelineCard extends StatelessWidget {
       'event' => CupertinoIcons.calendar,
       _ => CupertinoIcons.music_albums,
     };
+
+    if (item.type == 'event') {
+      return CurvedEventCard(
+        item: item,
+        color: accent,
+        onTap: onTap,
+        isFirst: isFirst,
+      );
+    }
+    if (item.type == 'media' &&
+        item.payload['media_type']?.toString() == 'audio') {
+      return CurvedMusicCard(
+        item: item,
+        color: accent,
+        onTap: onTap,
+        isFirst: isFirst,
+      );
+    }
 
     return Padding(
       padding: EdgeInsets.only(bottom: t.spacingSm),

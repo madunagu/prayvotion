@@ -21,6 +21,11 @@ class DevotionalScriptureReference extends Model
         return $this->belongsTo(ScriptureReference::class, 'scripture_reference_id');
     }
 
+    public function devotional(): BelongsTo
+    {
+        return $this->belongsTo(Devotional::class);
+    }
+
     public function prayerPoint(): BelongsTo
     {
         return $this->belongsTo(DevotionalPrayerPoint::class, 'prayer_point_id');

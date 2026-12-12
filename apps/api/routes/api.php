@@ -36,8 +36,11 @@ Route::middleware('request.id')->prefix('v1')->group(function (): void {
     Route::get('/dev-objects/download', [LocalObjectStorageController::class, 'download']);
     Route::get('/metrics', MetricsController::class);
     Route::get('/search', SearchController::class)->middleware('throttle:30,1');
+    Route::get('/posts', [ContentController::class, 'posts']);
     Route::get('/posts/{post}', [ContentController::class, 'post'])->whereUlid('post');
+    Route::get('/devotionals', [ContentController::class, 'devotionals']);
     Route::get('/devotionals/{devotional}', [ContentController::class, 'devotional'])->whereUlid('devotional');
+    Route::get('/scriptures', [ContentController::class, 'scriptures']);
 
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::get('/media', [BrowseController::class, 'media']);

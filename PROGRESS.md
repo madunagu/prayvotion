@@ -741,6 +741,11 @@ signed object storage (dev fake cannot serve them); no production deployment.
 **Verified:** flutter analyze clean, 53 tests pass.
 **Next task:** rebuild/install; optionally add scroll-position persistence across restarts.
 
+### 2026-12-12 — Feed top-tab bar, cascade cards, per-tab colours, event detail
+**Implemented:** reference `MainNavigationBar` lifted as the Home feed (top) app bar — 156dp collapsed overlay with YOU item + circular category tabs, drag-to-expand revealing drawer links + vertical tab list; bottom tab bar unchanged. Feed cards cascade via the Align height-factor trick (40pt overlap, only the bottom-left corner curved at 80pt) in the lazy SliverList, with event (attendee stack/join line) and music (artist/duration/ghost headphones) variants fed by new timeline payload fields (artists, duration_ms, attendee_count/attendees). Per-tab colours cycle nested lists trending -> health -> music -> trending, in-order within each list, wrapping per list (`forTabIndex`). Fixed events routing to /events/:id (was /media/:id) and rebuilt event detail in the reference sliver design (accent app bar tinted like its card with FlexibleSpaceBar collapse animation, BL80 shape, image slider, host row, Are-you-going pill on real attendance APIs, dark #150428 info section, categories + comments). Backend: GET /posts, /devotionals, /scriptures lists; /media?type=audio|video; event detail now includes venue/orgs/artists/attendees/images contract; SampleLibrarySeeder events refresh dates on reseed.
+**Verified:** backend 162 tests (617 assertions), PHPStan/Pint clean; Flutter analyze clean, 55 tests pass; live timeline/event payloads checked over HTTP; emulator screenshots confirmed top-tab bar + cascade cards (no APK build in final pass per instruction, so latest colour/event-detail iteration is code/test-verified only).
+**Next task:** rebuild/install on device, visually confirm tab colours + event detail + drag-expand; event images remain unsupported until event-media schema exists.
+
 ### Repository
 - Git initialised on `main`; remote `origin` = https://github.com/madunagu/prayvotion.git.
 - Commit `1384413` created locally (phases 0–8). Push is `[!]` blocked: no GitHub
