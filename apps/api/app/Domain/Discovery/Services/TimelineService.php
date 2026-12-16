@@ -46,13 +46,15 @@ final class TimelineService
 
         foreach ($this->feed->build($user, $limit) as $entry) {
             $media = $entry['media'];
+            $previewGifUrl = $this->presentation->mediaPreviewGifUrl($media);
+            $thumbnailUrl = $this->presentation->mediaThumbnailUrl($media);
             $items[] = [
                 'type' => 'media',
                 'id' => $media->getKey(),
                 'media_id' => $media->getKey(), // backward compatibility
                 'title' => $media->title,
                 'excerpt' => $media->description,
-                'image_url' => null,
+                'image_url' => $thumbnailUrl ?? $previewGifUrl,
                 'published_at' => $media->published_at?->toISOString(),
                 'score' => (float) $entry['score'],
                 'reasons' => $entry['reasons'],
@@ -61,6 +63,8 @@ final class TimelineService
                     'media_type' => $media->media_type,
                     'artists' => $media->artists()->pluck('name')->values()->all(),
                     'duration_ms' => $media->duration_ms,
+                    'preview_gif_url' => $previewGifUrl,
+                    'thumbnail_url' => $thumbnailUrl,
                 ],
             ];
         }

@@ -104,6 +104,154 @@ class CurvedEventCard extends StatelessWidget {
   }
 }
 
+/// Video card lifted from the reference design: animated GIF cover background,
+/// relative time + duration row, title, centred gradient play button, and the
+/// artist avatar stack + “By …” line. Falls back to the solid accent colour
+/// with a ghost videocam icon when no preview GIF/thumbnail exists yet.
+class CurvedVideoCard extends StatelessWidget {
+  const CurvedVideoCard({
+    super.key,
+    required this.item,
+    required this.color,
+    required this.onTap,
+    this.isFirst = false,
+  });
+
+  final TimelineItem item;
+  final Color color;
+  final VoidCallback onTap;
+  final bool isFirst;
+
+  List<String> get _artists {
+    final artists = item.payload['artists'] as List? ?? const [];
+    return artists
+        .map((a) => (a is Map ? a['name'] : a)?.toString() ?? '')
+        .where((name) => name.isNotEmpty)
+        .toList();
+  }
+
+  Duration? get _duration {
+    final ms = (item.payload['duration_ms'] as num?)?.toInt();
+    return ms == null ? null : Duration(milliseconds: ms);
+  }
+
+  String get _backgroundUrl {
+    final gif = item.payload['preview_gif_url']?.toString() ?? '';
+    if (gif.isNotEmpty) return gif;
+    final thumbnail = item.payload['thumbnail_url']?.toString() ?? '';
+    if (thumbnail.isNotEmpty) return thumbnail;
+    return item.imageUrl ?? '';
+  }
+
+  String get _byline {
+    if (_artists.isEmpty) return '';
+    final shown = _artists.take(2).join(', ');
+    return 'By $shown${_artists.length > 2 ? ' and others' : ''}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = _onColor(color);
+    final backgroundUrl = _backgroundUrl;
+    final hasImage = backgroundUrl.isNotEmpty;
+    final textColor = hasImage ? Colors.white : foreground;
+
+    return CurvedFeedCard(
+      color: color,
+      isFirst: isFirst,
+      height: 320,
+      backgroundImageUrl: hasImage ? backgroundUrl : null,
+      onTap: onTap,
+      child: Stack(
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.only(right: 24),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      relativeTimeLabel(item.publishedAt),
+                      style: AppTextStyles.metadata(
+                        context,
+                      ).copyWith(color: textColor.withValues(alpha: 0.85)),
+                    ),
+                    Text(
+                      durationLabel(_duration),
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                item.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  color: textColor,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              Center(
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [Color(0xFFD96F9F), Color(0xFF4666E5)],
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.play_arrow,
+                    color: Colors.white,
+                    size: 30,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Row(
+                children: [
+                  AvatarStack(names: _artists.take(7).toList(), size: 24),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _byline,
+                      style: AppTextStyles.metadata(context).copyWith(
+                        color: textColor.withValues(alpha: 0.9),
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 28),
+            ],
+          ),
+          if (!hasImage)
+            Positioned(
+              right: 40,
+              bottom: 50,
+              child: Icon(
+                Icons.videocam_outlined,
+                size: 70,
+                color: foreground.withValues(alpha: 0.2),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Music card lifted from the reference design: relative time + duration row,
 /// large title, artist avatar/name, circular artwork (or ghost headphones).
 class CurvedMusicCard extends StatelessWidget {

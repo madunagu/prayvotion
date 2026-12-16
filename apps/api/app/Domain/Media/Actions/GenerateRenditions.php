@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace App\Domain\Media\Actions;
 
+use App\Domain\Media\Contracts\PreviewGifGenerator;
 use App\Domain\Media\Services\HlsManifestValidator;
+use App\Domain\Media\Services\PreviewGifSegments;
 use App\Domain\Media\Services\ProbeResult;
 use App\Domain\Media\Services\RenditionPlanner;
 use App\Domain\Media\Services\StageRecorder;
+use App\Domain\Uploads\Contracts\StorageAdapter;
 use App\Enums\AssetType;
 use App\Enums\ProcessingStage;
 use App\Models\Media;
 use App\Models\MediaAsset;
+use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Plans versioned renditions and records them. A failure in one stage never
@@ -24,6 +29,8 @@ final class GenerateRenditions
         private readonly RenditionPlanner $planner,
         private readonly HlsManifestValidator $manifests,
         private readonly StageRecorder $stages,
+        private readonly ?StorageAdapter $storage = null,
+        private readonly ?PreviewGifGenerator $previewGifGenerator = null,
     ) {}
 
     /** @param list<array{id: string, duration_ms: int, segments: list<string>}> $packagedVariants */
@@ -59,6 +66,73 @@ final class GenerateRenditions
                     $count++;
                 }
                 $this->stages->succeed($stage, ['count' => $count]);
+            }
+
+            // Animated preview GIF for feed cards, rendered from random
+            // segments of the original with ffmpeg (see PreviewGifGenerator).
+            // Bytes are stored via the storage adapter; a failure here fails
+            // only this stage (retryable) and never discards other stages.
+            $previewStage = ProcessingStage::PreviewGif;
+            if (! $this->stages->isSucceeded($media->getKey(), $previewStage)) {
+                $stage = $this->stages->begin($media->getKey(), $previewStage, idempotencyKey: "preview-gif:{$media->getKey()}");
+                $objectKey = "packages/{$packageVersion}/{$media->getKey()}/preview.gif";
+                $tmpDir = storage_path('app/tmp/preview-gif/'.$media->getKey());
+                $sourcePath = $tmpDir.'/source';
+                $destinationPath = $tmpDir.'/preview.gif';
+
+                try {
+                    $storage = $this->storage ?? app(StorageAdapter::class);
+                    $generator = $this->previewGifGenerator ?? app(PreviewGifGenerator::class);
+
+                    if (! is_dir($tmpDir)) {
+                        mkdir($tmpDir, 0755, true);
+                    }
+
+                    $storage->downloadToFile($original->object_key, $sourcePath);
+                    $segments = PreviewGifSegments::startsFor($probe->durationMs, $media->getKey());
+                    $result = $generator->generate($sourcePath, $destinationPath, $probe, $segments);
+                    $head = $storage->putObjectFromFile($objectKey, $destinationPath, 'image/gif');
+
+                    MediaAsset::query()->create([
+                        'media_id' => $media->getKey(),
+                        'asset_type' => AssetType::PreviewGif,
+                        'storage_disk' => 'private',
+                        'object_key' => $objectKey,
+                        'mime_type' => 'image/gif',
+                        'width' => $result['width'],
+                        'height' => $result['height'],
+                        'size_bytes' => $head['size'],
+                        'checksum' => $head['checksum'],
+                        'duration_ms' => 3000,
+                        'status' => 'succeeded',
+                        'source_asset_id' => $original->getKey(),
+                        'package_version' => $packageVersion,
+                        'metadata' => [
+                            'fps' => $result['fps'],
+                            'segments_ms' => $result['segments_ms'],
+                            'segment_ms' => PreviewGifSegments::SEGMENT_MS,
+                            'duration_ms' => 3000,
+                            'ffmpeg' => 'trim+fps=10,scale=480:-1,palettegen/paletteuse',
+                        ],
+                    ]);
+                    $this->stages->succeed($stage, [
+                        'asset_type' => AssetType::PreviewGif->value,
+                        'segments_ms' => $segments,
+                        'size_bytes' => $head['size'],
+                    ]);
+                } catch (Throwable $exception) {
+                    $this->stages->fail(
+                        $stage,
+                        'preview_gif',
+                        Str::limit($exception->getMessage(), 500),
+                    );
+                } finally {
+                    foreach ([$sourcePath, $destinationPath] as $tempFile) {
+                        if (is_file($tempFile)) {
+                            unlink($tempFile);
+                        }
+                    }
+                }
             }
         }
 

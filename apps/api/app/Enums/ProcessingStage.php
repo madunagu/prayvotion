@@ -12,6 +12,7 @@ enum ProcessingStage: string
     case AudioRenditions = 'audio_renditions';
     case VideoRenditions = 'video_renditions';
     case HlsPackaging = 'hls_packaging';
+    case PreviewGif = 'preview_gif';
     case MetadataExtraction = 'metadata_extraction';
     case Transcription = 'transcription';
 }

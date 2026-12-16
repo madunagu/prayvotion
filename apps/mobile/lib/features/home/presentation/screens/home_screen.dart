@@ -217,7 +217,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 slivers: [
                   // Reserve the collapsed bar's height so feed content starts
                   // below it; the bar itself overlays (reference design).
-                  const SliverToBoxAdapter(child: SizedBox(height: 156)),
+                  const SliverToBoxAdapter(child: SizedBox(height: 86)),
                   SliverFillRemaining(
                     hasScrollBody: true,
                     child: PageView.builder(
@@ -246,6 +246,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           onLoadMore: () => _loadPage(key),
                           onEnsureLoaded: () => _ensureTabLoaded(key),
                           onRefresh: () => _loadPage(key, refresh: true),
+                          tabIndex: index,
                         );
                       },
                     ),
@@ -326,6 +327,7 @@ class _FeedPage extends StatefulWidget {
     required this.onLoadMore,
     required this.onEnsureLoaded,
     required this.onRefresh,
+    required this.tabIndex,
   });
 
   final _FeedTabState state;
@@ -334,6 +336,7 @@ class _FeedPage extends StatefulWidget {
   final String bucketKey;
   final VoidCallback onLoadMore;
   final VoidCallback onEnsureLoaded;
+  final int tabIndex;
   final Future<void> Function() onRefresh;
 
   @override
@@ -430,20 +433,56 @@ class _FeedPageState extends State<_FeedPage>
         // building the whole feed (we never iterate every item into widgets).
         cacheExtent: 800,
         slivers: [
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(
-              t.spacingMd,
-              t.spacingMd,
-              t.spacingMd,
-              t.spacingSm,
-            ),
-            sliver: SliverToBoxAdapter(
-              child: Text(
-                'Personalised for you',
-                style: AppTextStyles.title(context),
-              ),
-            ),
+          SliverToBoxAdapter(child: SizedBox(height: t.spacingLg)),
+
+          // Lazy list: only visible (+ cacheExtent) cards are built. Item data is
+          // cached in _FeedTabState, so leaving/returning never refetches or spins.
+          // Cards overlap via Align(heightFactor: 0.75) in the item builder;
+          // the viewport itself stays top-anchored so the list starts at the top.
+          SliverList.builder(
+            addAutomaticKeepAlives: false,
+            itemCount:
+                items.length +
+                (widget.state.loading || widget.state.hasMore ? 1 : 0),
+            itemBuilder: (context, index) {
+              if (index >= items.length) {
+                return Padding(
+                  padding: EdgeInsets.symmetric(vertical: t.spacingMd),
+                  child: widget.state.loading
+                      ? const Center(
+                          child: CircularProgressIndicator.adaptive(),
+                        )
+                      : Text(
+                          'You are all caught up.',
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.metadata(context),
+                        ),
+                );
+              }
+              final item = items[index];
+              return RepaintBoundary(
+                key: ValueKey<String>('${item.type}:${item.id}'),
+
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  heightFactor: 0.75,
+                  child: _TimelineCard(
+                    isFirst: index == 0,
+                    item: item,
+                    color: AppAccents.forCard(widget.tabIndex, index),
+                    onTap: () => context.push(
+                      item.route,
+                      extra: AppAccents.forCard(
+                        widget.tabIndex,
+                        index,
+                      ).toARGB32(),
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
+
           if (!widget.loaded && items.isEmpty && widget.state.page == 0)
             const SliverToBoxAdapter(
               child: Padding(
@@ -458,46 +497,6 @@ class _FeedPageState extends State<_FeedPage>
                 child: Text('Nothing here yet. Try searching or uploading.'),
               ),
             ),
-          // Lazy list: only visible (+ cacheExtent) cards are built. Item data is
-          // cached in _FeedTabState, so leaving/returning never refetches or spins.
-          SliverPadding(
-            padding: EdgeInsets.symmetric(horizontal: t.spacingMd),
-            sliver: SliverList.builder(
-              addAutomaticKeepAlives: false,
-              itemCount:
-                  items.length +
-                  (widget.state.loading || widget.state.hasMore ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index >= items.length) {
-                  return Padding(
-                    padding: EdgeInsets.symmetric(vertical: t.spacingMd),
-                    child: widget.state.loading
-                        ? const Center(
-                            child: CircularProgressIndicator.adaptive(),
-                          )
-                        : Text(
-                            'You are all caught up.',
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.metadata(context),
-                          ),
-                  );
-                }
-                final item = items[index];
-                return RepaintBoundary(
-                  key: ValueKey<String>('${item.type}:${item.id}'),
-                  child: _TimelineCard(
-                    isFirst: index == 0,
-                    item: item,
-                    onTap: () => context.push(
-                      item.route,
-                      extra: AppAccents.forId(item.id).toARGB32(),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          SliverToBoxAdapter(child: SizedBox(height: t.spacingLg)),
         ],
       ),
     );
@@ -508,11 +507,13 @@ class _TimelineCard extends StatelessWidget {
   const _TimelineCard({
     required this.item,
     required this.onTap,
+    required this.color,
     this.isFirst = false,
   });
 
   final TimelineItem item;
   final VoidCallback onTap;
+  final Color color;
   final bool isFirst;
 
   @override
@@ -529,7 +530,7 @@ class _TimelineCard extends StatelessWidget {
     if (item.type == 'event') {
       return CurvedEventCard(
         item: item,
-        color: accent,
+        color: color,
         onTap: onTap,
         isFirst: isFirst,
       );
@@ -538,7 +539,16 @@ class _TimelineCard extends StatelessWidget {
         item.payload['media_type']?.toString() == 'audio') {
       return CurvedMusicCard(
         item: item,
-        color: accent,
+        color: color,
+        onTap: onTap,
+        isFirst: isFirst,
+      );
+    }
+    if (item.type == 'media' &&
+        item.payload['media_type']?.toString() == 'video') {
+      return CurvedVideoCard(
+        item: item,
+        color: color,
         onTap: onTap,
         isFirst: isFirst,
       );

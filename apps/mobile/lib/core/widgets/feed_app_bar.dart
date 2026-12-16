@@ -168,15 +168,20 @@ class _FeedAppBarState extends State<FeedAppBar> {
                         ),
                       ],
                     )
-                  : SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      controller: _scrollController,
-                      child: Row(
-                        children: [
-                          _profileItem(context, 48),
-                          for (var i = 0; i < widget.items.length; i++)
-                            _navItem(context, widget.items[i], i + 1, 48),
-                        ],
+                  : Padding(
+                      // Push items toward the bar's bottom edge so no empty
+                      // strip sits between the tabs and the feed below.
+                      padding: const EdgeInsets.only(top: 32),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        controller: _scrollController,
+                        child: Row(
+                          children: [
+                            _profileItem(context, 48),
+                            for (var i = 0; i < widget.items.length; i++)
+                              _navItem(context, widget.items[i], i + 1, 48),
+                          ],
+                        ),
                       ),
                     ),
             ),

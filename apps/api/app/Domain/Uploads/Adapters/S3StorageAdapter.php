@@ -119,4 +119,53 @@ final class S3StorageAdapter implements StorageAdapter
     {
         $this->client->deleteObject(['Bucket' => $this->bucket, 'Key' => $objectKey]);
     }
+
+    public function putObjectFromFile(string $objectKey, string $localPath, string $mimeType): array
+    {
+        $body = fopen($localPath, 'rb');
+        if ($body === false) {
+            throw new \RuntimeException("Cannot read local file for upload: {$localPath}");
+        }
+
+        try {
+            $this->client->putObject([
+                'Bucket' => $this->bucket,
+                'Key' => $objectKey,
+                'Body' => $body,
+                'ContentType' => $mimeType,
+                'ServerSideEncryption' => 'AES256',
+                'ChecksumSHA256' => base64_encode((string) hash_file('sha256', $localPath, true)),
+            ]);
+        } finally {
+            fclose($body);
+        }
+
+        return [
+            'size' => (int) filesize($localPath),
+            'checksum' => hash_file('sha256', $localPath) ?: null,
+        ];
+    }
+
+    public function downloadToFile(string $objectKey, string $localPath): void
+    {
+        $result = $this->client->getObject(['Bucket' => $this->bucket, 'Key' => $objectKey]);
+        $stream = $result['Body'] ?? null;
+        if ($stream === null) {
+            throw new \RuntimeException("Object has no body: {$objectKey}");
+        }
+
+        $dir = dirname($localPath);
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        $out = fopen($localPath, 'wb');
+        if ($out === false) {
+            throw new \RuntimeException("Cannot write download target: {$localPath}");
+        }
+        try {
+            stream_copy_to_stream($stream, $out);
+        } finally {
+            fclose($out);
+        }
+    }
 }

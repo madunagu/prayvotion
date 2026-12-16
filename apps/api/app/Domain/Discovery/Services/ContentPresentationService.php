@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Domain\Discovery\Services;
 
 use App\Domain\Uploads\Contracts\StorageAdapter;
+use App\Enums\AssetType;
 use App\Models\Devotional;
+use App\Models\Media;
+use App\Models\MediaAsset;
 use App\Models\PostImage;
 use App\Models\WrittenPost;
 use Illuminate\Database\Eloquent\Collection;
@@ -41,6 +44,37 @@ final class ContentPresentationService
     public function devotionalImageUrl(Devotional $devotional): ?string
     {
         return $this->imageUrl($devotional->image_url, $devotional->image_object_key);
+    }
+
+    /** Short-lived signed URL for a media-derived image asset (gif/thumbnail). */
+    public function mediaAssetUrl(Media $media, AssetType $type): ?string
+    {
+        /** @var MediaAsset|null $asset */
+        $asset = MediaAsset::query()
+            ->where('media_id', $media->getKey())
+            ->where('asset_type', $type->value)
+            ->where('status', 'succeeded')
+            ->latest('created_at')
+            ->first();
+
+        if ($asset === null) {
+            return null;
+        }
+
+        return $this->storage->presignDownload(
+            $asset->object_key,
+            (int) config('uploads.presigned_url_ttl_seconds', 600),
+        );
+    }
+
+    public function mediaPreviewGifUrl(Media $media): ?string
+    {
+        return $this->mediaAssetUrl($media, AssetType::PreviewGif);
+    }
+
+    public function mediaThumbnailUrl(Media $media): ?string
+    {
+        return $this->mediaAssetUrl($media, AssetType::Thumbnail);
     }
 
     private function imageUrl(?string $publicUrl, ?string $objectKey): ?string

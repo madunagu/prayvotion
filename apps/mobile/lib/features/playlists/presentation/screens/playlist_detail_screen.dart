@@ -261,31 +261,34 @@ class _NowPlayingDock extends ConsumerWidget {
               ),
             ),
             SizedBox(height: t.spacingSm),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: CircleAvatar(child: Icon(CupertinoIcons.music_albums)),
-              title: Text(state.current?.title ?? ''),
-              subtitle: Text(state.current?.artistNames.join(', ') ?? ''),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    tooltip: state.snapshot.isPlaying ? 'Pause' : 'Play',
-                    icon: Icon(
-                      state.snapshot.isPlaying
-                          ? CupertinoIcons.pause_fill
-                          : CupertinoIcons.play_fill,
+            Material(
+              type: MaterialType.transparency,
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(child: Icon(CupertinoIcons.music_albums)),
+                title: Text(state.current?.title ?? ''),
+                subtitle: Text(state.current?.artistNames.join(', ') ?? ''),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: state.snapshot.isPlaying ? 'Pause' : 'Play',
+                      icon: Icon(
+                        state.snapshot.isPlaying
+                            ? CupertinoIcons.pause_fill
+                            : CupertinoIcons.play_fill,
+                      ),
+                      onPressed: controller.togglePlay,
                     ),
-                    onPressed: controller.togglePlay,
-                  ),
-                  IconButton(
-                    tooltip: 'Open player',
-                    icon: const Icon(CupertinoIcons.arrow_up_right_circle),
-                    onPressed: onOpenFull,
-                  ),
-                ],
+                    IconButton(
+                      tooltip: 'Open player',
+                      icon: const Icon(CupertinoIcons.arrow_up_right_circle),
+                      onPressed: onOpenFull,
+                    ),
+                  ],
+                ),
+                onTap: onToggle,
               ),
-              onTap: onToggle,
             ),
             if (expanded) ...[
               const SizedBox(height: 8),

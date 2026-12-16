@@ -149,6 +149,11 @@ abstract final class AppAccents {
     final occurrence = index ~/ tabLists.length;
     return list[occurrence % list.length];
   }
+
+  static Color forCard(int tabIndex, int index) {
+    final list = tabLists[index % tabLists.length];
+    return list[index % list.length];
+  }
 }
 
 /// Semantic text styles from the active theme (scales with system text settings).

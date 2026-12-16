@@ -9,6 +9,7 @@ import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_providers.dart';
 import '../../../../core/navigation/tab_prefetch.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../../core/widgets/main_app_bar.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -88,7 +89,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final t = tokens(context);
     return CustomScrollView(
       slivers: [
-        const CupertinoSliverNavigationBar(largeTitle: Text('Search')),
+        const MainSliverAppBar(title: 'Search'),
         SliverPadding(
           padding: EdgeInsets.symmetric(horizontal: t.spacingMd),
           sliver: SliverToBoxAdapter(

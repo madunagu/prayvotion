@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Domain\Discovery\Services\ContentPresentationService;
 use App\Domain\Library\Services\EngagementService;
 use App\Models\Media;
 use Illuminate\Http\Request;
@@ -27,6 +28,8 @@ class MediaResource extends JsonResource
             'owner_id' => $this->owner_id,
             'published_at' => $this->published_at?->toISOString(),
             ...app(EngagementService::class)->summary($request->user(), 'media', (string) $this->getKey()),
+            'preview_gif_url' => app(ContentPresentationService::class)->mediaPreviewGifUrl($this->resource),
+            'thumbnail_url' => app(ContentPresentationService::class)->mediaThumbnailUrl($this->resource),
             'artists' => $this->whenLoaded('artists', fn () => $this->artists->pluck('name')->values()->all()),
             'events' => $this->whenLoaded('events', fn () => $this->events->pluck('name')->values()->all()),
             'organisations' => $this->whenLoaded('organisations', fn () => $this->organisations->pluck('name')->values()->all()),

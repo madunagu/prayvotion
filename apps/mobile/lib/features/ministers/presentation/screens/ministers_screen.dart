@@ -6,6 +6,7 @@ import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_providers.dart';
 import '../../../../core/navigation/tab_prefetch.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../../core/widgets/main_app_bar.dart';
 
 const _roles = ['All', 'Worship', 'Preaching', 'Prophetic'];
 
@@ -58,7 +59,7 @@ class _MinistersScreenState extends ConsumerState<MinistersScreen> {
 
         return CustomScrollView(
           slivers: [
-            const CupertinoSliverNavigationBar(largeTitle: Text('Ministers')),
+            const MainSliverAppBar(title: 'Ministers'),
             SliverPadding(
               padding: EdgeInsets.symmetric(horizontal: t.spacingMd),
               sliver: SliverToBoxAdapter(

@@ -13,7 +13,7 @@ use App\Domain\Uploads\Contracts\StorageAdapter;
  */
 final class FakeStorageAdapter implements StorageAdapter
 {
-    /** @var array<string, array{size: int, checksum: string, upload_id: string, parts: array<int, string>}> */
+    /** @var array<string, array{size: int, checksum: string, upload_id: string, parts: array<int, string>, contents: string}> */
     private array $objects = [];
 
     /**
@@ -27,6 +27,7 @@ final class FakeStorageAdapter implements StorageAdapter
             'checksum' => $checksum,
             'upload_id' => 'fake-upload',
             'parts' => [],
+            'contents' => '',
         ];
     }
 
@@ -37,6 +38,7 @@ final class FakeStorageAdapter implements StorageAdapter
             'checksum' => '',
             'upload_id' => 'fake-upload',
             'parts' => [],
+            'contents' => '',
         ];
 
         return 'fake-upload-'.sha1($objectKey);
@@ -99,5 +101,37 @@ final class FakeStorageAdapter implements StorageAdapter
     public function deleteObject(string $objectKey): void
     {
         unset($this->objects[$objectKey]);
+    }
+
+    public function putObjectFromFile(string $objectKey, string $localPath, string $mimeType): array
+    {
+        $contents = file_get_contents($localPath);
+        if ($contents === false) {
+            throw new \RuntimeException("Cannot read local file for upload: {$localPath}");
+        }
+
+        $checksum = hash('sha256', $contents);
+        $this->objects[$objectKey] = [
+            'size' => strlen($contents),
+            'checksum' => $checksum,
+            'upload_id' => 'fake-upload',
+            'parts' => [],
+            'contents' => $contents,
+        ];
+
+        return ['size' => strlen($contents), 'checksum' => $checksum];
+    }
+
+    public function downloadToFile(string $objectKey, string $localPath): void
+    {
+        if (! isset($this->objects[$objectKey])) {
+            throw new \RuntimeException("Object not found: {$objectKey}");
+        }
+
+        $dir = dirname($localPath);
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        file_put_contents($localPath, $this->objects[$objectKey]['contents']);
     }
 }

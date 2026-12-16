@@ -7,6 +7,7 @@ namespace Tests\Feature\Media;
 use App\Domain\Media\Actions\GenerateRenditions;
 use App\Domain\Media\Actions\ProbeAndValidateMedia;
 use App\Domain\Media\Services\FakeFfprobeInspector;
+use App\Domain\Media\Services\FakePreviewGifGenerator;
 use App\Domain\Media\Services\HlsManifestValidator;
 use App\Domain\Media\Services\MediaValidator;
 use App\Domain\Media\Services\ProbeResult;
@@ -20,6 +21,7 @@ use App\Domain\Transcription\Services\ChunkResultMerger;
 use App\Domain\Transcription\Services\FakeTranscriber;
 use App\Domain\Transcription\Services\TranscriptVersioner;
 use App\Domain\Transcription\TranscriptionResult;
+use App\Domain\Uploads\Adapters\FakeStorageAdapter;
 use App\Enums\AssetType;
 use App\Enums\ProcessingStage;
 use App\Enums\ProcessingState;
@@ -100,7 +102,15 @@ class ProcessingPipelineTest extends TestCase
         $original = $probeAction->execute($media, 'private/o.mp4', 'video');
 
         $recorder = new StageRecorder;
-        $action = new GenerateRenditions(new RenditionPlanner, new HlsManifestValidator, $recorder);
+        $storage = new FakeStorageAdapter;
+        $storage->seedObject('private/o.mp4', 5_000_000, 'seeded');
+        $action = new GenerateRenditions(
+            new RenditionPlanner,
+            new HlsManifestValidator,
+            $recorder,
+            $storage,
+            new FakePreviewGifGenerator,
+        );
         $variants = [
             ['id' => 'audio-96', 'duration_ms' => 60_000, 'segments' => ['a0.ts']],
             ['id' => 'video-720', 'duration_ms' => 60_000, 'segments' => ['v0.ts']],
@@ -112,10 +122,27 @@ class ProcessingPipelineTest extends TestCase
         $this->assertGreaterThan(0, $audioCount);
         $this->assertGreaterThan(0, $videoCount);
 
+        // Video sources also get one animated preview GIF for feed cards,
+        // stored via the storage adapter with segment metadata.
+        $previewCount = $media->mediaAssets()->where('asset_type', AssetType::PreviewGif)->count();
+        $this->assertSame(1, $previewCount);
+        $previewAsset = $media->mediaAssets()
+            ->where('asset_type', AssetType::PreviewGif)
+            ->firstOrFail();
+        $this->assertNotEmpty($previewAsset->size_bytes);
+        $this->assertSame('packages/v1/'.$media->getKey().'/preview.gif', $previewAsset->object_key);
+        $this->assertCount(5, $previewAsset->metadata['segments_ms'] ?? []);
+        $this->assertDatabaseHas('media_processing_stages', [
+            'media_id' => $media->getKey(),
+            'stage' => ProcessingStage::PreviewGif->value,
+            'state' => ProcessingState::Succeeded->value,
+        ]);
+
         // Re-running must not duplicate assets (stages already succeeded).
         $action->execute($media, $this->probe(), $variants);
         $this->assertSame($audioCount, $media->mediaAssets()->where('asset_type', AssetType::AudioRendition)->count());
         $this->assertSame($videoCount, $media->mediaAssets()->where('asset_type', AssetType::VideoRendition)->count());
+        $this->assertSame(1, $media->mediaAssets()->where('asset_type', AssetType::PreviewGif)->count());
         $this->assertSame(1, $media->mediaAssets()->where('asset_type', AssetType::Original)->count());
     }
 

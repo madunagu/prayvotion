@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domain\Media\Contracts\FfprobeInspector;
+use App\Domain\Media\Contracts\PreviewGifGenerator;
 use App\Domain\Media\Services\FakeFfprobeInspector;
+use App\Domain\Media\Services\FakePreviewGifGenerator;
+use App\Domain\Media\Services\FfmpegPreviewGifGenerator;
 use App\Domain\Media\Services\MediaValidator;
 use App\Domain\Search\Adapters\FakeSearchIndex;
 use App\Domain\Search\Contracts\SearchIndex;
@@ -76,6 +79,12 @@ class AppServiceProvider extends ServiceProvider
             persist: (bool) config('search.fake_persist', false),
         ));
         $this->app->bind(FfprobeInspector::class, FakeFfprobeInspector::class);
+        $this->app->bind(
+            PreviewGifGenerator::class,
+            config('media.preview_gif_driver') === 'fake'
+                ? FakePreviewGifGenerator::class
+                : FfmpegPreviewGifGenerator::class,
+        );
         $this->app->bind(Transcriber::class, FakeTranscriber::class);
         $this->app->singleton(MediaValidator::class, static fn (): MediaValidator => new MediaValidator(
             maxDurationMs: 24 * 60 * 60 * 1000,

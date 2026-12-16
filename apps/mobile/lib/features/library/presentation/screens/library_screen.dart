@@ -8,6 +8,7 @@ import '../../../../core/downloads/download_providers.dart';
 import '../../../../core/downloads/download_record.dart';
 import '../../../../core/navigation/tab_prefetch.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../../core/widgets/main_app_bar.dart';
 
 class LibraryScreen extends ConsumerStatefulWidget {
   const LibraryScreen({super.key});
@@ -33,7 +34,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final t = tokens(context);
     final prefetch = ref.read(tabPrefetchProvider);
 
     return ValueListenableBuilder<TabPrefetchData>(
@@ -49,24 +49,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
         return CustomScrollView(
           slivers: [
-            CupertinoSliverNavigationBar(
-              largeTitle: const Text('Library'),
+            MainSliverAppBar(
+              title: 'Library',
               trailing: CupertinoButton(
                 padding: EdgeInsets.zero,
                 onPressed: () => prefetch.prefetch(force: true),
                 child: const Icon(CupertinoIcons.refresh),
               ),
-            ),
-            SliverPadding(
-              padding: EdgeInsets.symmetric(horizontal: t.spacingMd),
-              sliver: SliverToBoxAdapter(
-                child: AppSegmentedControl<int>(
-                  values: const [0, 1, 2, 3],
-                  labels: _tabs,
-                  selected: _tab,
-                  onChanged: (index) => setState(() => _tab = index),
-                ),
-              ),
+              tabs: _tabs,
+              selectedTabIndex: _tab,
+              onTabSelected: (index) => setState(() => _tab = index),
+              version: _tab,
             ),
             if (!data.loaded)
               const SliverFillRemaining(

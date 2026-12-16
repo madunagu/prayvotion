@@ -36,4 +36,15 @@ interface StorageAdapter
     public function presignDownload(string $objectKey, int $ttlSeconds): string;
 
     public function deleteObject(string $objectKey): void;
+
+    /**
+     * Uploads a local file as an object (server-side derived assets such as
+     * preview GIFs). Returns head info for the stored object.
+     *
+     * @return array{size: int, checksum: ?string}
+     */
+    public function putObjectFromFile(string $objectKey, string $localPath, string $mimeType): array;
+
+    /** Downloads an object to a local file path (processing workers). */
+    public function downloadToFile(string $objectKey, string $localPath): void;
 }

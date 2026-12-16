@@ -156,6 +156,35 @@ final class LocalObjectStorageAdapter implements StorageAdapter
         File::delete($this->objectPath($objectKey));
     }
 
+    public function putObjectFromFile(string $objectKey, string $localPath, string $mimeType): array
+    {
+        $destination = $this->objectPath($objectKey);
+        $dir = dirname($destination);
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        if (! copy($localPath, $destination)) {
+            throw new RuntimeException("Could not store object: {$objectKey}");
+        }
+
+        return $this->headObject($objectKey);
+    }
+
+    public function downloadToFile(string $objectKey, string $localPath): void
+    {
+        $source = $this->objectPath($objectKey);
+        if (! is_file($source)) {
+            throw new RuntimeException("Object not found: {$objectKey}");
+        }
+        $dir = dirname($localPath);
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        if (! copy($source, $localPath)) {
+            throw new RuntimeException("Could not download object: {$objectKey}");
+        }
+    }
+
     public function storePart(string $uploadId, int $partNumber, string $contents): string
     {
         $dir = $this->partsDir($uploadId);

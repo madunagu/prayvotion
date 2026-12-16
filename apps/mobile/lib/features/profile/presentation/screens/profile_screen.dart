@@ -7,6 +7,7 @@ import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_providers.dart';
 import '../../../../core/navigation/tab_prefetch.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../../core/widgets/main_app_bar.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -40,7 +41,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         final user = data.me;
         return CustomScrollView(
           slivers: [
-            const CupertinoSliverNavigationBar(largeTitle: Text('Profile')),
+            MainSliverAppBar(
+              title: 'Profile',
+              subtitle: user?['email']?.toString(),
+              avatarName: user?['name']?.toString(),
+              imageUrl:
+                  user?['avatar_url']?.toString() ??
+                  user?['avatar']?.toString(),
+              version: Object.hash(user?['name'], user?['email']),
+            ),
             SliverPadding(
               padding: EdgeInsets.all(t.spacingMd),
               sliver: SliverList(
@@ -49,14 +58,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     const Center(child: CircularProgressIndicator.adaptive()),
                   if (data.loaded && user == null) const Text('Not signed in.'),
                   if (user != null) ...[
-                    AppListRow(
-                      title: user['name']?.toString() ?? 'User',
-                      subtitle: user['email']?.toString() ?? '',
-                      leading: const CircleAvatar(
-                        child: Icon(CupertinoIcons.person),
-                      ),
-                    ),
-                    const Divider(),
                     AppListRow(
                       title: 'My Uploads',
                       subtitle: 'Drafts, processing, review status',
