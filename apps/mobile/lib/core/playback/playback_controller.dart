@@ -103,6 +103,18 @@ class PlaybackController {
 
   Future<void> seek(Duration position) => _player.seek(position);
 
+  /// Jump to an existing queue entry without recreating the session (plan §5.9).
+  Future<void> playIndex(int index) async {
+    if (index < 0 || index >= _queue.length) return;
+    _index = index;
+    _playedIndexes.add(index);
+    await _player.load(_queue[index]);
+    await _player.setMode(_mode);
+    await _player.setQuality(_quality);
+    await _player.setSpeed(_speed);
+    _publish();
+  }
+
   Future<void> addToQueue(MediaPlaybackItem item) async {
     _queue.add(item);
     _publish();

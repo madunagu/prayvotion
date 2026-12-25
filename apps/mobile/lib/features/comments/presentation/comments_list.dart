@@ -133,76 +133,79 @@ class _CommentsListState extends ConsumerState<CommentsList> {
   @override
   Widget build(BuildContext context) {
     final t = tokens(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AppSectionHeader(title: 'Comments'),
-        if (_status == 'loading')
-          const Center(child: CircularProgressIndicator.adaptive()),
-        if (_status == 'error')
-          Text(_error, style: const TextStyle(color: Colors.red)),
-        if (_status == 'success' && _comments.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: Text('No comments yet. Be the first to share.'),
-          ),
-        for (final comment in _comments)
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  comment.authorName ?? 'User',
-                  style: AppTextStyles.section(context),
-                ),
-                SizedBox(height: 4),
-                Text(comment.body, style: AppTextStyles.body(context)),
-                if (comment.replyCount > 0)
-                  Text(
-                    '${comment.replyCount} replies',
-                    style: AppTextStyles.metadata(context),
-                  ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: [
-                    for (final entry in _reactionIcons.entries)
-                      InputChip(
-                        selected: _mineFor(comment) == entry.key,
-                        showCheckmark: false,
-                        avatar: Icon(entry.value, size: 14),
-                        label: Text(
-                          (_countsFor(comment)[entry.key] ?? 0) > 0
-                              ? '${entry.key} ${_countsFor(comment)[entry.key]}'
-                              : entry.key,
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                        onSelected: (_) => _react(comment, entry.key),
-                      ),
-                  ],
-                ),
-              ],
+    return Material(
+      type: MaterialType.transparency,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppSectionHeader(title: 'Comments'),
+          if (_status == 'loading')
+            const Center(child: CircularProgressIndicator.adaptive()),
+          if (_status == 'error')
+            Text(_error, style: const TextStyle(color: Colors.red)),
+          if (_status == 'success' && _comments.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Text('No comments yet. Be the first to share.'),
             ),
-          ),
-        SizedBox(height: t.spacingSm),
-        Row(
-          children: [
-            Expanded(
-              child: CupertinoTextField(
-                controller: _controller,
-                placeholder: 'Add a comment',
-                maxLines: 2,
+          for (final comment in _comments)
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    comment.authorName ?? 'User',
+                    style: AppTextStyles.section(context),
+                  ),
+                  SizedBox(height: 4),
+                  Text(comment.body, style: AppTextStyles.body(context)),
+                  if (comment.replyCount > 0)
+                    Text(
+                      '${comment.replyCount} replies',
+                      style: AppTextStyles.metadata(context),
+                    ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      for (final entry in _reactionIcons.entries)
+                        InputChip(
+                          selected: _mineFor(comment) == entry.key,
+                          showCheckmark: false,
+                          avatar: Icon(entry.value, size: 14),
+                          label: Text(
+                            (_countsFor(comment)[entry.key] ?? 0) > 0
+                                ? '${entry.key} ${_countsFor(comment)[entry.key]}'
+                                : entry.key,
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          onSelected: (_) => _react(comment, entry.key),
+                        ),
+                    ],
+                  ),
+                ],
               ),
             ),
-            SizedBox(width: t.spacingSm),
-            CupertinoButton.filled(
-              onPressed: _submit,
-              child: const Icon(CupertinoIcons.arrow_up),
-            ),
-          ],
-        ),
-      ],
+          SizedBox(height: t.spacingSm),
+          Row(
+            children: [
+              Expanded(
+                child: CupertinoTextField(
+                  controller: _controller,
+                  placeholder: 'Add a comment',
+                  maxLines: 2,
+                ),
+              ),
+              SizedBox(width: t.spacingSm),
+              CupertinoButton.filled(
+                onPressed: _submit,
+                child: const Icon(CupertinoIcons.arrow_up),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

@@ -6,6 +6,10 @@
 > reviewed without guessing. No Figma values are claimed: the supplied `screen.png`
 > cannot be read by this model, so iOS styling below is platform-conventional, not a
 > Figma extraction (plan §5.3.5).
+>
+> **Design language:** `docs/architecture/design-language.md` defines the three
+> product signatures (one-sided rounded overlapping borders, collapsing slivers,
+> contextual rounded bottom sheets) and the Now Playing hero / sheet-tabs pattern.
 
 ---
 

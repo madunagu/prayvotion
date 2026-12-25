@@ -46,6 +46,24 @@ void main() {
   );
 
   test(
+    'playIndex jumps to a queue entry without recreating the queue',
+    () async {
+      await controller.loadQueue([_item('a'), _item('b'), _item('c')]);
+
+      await controller.playIndex(2);
+
+      expect(controller.state.queue.map((e) => e.mediaId), ['a', 'b', 'c']);
+      expect(controller.state.currentIndex, 2);
+      expect(controller.state.snapshot.mediaId, 'c');
+
+      // Out-of-range indices are ignored rather than clearing the session.
+      await controller.playIndex(99);
+      expect(controller.state.currentIndex, 2);
+      expect(controller.state.queue.length, 3);
+    },
+  );
+
+  test(
     'mode change preserves media id, position, play state, queue and speed',
     () async {
       await controller.loadQueue([_item('a'), _item('b')]);

@@ -177,6 +177,16 @@ class ApiClient {
     return (data['data'] as Map?)?.cast<String, dynamic>();
   }
 
+  /// Short-lived signed download descriptor (auth required, published media only).
+  Future<Map<String, dynamic>> downloadDescriptor(
+    String id, {
+    String mode = 'audio',
+    bool dataSaver = false,
+  }) => _get<Map<String, dynamic>>(
+    '/media/$id/download',
+    query: {'mode': mode, 'data_saver': dataSaver},
+  ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? const {});
+
   Future<Map<String, dynamic>?> playback(String id) async {
     try {
       final data = await _get<Map<String, dynamic>>('/media/$id/playback');

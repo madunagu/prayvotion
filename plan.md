@@ -420,6 +420,13 @@ For synchronized lyrics, automatically keep the active line in view during norma
 
 ## 5.3 Design source of truth and Figma-to-Flutter integration
 
+> **Design language:** `docs/architecture/design-language.md` is the canonical
+> written identity: one-sided rounded overlapping borders (80dp bottom-left scoop,
+> 40pt cascade), collapsing slivers that remain as pinned app bars, and contextual
+> rounded bottom sheets. Now Playing uses a collapsing 16:9 hero, sheet-shaped
+> Lyrics/Comments tabs, a 12dp-bordered artist avatar, add-to-playlist/like/download
+> title actions, a pull-down queue peek and a full-list route.
+
 Treat the approved Figma file as the visual source of truth and Flutter as the production implementation. Do not ask OpenCode to invent a new visual design from prose when an approved frame/component exists. Do not treat a screenshot as a complete specification: inspect the underlying frame, component variants, variables, constraints and prototype interactions.
 
 ### 5.3.1 Figma file organisation

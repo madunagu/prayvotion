@@ -760,6 +760,13 @@ signed object storage (dev fake cannot serve them); no production deployment.
 **Known limitations:** rendition bytes other than preview GIFs remain worker-side planning records; preview GIFs require ffmpeg on the worker (FFMPEG_PATH); feed keeps circular tabs (MainAppBar pill tabs live on Library).
 **Next task:** package ffmpeg into the deployment/worker image and document it in ops runbooks; consider swapping Home to MainSliverAppBar pills if desired.
 
+### 2026-12-25 — Canonical design language + collapsing Now Playing hero
+**Documented:** `docs/architecture/design-language.md` codifies the three product signatures — one-sided rounded overlapping borders (80dp bottom-left scoop, 40pt cascade via Align/heightFactor), collapsing slivers that remain pinned as app bars, and contextual rounded bottom sheets — and is referenced from `plan.md` §5.3 and `docs/architecture/mobile-app-schema.md`. Now Playing specifics are specified there too (16:9 hero, disappearing top-down gradient, 12dp-bordered artist avatar, title actions, pull-down queue peek).
+**Implemented:** Now Playing rewritten with a 16:9 collapsing hero (generated default album art or video surface, gradient that fades with collapse, back + video toggle over the hero), sheet-shaped Lyrics/Comments foreground with rounded top corners that slides over the fixed background, pinned tabs, title actions for add-to-playlist / like / download (real `GET /media/{id}/download` via new `ApiClient.downloadDescriptor` into `DownloadManager`), and pull-down-at-top → rounded "Up Next" peek sheet → `/now-playing/queue` full-list route (`QueueScreen`) with `PlaybackController.playIndex` (no session recreation). `CommentsList` wrapped in transparent Material so reaction chips work in sheet contexts; comment composer bar made flexible so keyboard insets don't overflow.
+**Verified:** flutter analyze clean for all touched code (4 pre-existing warnings in the concurrent Now Playing edits remain), 59 tests pass incl. new `playIndex` queue-jump test; emulator app restarted cleanly with 0 runtime exceptions; expanded hero, lyrics, pinned tabs, default artwork and action icons confirmed on screen.
+**Known limitations:** artist avatar uses default initials (API returns artist names only); download / queue-peek gesture were wired and statically verified but not tapped through on device during this pass; web app does not yet mirror the design signatures.
+**Next task:** device smoke test of Like/Download/queue peek and full-list route; expose artist avatar URLs; web parity.
+
 ### Repository
 - Git initialised on `main`; remote `origin` = https://github.com/madunagu/prayvotion.git.
 - Commit `1384413` created locally (phases 0–8). Push is `[!]` blocked: no GitHub

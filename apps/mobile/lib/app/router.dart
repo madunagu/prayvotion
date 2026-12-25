@@ -10,6 +10,7 @@ import '../features/library/presentation/screens/library_screen.dart';
 import '../features/ministers/presentation/screens/ministers_screen.dart';
 import '../features/player/presentation/screens/media_detail_screen.dart';
 import '../features/player/presentation/screens/now_playing_screen.dart';
+import '../features/player/presentation/screens/queue_screen.dart';
 import '../features/playlists/presentation/screens/playlist_detail_screen.dart';
 import '../features/profile/presentation/screens/profile_screen.dart';
 import '../features/search/presentation/screens/search_screen.dart';
@@ -85,6 +86,12 @@ final GoRouter appRouter = GoRouter(
         fullscreenDialog: true,
         child: const NowPlayingScreen(),
       ),
+    ),
+    GoRoute(
+      path: '/now-playing/queue',
+      parentNavigatorKey: _rootNavigatorKey,
+      pageBuilder: (context, state) =>
+          CupertinoPage(key: state.pageKey, child: const QueueScreen()),
     ),
     GoRoute(
       path: '/media/:id',
