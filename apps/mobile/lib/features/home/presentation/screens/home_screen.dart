@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -151,11 +152,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               .indexOf(_selectedKey)
               .clamp(0, slugs.length - 1);
 
-          // Feed app bar items: profile (YOU) is rendered by FeedAppBar
-          // itself; the items here map to slugs[0]='all', slugs[1..]=categories.
           final me = data.me;
-          // Tab colours by tab order (0=All/first tab, 1..=categories):
-          // lists cycle trending -> health -> music, in-order within a list.
           final navItems = <FeedNavItem>[
             FeedNavItem(
               key: 'all',
@@ -178,6 +175,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             );
           }
+
           final drawerLinks = <FeedDrawerLink>[
             FeedDrawerLink(
               title: 'Home',
@@ -215,8 +213,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             children: [
               CustomScrollView(
                 slivers: [
-                  // Reserve the collapsed bar's height so feed content starts
-                  // below it; the bar itself overlays (reference design).
                   const SliverToBoxAdapter(child: SizedBox(height: 86)),
                   SliverFillRemaining(
                     hasScrollBody: true,
@@ -224,8 +220,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       controller: _pageController,
                       itemCount: slugs.length,
                       onPageChanged: (index) {
-                        // While a chip tap animates across intermediate pages, only
-                        // react to the destination page; user swipes land on each page.
                         if (_pendingPageIndex != null &&
                             index != _pendingPageIndex) {
                           return;
@@ -259,7 +253,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 right: 0,
                 child: FeedAppBar(
                   items: navItems,
-                  // +1: index 0 is the YOU/profile item rendered by the bar.
                   selectedIndex: selectedIndex + 1,
                   onSelected: (index) {
                     if (index == 0) {
@@ -383,7 +376,6 @@ class _FeedPageState extends State<_FeedPage>
     if (!_controller.hasClients) return;
     final position = _controller.position;
 
-    // Persist continuously so switching tabs restores the exact offset.
     widget.bucket.writeState(
       context,
       position.pixels,
@@ -429,60 +421,60 @@ class _FeedPageState extends State<_FeedPage>
       onRefresh: widget.onRefresh,
       child: CustomScrollView(
         controller: _controller,
-        // Pre-build a window of upcoming cards so flings stay smooth without
-        // building the whole feed (we never iterate every item into widgets).
+        physics: const AlwaysScrollableScrollPhysics(),
         cacheExtent: 800,
         slivers: [
           SliverToBoxAdapter(child: SizedBox(height: t.spacingLg)),
+          FrontToBackSliverList(
+            delegate: SliverChildBuilderDelegate(
+              (context, index) {
+                if (index >= items.length) {
+                  return Padding(
+                    padding: EdgeInsets.symmetric(vertical: t.spacingMd),
+                    child: widget.state.loading
+                        ? const Center(
+                            child: CircularProgressIndicator.adaptive(),
+                          )
+                        : Text(
+                            'You are all caught up.',
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.metadata(context),
+                          ),
+                  );
+                }
 
-          // Lazy list: only visible (+ cacheExtent) cards are built. Item data is
-          // cached in _FeedTabState, so leaving/returning never refetches or spins.
-          // Cards overlap via Align(heightFactor: 0.75) in the item builder;
-          // the viewport itself stays top-anchored so the list starts at the top.
-          SliverList.builder(
-            addAutomaticKeepAlives: false,
-            itemCount:
-                items.length +
-                (widget.state.loading || widget.state.hasMore ? 1 : 0),
-            itemBuilder: (context, index) {
-              if (index >= items.length) {
-                return Padding(
-                  padding: EdgeInsets.symmetric(vertical: t.spacingMd),
-                  child: widget.state.loading
-                      ? const Center(
-                          child: CircularProgressIndicator.adaptive(),
-                        )
-                      : Text(
-                          'You are all caught up.',
-                          textAlign: TextAlign.center,
-                          style: AppTextStyles.metadata(context),
-                        ),
-                );
-              }
-              final item = items[index];
-              return RepaintBoundary(
-                key: ValueKey<String>('${item.type}:${item.id}'),
+                final item = items[index];
+                final cardColor = AppAccents.forCard(widget.tabIndex, index);
+                final isLast = index == items.length - 1;
 
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  heightFactor: 0.75,
+                final card = RepaintBoundary(
+                  key: ValueKey<String>('${item.type}:${item.id}'),
                   child: _TimelineCard(
                     isFirst: index == 0,
                     item: item,
-                    color: AppAccents.forCard(widget.tabIndex, index),
-                    onTap: () => context.push(
-                      item.route,
-                      extra: AppAccents.forCard(
-                        widget.tabIndex,
-                        index,
-                      ).toARGB32(),
-                    ),
+                    color: cardColor,
+                    onTap: () =>
+                        context.push(item.route, extra: cardColor.toARGB32()),
                   ),
-                ),
-              );
-            },
-          ),
+                );
 
+                return isLast
+                    ? Padding(
+                        padding: const EdgeInsets.only(bottom: 24),
+                        child: card,
+                      )
+                    : Align(
+                        alignment: Alignment.topCenter,
+                        heightFactor: 0.78,
+                        child: card,
+                      );
+              },
+              childCount:
+                  items.length +
+                  (widget.state.loading || widget.state.hasMore ? 1 : 0),
+              addAutomaticKeepAlives: false,
+            ),
+          ),
           if (!widget.loaded && items.isEmpty && widget.state.page == 0)
             const SliverToBoxAdapter(
               child: Padding(
@@ -615,3 +607,50 @@ class _TimelineCard extends StatelessWidget {
   }
 }
 
+/// Lazy sliver list that preserves normal layout, hit-testing, and scroll
+/// extents while painting visible children from last to first so earlier cards
+/// overlap later cards.
+class FrontToBackSliverList extends SliverMultiBoxAdaptorWidget {
+  const FrontToBackSliverList({
+    super.key,
+    required super.delegate,
+  });
+
+  @override
+  SliverMultiBoxAdaptorElement createElement() =>
+      SliverMultiBoxAdaptorElement(this);
+
+  @override
+  RenderSliverList createRenderObject(BuildContext context) {
+    final element = context as SliverMultiBoxAdaptorElement;
+    return _RenderFrontToBackSliverList(childManager: element);
+  }
+}
+
+class _RenderFrontToBackSliverList extends RenderSliverList {
+  _RenderFrontToBackSliverList({required super.childManager});
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (firstChild == null) return;
+
+    final children = <RenderBox>[];
+    RenderBox? child = firstChild;
+    while (child != null) {
+      children.add(child);
+      child = childAfter(child);
+    }
+
+    for (var i = children.length - 1; i >= 0; i--) {
+      final current = children[i];
+      final childOffset = childScrollOffset(current) ?? 0.0;
+      final paintOffset = switch (constraints.axisDirection) {
+        AxisDirection.down => Offset(offset.dx, offset.dy + childOffset),
+        AxisDirection.up => Offset(offset.dx, offset.dy - childOffset),
+        AxisDirection.right => Offset(offset.dx + childOffset, offset.dy),
+        AxisDirection.left => Offset(offset.dx - childOffset, offset.dy),
+      };
+      context.paintChild(current, paintOffset);
+    }
+  }
+}

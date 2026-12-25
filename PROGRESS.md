@@ -772,6 +772,11 @@ signed object storage (dev fake cannot serve them); no production deployment.
 **Verified:** flutter analyze no errors, 59 tests pass; emulator restarted with 0 exceptions and pull-down from Now Playing confirmed visually to collapse back to Home playlist/mini-player with no dropdown.
 **Next task:** device smoke test of Like/Download and the full `/now-playing/queue` route via an explicit control; artist avatar URLs; web design parity.
 
+### 2026-12-25 — Pull-down always opens the current playlist
+**Changed:** pull-down at scroll offset 0 of Now Playing no longer pops to whatever screen opened the player. It now runs a 280ms collapse animation (slide down + scale + rounded top + fade) and replaces the route with `/now-playing/queue` (the Now Playing List / current playlist), so the gesture always lands on the current playlist. The back button still pops to the originating screen using the collapsing `CustomTransitionPage` route transition; no queue dropdown/bottom sheet exists. Fixed the Now Playing List header title contrast (white on purple). Updated `docs/architecture/design-language.md`.
+**Verified:** flutter analyze no errors, 59 tests pass; emulator restarted with 0 exceptions; pull-down from Now Playing confirmed visually to collapse into "Now Playing List" (current track highlighted), no sheet.
+**Next task:** smoke-test Like/Download actions and explicit full-list navigation; artist avatar URLs; web parity.
+
 ### Repository
 - Git initialised on `main`; remote `origin` = https://github.com/madunagu/prayvotion.git.
 - Commit `1384413` created locally (phases 0–8). Push is `[!]` blocked: no GitHub

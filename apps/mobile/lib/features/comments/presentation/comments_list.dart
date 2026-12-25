@@ -188,22 +188,22 @@ class _CommentsListState extends ConsumerState<CommentsList> {
               ),
             ),
           SizedBox(height: t.spacingSm),
-          Row(
-            children: [
-              Expanded(
-                child: CupertinoTextField(
-                  controller: _controller,
-                  placeholder: 'Add a comment',
-                  maxLines: 2,
-                ),
-              ),
-              SizedBox(width: t.spacingSm),
-              CupertinoButton.filled(
-                onPressed: _submit,
-                child: const Icon(CupertinoIcons.arrow_up),
-              ),
-            ],
-          ),
+          // Row(
+          //   children: [
+          //     Expanded(
+          //       child: CupertinoTextField(
+          //         controller: _controller,
+          //         placeholder: 'Add a comment',
+          //         maxLines: 2,
+          //       ),
+          //     ),
+          //     SizedBox(width: t.spacingSm),
+          //     CupertinoButton.filled(
+          //       onPressed: _submit,
+          //       child: const Icon(CupertinoIcons.arrow_up),
+          //     ),
+          //   ],
+          // ),
         ],
       ),
     );

@@ -39,7 +39,11 @@ class QueueScreen extends ConsumerWidget {
               titlePadding: const EdgeInsets.only(left: 72, bottom: 16),
               title: const Text(
                 'Now Playing List',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  color: Color(0xFFFFF8FF),
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               background: Container(
                 decoration: const BoxDecoration(

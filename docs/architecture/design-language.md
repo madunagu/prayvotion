@@ -46,6 +46,8 @@ swiping past the queue peek opens the full Now Playing list).
 - **Title actions:** add to playlist, like and download sit to the right of the
   title. Downloads are real signed-URL downloads into the local download store.
 - **Gestures:** pulling down at scroll offset 0 on either tab **collapses Now
-  Playing back to the current playlist screen** (via the same collapse route
-  transition as the back button) — never a dropdown/bottom sheet. The full Now
-  Playing list remains a dedicated route (`/now-playing/queue`).
+  Playing into the current playlist screen** (`/now-playing/queue`, via a
+  shrink/slide/fade collapse animation then route replacement) regardless of
+  which screen opened the player — never a dropdown/bottom sheet. The back
+  button remains the way to return to the originating screen; the collapsing
+  route transition is used for that pop as well.

@@ -24,9 +24,14 @@ class NowPlayingScreen extends ConsumerStatefulWidget {
   ConsumerState<NowPlayingScreen> createState() => _NowPlayingScreenState();
 }
 
-class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
+class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
+    with SingleTickerProviderStateMixin {
   final ScrollController _lyricsController = ScrollController();
   final TextEditingController _commentController = TextEditingController();
+  late final AnimationController _collapseController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 280),
+  );
 
   TranscriptWindow _transcript = const TranscriptWindow(
     available: false,
@@ -56,6 +61,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
 
   @override
   void dispose() {
+    _collapseController.dispose();
     _lyricsController.dispose();
     _commentController.dispose();
     super.dispose();
@@ -217,14 +223,16 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     return '${totalSeconds ~/ 60}:${(totalSeconds % 60).toString().padLeft(2, '0')}';
   }
 
-  /// Pulling down past the top collapses the Now Playing screen back to the
-  /// previous playlist screen with the same collapse transition as the back
-  /// button — never a dropdown/bottom sheet.
+  /// Pulling down past the top always collapses Now Playing into the current
+  /// playlist screen (`/now-playing/queue`), regardless of which screen opened
+  /// the player. The back button remains the way to return to the origin.
   void _collapseBack(OverscrollNotification notification) {
     if (_sheetShown || notification.overscroll >= 0) return;
     if (notification.metrics.pixels > 0.5) return;
     _sheetShown = true;
-    context.pop();
+    _collapseController.forward().whenComplete(() {
+      if (mounted) context.pushReplacement('/now-playing/queue');
+    });
   }
 
   void _checkLogin() async {
@@ -271,262 +279,311 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         ? 'Unknown artist'
         : item!.artistNames.join(', ');
 
-    return Scaffold(
-      backgroundColor: _bg,
-      body: Column(
-        children: [
-          Expanded(
-            child: NotificationListener<OverscrollNotification>(
-              onNotification: (notification) {
-                _collapseBack(notification);
-                return false;
-              },
-              child: CustomScrollView(
-                controller: _showComments ? null : _lyricsController,
-                slivers: [
-                  SliverAppBar(
-                    pinned: true,
-                    stretch: true,
-                    expandedHeight: mediaHeight,
-                    collapsedHeight: barHeight,
-                    toolbarHeight: 56,
-                    elevation: 0,
-                    backgroundColor: _bg,
-                    surfaceTintColor: Colors.transparent,
-                    leadingWidth: 68,
-                    leading: Padding(
-                      padding: const EdgeInsets.only(left: 16),
-                      child: Center(
-                        child: _RoundButton(
-                          icon: CupertinoIcons.chevron_left,
-                          tooltip: 'Back',
-                          onPressed: () => context.pop(),
+    return AnimatedBuilder(
+      animation: _collapseController,
+      builder: (context, _) {
+        final t = Curves.easeInOutCubic.transform(_collapseController.value);
+        return Transform.translate(
+          offset: Offset(0, 90 * t),
+          child: Transform.scale(
+            scale: 1 - 0.16 * t,
+            alignment: Alignment.bottomCenter,
+            child: ClipRRect(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(32 * t)),
+              child: Opacity(
+                opacity: 1 - 0.75 * t,
+                child: Scaffold(
+                  backgroundColor: _bg,
+                  body: Column(
+                    children: [
+                      Expanded(
+                        child: NotificationListener<OverscrollNotification>(
+                          onNotification: (notification) {
+                            _collapseBack(notification);
+                            return false;
+                          },
+                          child: CustomScrollView(
+                            controller: _showComments
+                                ? null
+                                : _lyricsController,
+                            slivers: [
+                              SliverAppBar(
+                                pinned: true,
+                                stretch: true,
+                                expandedHeight: mediaHeight,
+                                collapsedHeight: barHeight,
+                                toolbarHeight: 56,
+                                elevation: 0,
+                                backgroundColor: _bg,
+                                surfaceTintColor: Colors.transparent,
+                                leadingWidth: 68,
+                                leading: Padding(
+                                  padding: const EdgeInsets.only(left: 16),
+                                  child: Center(
+                                    child: _RoundButton(
+                                      icon: CupertinoIcons.chevron_left,
+                                      tooltip: 'Back',
+                                      onPressed: () => context.pop(),
+                                    ),
+                                  ),
+                                ),
+                                actions: [
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 16),
+                                    child: Center(
+                                      child: _RoundButton(
+                                        icon: _showComments
+                                            ? CupertinoIcons.chat_bubble_fill
+                                            : CupertinoIcons.chat_bubble,
+                                        tooltip: _showComments
+                                            ? 'Show lyrics'
+                                            : 'Comments',
+                                        active: _showComments,
+                                        onPressed: () => setState(
+                                          () => _showComments = !_showComments,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                flexibleSpace: FlexibleSpaceBar(
+                                  collapseMode: CollapseMode.parallax,
+                                  background: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      isVideo
+                                          ? _VideoSurface(item: item)
+                                          : _ArtworkBackdrop(
+                                              url: item?.artworkUrl,
+                                            ),
+                                      const DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              Color(0x880D0412),
+                                              Color(0x10190822),
+                                              Color(0xEE210A2B),
+                                            ],
+                                            stops: [0.0, 0.55, 1.0],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+
+                              // Rounded sheet header + media details row (slides with scroll)
+                              SliverToBoxAdapter(
+                                child: Transform.translate(
+                                  offset: const Offset(0, -24),
+                                  child: Container(
+                                    decoration: const BoxDecoration(
+                                      color: _sheetBg,
+                                      borderRadius: BorderRadius.vertical(
+                                        top: Radius.circular(32),
+                                      ),
+                                    ),
+                                    padding: const EdgeInsets.fromLTRB(
+                                      20,
+                                      20,
+                                      12,
+                                      12,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                          child: SizedBox(
+                                            width: 54,
+                                            height: 54,
+                                            child:
+                                                item?.artworkUrl != null &&
+                                                    item!.artworkUrl.isNotEmpty
+                                                ? AppNetworkImage(
+                                                    url: item.artworkUrl,
+                                                    fallbackIcon: CupertinoIcons
+                                                        .music_note,
+                                                    fit: BoxFit.cover,
+                                                  )
+                                                : Container(
+                                                    color: _pillBg,
+                                                    alignment: Alignment.center,
+                                                    child: const Icon(
+                                                      CupertinoIcons.music_note,
+                                                      color: _textPrimary,
+                                                    ),
+                                                  ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 14),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                title,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  color: _textPrimary,
+                                                  fontSize: 18,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 3),
+                                              Text(
+                                                artist,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  color: _textMuted,
+                                                  fontSize: 14,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        _MediaOptionsMenu(
+                                          liked: _liked,
+                                          likeCount: _likeCount,
+                                          downloadBusy: _downloadBusy,
+                                          enabled: item != null,
+                                          onLike: item == null
+                                              ? null
+                                              : () => _toggleLike(item.mediaId),
+                                          onDownload: item == null
+                                              ? null
+                                              : () => _download(item, mode),
+                                          onAddToPlaylist: item == null
+                                              ? null
+                                              : () => showCupertinoModalPopup(
+                                                  context: context,
+                                                  builder: (_) =>
+                                                      AddToPlaylistSheet(
+                                                        mediaId: item.mediaId,
+                                                        title: item.title,
+                                                      ),
+                                                ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+
+                              // Scrollable Lyrics OR Comments inside the sheet background
+                              if (_showComments)
+                                SliverFillRemaining(
+                                  hasScrollBody: false,
+                                  child: _CommentsSliverBody(
+                                    mediaId: item!.mediaId,
+                                    refreshTick: _commentsRefreshTick,
+                                  ),
+                                )
+                              else if (lyrics.segments.isEmpty)
+                                SliverFillRemaining(
+                                  hasScrollBody: false,
+                                  child: ColoredBox(
+                                    color: _sheetBg,
+                                    child: _LyricsEmptyState(
+                                      loading:
+                                          item != null &&
+                                          !_transcript.available,
+                                    ),
+                                  ),
+                                )
+                              else
+                                SliverPadding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    24,
+                                    0,
+                                    24,
+                                    24,
+                                  ),
+                                  sliver: SliverList.builder(
+                                    itemCount: lyrics.segments.length,
+                                    itemBuilder: (context, index) {
+                                      final segment = lyrics.segments[index];
+                                      return ColoredBox(
+                                        color: _sheetBg,
+                                        child: _LyricLine(
+                                          text: segment.text,
+                                          active: index == activeIndex,
+                                          onTap: () {
+                                            setState(
+                                              () => _manualScroll = false,
+                                            );
+                                            controller.seek(
+                                              lyrics.startOf(index),
+                                            );
+                                          },
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    actions: [
-                      Padding(
-                        padding: const EdgeInsets.only(right: 16),
-                        child: Center(
-                          child: _RoundButton(
-                            icon: _showComments
-                                ? CupertinoIcons.chat_bubble_fill
-                                : CupertinoIcons.chat_bubble,
-                            tooltip: _showComments ? 'Show lyrics' : 'Comments',
-                            active: _showComments,
-                            onPressed: () =>
-                                setState(() => _showComments = !_showComments),
-                          ),
+
+                      // Keep the comment composer docked right above controls when open
+                      if (_showComments)
+                        _CommentComposerBar(
+                          mediaId: item?.mediaId,
+                          isLoggedIn: _isLoggedIn,
+                          controller: _commentController,
+                          submitting: _submittingComment,
+                          onSubmit: item == null
+                              ? null
+                              : () => _submitComment(item.mediaId),
+                          onSignIn: () => context.push('/login'),
+                        ),
+
+                      // Pinned transport controls + Audio/Video + Quality
+                      ColoredBox(
+                        color: _sheetBg,
+                        child: _PlayerControls(
+                          position: position,
+                          duration: duration,
+                          isPlaying: isPlaying,
+                          repeatMode: playback?.repeatMode ?? RepeatMode.off,
+                          mode: mode,
+                          quality: quality,
+                          onSeek: controller.seek,
+                          onTogglePlay: controller.togglePlay,
+                          onNext: controller.next,
+                          onPrevious: controller.previous,
+                          onRepeat: () {
+                            final current =
+                                playback?.repeatMode ?? RepeatMode.off;
+                            final next = current == RepeatMode.off
+                                ? RepeatMode.all
+                                : current == RepeatMode.all
+                                ? RepeatMode.one
+                                : RepeatMode.off;
+                            controller.setRepeatMode(next);
+                          },
+                          onModeChanged: controller.setMode,
+                          onQuality: () =>
+                              _showQualitySheet(context, controller, playback),
+                          formatTime: _formatTime,
                         ),
                       ),
                     ],
-                    flexibleSpace: FlexibleSpaceBar(
-                      collapseMode: CollapseMode.parallax,
-                      background: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          isVideo
-                              ? _VideoSurface(item: item)
-                              : _ArtworkBackdrop(url: item?.artworkUrl),
-                          const DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  Color(0x880D0412),
-                                  Color(0x10190822),
-                                  Color(0xEE210A2B),
-                                ],
-                                stops: [0.0, 0.55, 1.0],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   ),
-
-                  // Rounded sheet header + media details row (slides with scroll)
-                  SliverToBoxAdapter(
-                    child: Transform.translate(
-                      offset: const Offset(0, -24),
-                      child: Container(
-                        decoration: const BoxDecoration(
-                          color: _sheetBg,
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(32),
-                          ),
-                        ),
-                        padding: const EdgeInsets.fromLTRB(20, 20, 12, 12),
-                        child: Row(
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(14),
-                              child: SizedBox(
-                                width: 54,
-                                height: 54,
-                                child:
-                                    item?.artworkUrl != null &&
-                                        item!.artworkUrl.isNotEmpty
-                                    ? AppNetworkImage(
-                                        url: item.artworkUrl,
-                                        fallbackIcon: CupertinoIcons.music_note,
-                                        fit: BoxFit.cover,
-                                      )
-                                    : Container(
-                                        color: _pillBg,
-                                        alignment: Alignment.center,
-                                        child: const Icon(
-                                          CupertinoIcons.music_note,
-                                          color: _textPrimary,
-                                        ),
-                                      ),
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: _textPrimary,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    artist,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: _textMuted,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            _MediaOptionsMenu(
-                              liked: _liked,
-                              likeCount: _likeCount,
-                              downloadBusy: _downloadBusy,
-                              enabled: item != null,
-                              onLike: item == null
-                                  ? null
-                                  : () => _toggleLike(item.mediaId),
-                              onDownload: item == null
-                                  ? null
-                                  : () => _download(item, mode),
-                              onAddToPlaylist: item == null
-                                  ? null
-                                  : () => showCupertinoModalPopup(
-                                      context: context,
-                                      builder: (_) => AddToPlaylistSheet(
-                                        mediaId: item.mediaId,
-                                        title: item.title,
-                                      ),
-                                    ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  // Scrollable Lyrics OR Comments inside the sheet background
-                  if (_showComments)
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: _CommentsSliverBody(
-                        mediaId: item!.mediaId,
-                        refreshTick: _commentsRefreshTick,
-                      ),
-                    )
-                  else if (lyrics.segments.isEmpty)
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: ColoredBox(
-                        color: _sheetBg,
-                        child: _LyricsEmptyState(
-                          loading: item != null && !_transcript.available,
-                        ),
-                      ),
-                    )
-                  else
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                      sliver: SliverList.builder(
-                        itemCount: lyrics.segments.length,
-                        itemBuilder: (context, index) {
-                          final segment = lyrics.segments[index];
-                          return ColoredBox(
-                            color: _sheetBg,
-                            child: _LyricLine(
-                              text: segment.text,
-                              active: index == activeIndex,
-                              onTap: () {
-                                setState(() => _manualScroll = false);
-                                controller.seek(lyrics.startOf(index));
-                              },
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                ],
+                ),
               ),
             ),
           ),
-
-          // Keep the comment composer docked right above controls when open
-          if (_showComments)
-            _CommentComposerBar(
-              mediaId: item?.mediaId,
-              isLoggedIn: _isLoggedIn,
-              controller: _commentController,
-              submitting: _submittingComment,
-              onSubmit: item == null
-                  ? null
-                  : () => _submitComment(item.mediaId),
-              onSignIn: () => context.push('/login'),
-            ),
-
-          // Pinned transport controls + Audio/Video + Quality
-          ColoredBox(
-            color: _sheetBg,
-            child: _PlayerControls(
-              position: position,
-              duration: duration,
-              isPlaying: isPlaying,
-              repeatMode: playback?.repeatMode ?? RepeatMode.off,
-              mode: mode,
-              quality: quality,
-              onSeek: controller.seek,
-              onTogglePlay: controller.togglePlay,
-              onNext: controller.next,
-              onPrevious: controller.previous,
-              onRepeat: () {
-                final current = playback?.repeatMode ?? RepeatMode.off;
-                final next = current == RepeatMode.off
-                    ? RepeatMode.all
-                    : current == RepeatMode.all
-                    ? RepeatMode.one
-                    : RepeatMode.off;
-                controller.setRepeatMode(next);
-              },
-              onModeChanged: controller.setMode,
-              onQuality: () => _showQualitySheet(context, controller, playback),
-              formatTime: _formatTime,
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
