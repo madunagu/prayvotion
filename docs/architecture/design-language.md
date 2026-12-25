@@ -45,5 +45,7 @@ swiping past the queue peek opens the full Now Playing list).
   it is not a modal sheet and does not dim the hero.
 - **Title actions:** add to playlist, like and download sit to the right of the
   title. Downloads are real signed-URL downloads into the local download store.
-- **Gestures:** pulling down at scroll offset 0 on either tab reveals the rounded
-  queue peek sheet; pulling past it opens the full Now Playing list route.
+- **Gestures:** pulling down at scroll offset 0 on either tab **collapses Now
+  Playing back to the current playlist screen** (via the same collapse route
+  transition as the back button) — never a dropdown/bottom sheet. The full Now
+  Playing list remains a dedicated route (`/now-playing/queue`).

@@ -767,6 +767,11 @@ signed object storage (dev fake cannot serve them); no production deployment.
 **Known limitations:** artist avatar uses default initials (API returns artist names only); download / queue-peek gesture were wired and statically verified but not tapped through on device during this pass; web app does not yet mirror the design signatures.
 **Next task:** device smoke test of Like/Download/queue peek and full-list route; expose artist avatar URLs; web parity.
 
+### 2026-12-25 — Collapsing back from Now Playing (no queue dropdown)
+**Changed:** removed the pull-down "Up Next" dropdown/bottom sheet (`_QueuePeekSheet`, `showModalBottomSheet`) from Now Playing. Overscrolling downward at scroll offset 0 now calls `context.pop()`, identical to the back button; `/now-playing` uses go_router's `CustomTransitionPage` (380ms `Curves.easeInOutCubic`, slide-up + scale + rounded top corner) so popping collapses the screen back into the current playlist / mini-player instead of opening a sheet. Updated `docs/architecture/design-language.md` gesture contract.
+**Verified:** flutter analyze no errors, 59 tests pass; emulator restarted with 0 exceptions and pull-down from Now Playing confirmed visually to collapse back to Home playlist/mini-player with no dropdown.
+**Next task:** device smoke test of Like/Download and the full `/now-playing/queue` route via an explicit control; artist avatar URLs; web design parity.
+
 ### Repository
 - Git initialised on `main`; remote `origin` = https://github.com/madunagu/prayvotion.git.
 - Commit `1384413` created locally (phases 0–8). Push is `[!]` blocked: no GitHub

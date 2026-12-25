@@ -217,22 +217,14 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     return '${totalSeconds ~/ 60}:${(totalSeconds % 60).toString().padLeft(2, '0')}';
   }
 
-  void _maybeShowQueue(OverscrollNotification notification) {
+  /// Pulling down past the top collapses the Now Playing screen back to the
+  /// previous playlist screen with the same collapse transition as the back
+  /// button — never a dropdown/bottom sheet.
+  void _collapseBack(OverscrollNotification notification) {
     if (_sheetShown || notification.overscroll >= 0) return;
     if (notification.metrics.pixels > 0.5) return;
     _sheetShown = true;
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (_) => _QueuePeekSheet(
-        onOpenFullList: () {
-          Navigator.of(context).pop();
-          context.push('/now-playing/queue');
-        },
-        onDismissed: () => _sheetShown = false,
-      ),
-    ).whenComplete(() => _sheetShown = false);
+    context.pop();
   }
 
   void _checkLogin() async {
@@ -286,7 +278,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
           Expanded(
             child: NotificationListener<OverscrollNotification>(
               onNotification: (notification) {
-                _maybeShowQueue(notification);
+                _collapseBack(notification);
                 return false;
               },
               child: CustomScrollView(
@@ -451,7 +443,10 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                   if (_showComments)
                     SliverFillRemaining(
                       hasScrollBody: false,
-                      child: _CommentsSliverBody(mediaId: item!.mediaId?,refreshTick: _commentsRefreshTick,)
+                      child: _CommentsSliverBody(
+                        mediaId: item!.mediaId,
+                        refreshTick: _commentsRefreshTick,
+                      ),
                     )
                   else if (lyrics.segments.isEmpty)
                     SliverFillRemaining(
@@ -671,13 +666,8 @@ class _MediaOptionsMenu extends StatelessWidget {
   }
 }
 
-
-
 class _CommentsSliverBody extends StatelessWidget {
-  const _CommentsSliverBody({
-    required this.mediaId,
-    required this.refreshTick,
-  });
+  const _CommentsSliverBody({required this.mediaId, required this.refreshTick});
 
   final String? mediaId;
   final int refreshTick;
@@ -824,6 +814,7 @@ class _CommentComposerBar extends StatelessWidget {
     );
   }
 }
+
 class _PlayerControls extends StatelessWidget {
   const _PlayerControls({
     required this.position,
@@ -1247,110 +1238,4 @@ class _RoundButton extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _QueuePeekSheet extends ConsumerWidget {
-  const _QueuePeekSheet({
-    required this.onOpenFullList,
-    required this.onDismissed,
-  });
-
-  final VoidCallback onOpenFullList;
-  final VoidCallback onDismissed;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(playbackStateProvider).value;
-    final queue = state?.queue ?? const <MediaPlaybackItem>[];
-    final current = state?.currentIndex ?? -1;
-
-    return GestureDetector(
-      onVerticalDragEnd: (details) {
-        if ((details.primaryVelocity ?? 0) > 650) {
-          Navigator.of(context).pop();
-          onDismissed();
-          onOpenFullList();
-        }
-      },
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-        decoration: const BoxDecoration(
-          color: Color(0xFF210A2B),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF6D5A72),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Up next',
-                    style: TextStyle(
-                      color: Color(0xFFFFF8FF),
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      onDismissed();
-                      onOpenFullList();
-                    },
-                    child: const Text('See all'),
-                  ),
-                ],
-              ),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 260),
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: queue.length,
-                  itemBuilder: (context, index) {
-                    final track = queue[index];
-                    final active = index == current;
-                    return ListTile(
-                      dense: true,
-                      title: Text(
-                        track.title,
-                        style: TextStyle(
-                          color: active
-                              ? const Color(0xFFE38BE0)
-                              : const Color(0xFFFFF8FF),
-                          fontWeight: active
-                              ? FontWeight.w700
-                              : FontWeight.w400,
-                        ),
-                      ),
-                      subtitle: Text(
-                        track.artistNames.join(', '),
-                        style: const TextStyle(color: Color(0xFF9C7AA6)),
-                      ),
-                      onTap: () {
-                        ref.read(playbackControllerProvider).playIndex(index);
-                        Navigator.of(context).pop();
-                        onDismissed();
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

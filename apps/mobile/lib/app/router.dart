@@ -81,10 +81,37 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/now-playing',
       parentNavigatorKey: _rootNavigatorKey,
-      pageBuilder: (context, state) => CupertinoPage(
+      pageBuilder: (context, state) => CustomTransitionPage<void>(
         key: state.pageKey,
-        fullscreenDialog: true,
+        transitionDuration: const Duration(milliseconds: 380),
+        reverseTransitionDuration: const Duration(milliseconds: 380),
         child: const NowPlayingScreen(),
+        transitionsBuilder: (context, animation, secondary, child) {
+          // Collapse the hero/sheet down toward the bottom on pop (and expand
+          // back on push), landing on the current playlist / mini-player.
+          final t = Curves.easeInOutCubic.transform(animation.value);
+          return SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 1),
+              end: Offset.zero,
+            ).animate(animation),
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: Transform.scale(
+                scale: 0.82 + 0.18 * t,
+                child: Opacity(
+                  opacity: 0.15 + 0.85 * t,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(32 * (1 - t)),
+                    ),
+                    child: child,
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
       ),
     ),
     GoRoute(
