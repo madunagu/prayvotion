@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_providers.dart';
@@ -118,6 +119,8 @@ class _MinistersScreenState extends ConsumerState<MinistersScreen> {
                   return AppListRow(
                     title: item['name']?.toString() ?? 'Unnamed',
                     subtitle: (item['aliases'] as List?)?.join(', ') ?? '',
+                    heroTag: 'minister-${item['id']}',
+                    onTap: () => context.push('/ministers/${item['id'] ?? ''}'),
                     leading: CircleAvatar(
                       child: Text((item['name']?.toString() ?? '?')[0]),
                     ),

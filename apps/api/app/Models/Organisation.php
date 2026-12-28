@@ -29,8 +29,16 @@ class Organisation extends Model
         return $this->belongsToMany(Media::class, 'media_organisations')->withPivot('role');
     }
 
+    /** Ordered, labelled church team (hierarchy). */
+    public function artists(): BelongsToMany
+    {
+        return $this->belongsToMany(Artist::class, 'organisation_artists')
+            ->withPivot(['role', 'role_label', 'display_order'])
+            ->orderByPivot('display_order');
+    }
+
     public function events(): BelongsToMany
     {
-        return $this->belongsToMany(Event::class, 'event_organisations')->withPivot('role');
+        return $this->belongsToMany(Event::class, 'event_organisations')->withPivot(['role', 'role_label', 'display_order'])->orderByPivot('display_order');
     }
 }

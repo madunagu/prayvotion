@@ -57,7 +57,7 @@ export default function MinistersPage() {
         {items.map((m) => (
           <div className="row" key={m.id}>
             <div className="row-main">
-              <div className="row-title">{m.name}</div>
+              <div className="row-title"><Link href={`/ministers/${m.id}`}>{m.name}</Link></div>
               <div className="row-sub">{(m.aliases ?? []).join(', ')}</div>
             </div>
             <button className="btn ghost" onClick={() => api.follow('artists', m.id).catch(() => {})}>Follow</button>

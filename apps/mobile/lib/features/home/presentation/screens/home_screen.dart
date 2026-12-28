@@ -422,7 +422,7 @@ class _FeedPageState extends State<_FeedPage>
       child: CustomScrollView(
         controller: _controller,
         physics: const AlwaysScrollableScrollPhysics(),
-        cacheExtent: 800,
+        scrollCacheExtent: const ScrollCacheExtent.pixels(800),
         slivers: [
           SliverToBoxAdapter(child: SizedBox(height: t.spacingLg)),
           FrontToBackSliverList(
@@ -611,10 +611,7 @@ class _TimelineCard extends StatelessWidget {
 /// extents while painting visible children from last to first so earlier cards
 /// overlap later cards.
 class FrontToBackSliverList extends SliverMultiBoxAdaptorWidget {
-  const FrontToBackSliverList({
-    super.key,
-    required super.delegate,
-  });
+  const FrontToBackSliverList({super.key, required super.delegate});
 
   @override
   SliverMultiBoxAdaptorElement createElement() =>

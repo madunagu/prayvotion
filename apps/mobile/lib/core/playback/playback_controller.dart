@@ -4,7 +4,7 @@ import 'dart:math';
 import 'playback_descriptor.dart';
 import 'playback_state.dart';
 import 'quality_resolver.dart';
-import 'repeat_mode.dart';
+import 'playback_repeat_mode.dart';
 import 'unified_media_player.dart';
 
 /// Owns the queue and user-facing state; the [UnifiedMediaPlayer] owns native
@@ -32,7 +32,7 @@ class PlaybackController {
   PlaybackMode _mode = PlaybackMode.audio;
   QualityPreset _quality = QualityPreset.auto;
   double _speed = 1.0;
-  RepeatMode _repeatMode = RepeatMode.off;
+  PlaybackRepeatMode _repeatMode = PlaybackRepeatMode.off;
   bool _shuffle = false;
   bool _dataSaver = false;
   PlaybackDescriptor? _descriptor;
@@ -103,6 +103,9 @@ class PlaybackController {
 
   Future<void> seek(Duration position) => _player.seek(position);
 
+  /// Alias kept for callers that speak in queue terms.
+  Future<void> jumpTo(int index) => playIndex(index);
+
   /// Jump to an existing queue entry without recreating the session (plan §5.9).
   Future<void> playIndex(int index) async {
     if (index < 0 || index >= _queue.length) return;
@@ -145,7 +148,7 @@ class PlaybackController {
       _index = candidates[_random.nextInt(candidates.length)];
     } else if (_index + 1 < _queue.length) {
       _index += 1;
-    } else if (_repeatMode == RepeatMode.all) {
+    } else if (_repeatMode == PlaybackRepeatMode.all) {
       _index = 0;
     } else {
       return;
@@ -169,7 +172,7 @@ class PlaybackController {
 
   /// Called when the engine reaches the end of a track.
   Future<void> handleTrackEnd() async {
-    if (_repeatMode == RepeatMode.one) {
+    if (_repeatMode == PlaybackRepeatMode.one) {
       await seek(Duration.zero);
       await play();
       return;
@@ -221,7 +224,7 @@ class PlaybackController {
     _publish();
   }
 
-  void setRepeatMode(RepeatMode mode) {
+  void setPlaybackRepeatMode(PlaybackRepeatMode mode) {
     _repeatMode = mode;
     _publish();
   }

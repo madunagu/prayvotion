@@ -1,10 +1,11 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/playback/playback_providers.dart';
-import '../../../../core/playback/unified_media_player.dart';
+import '../../../../core/playback/playback_actions.dart';
+import '../../../ministers/domain/minister_profile.dart';
 
 import '../../../../core/api/api_providers.dart';
 import '../../../comments/presentation/category_chips.dart';
@@ -93,6 +94,33 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
                   Text(
                     'Type: ${media?['media_type']} · Public: ${media?['is_public']}',
                   ),
+                  if (((media?['artists'] as List?) ?? const [])
+                      .isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    const Text('People on this track'),
+                    for (final person in HierarchyPerson.parseList(
+                      media?['artists'],
+                    ))
+                      ListTile(
+                        dense: true,
+                        leading: CircleAvatar(
+                          radius: 16,
+                          child: Text(
+                            person.name.isNotEmpty ? person.name[0] : '?',
+                          ),
+                        ),
+                        title: Text(person.name),
+                        subtitle: person.label.isEmpty
+                            ? null
+                            : Text(person.label),
+                        trailing: person.id.isEmpty
+                            ? null
+                            : const Icon(Icons.chevron_right),
+                        onTap: person.id.isEmpty
+                            ? null
+                            : () => context.push('/ministers/${person.id}'),
+                      ),
+                  ],
                   EngagementBar(
                     type: 'media',
                     id: media?['id']?.toString() ?? widget.id,
@@ -147,32 +175,19 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
                     ),
                     const SizedBox(height: 12),
                     AppPrimaryButton(
-                      label: 'Play',
+                      label: widget.initialPositionMs != null
+                          ? 'Play from ${Duration(milliseconds: widget.initialPositionMs!)}'
+                          : 'Play',
                       icon: CupertinoIcons.play_fill,
                       onPressed: () async {
-                        final m = media!;
-                        final pb = playback;
-                        final source =
-                            ((pb['manifest'] as Map?) ?? const {})['url']
-                                ?.toString();
-                        final controller = ref.read(playbackControllerProvider);
-                        await controller.loadQueue([
-                          MediaPlaybackItem(
-                            mediaId: m['id']?.toString() ?? '',
-                            title: m['title']?.toString() ?? 'Untitled',
-                            artistNames: ((m['artists'] as List?) ?? [])
-                                .map((e) => e.toString())
-                                .toList(),
-                            artworkUrl: '',
-                            hasAudio: true,
-                            hasVideo:
-                                ((pb['available_modes'] as List?) ?? const [])
-                                    .contains('video'),
-                            sourceUrl: source,
-                          ),
-                        ]);
-                        await controller.play();
-                        if (context.mounted) context.push('/now-playing');
+                        // playMedia binds the descriptor and seeks to the
+                        // deep-link timestamp before playing.
+                        await playMedia(
+                          context,
+                          ref,
+                          media!,
+                          initialPositionMs: widget.initialPositionMs,
+                        );
                       },
                     ),
                   ],

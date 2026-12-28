@@ -155,19 +155,28 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             itemBuilder: (context, index) {
               final item = _results[index] as Map;
               final start = item['start_ms'];
+              // Server hits carry the media id in `id` (no `media_id` key);
+              // transcript hits seek via ?t= on open.
+              final mediaId =
+                  (item['id'] ?? item['media_id'])?.toString() ?? '';
               return AppListRow(
                 title: item['title']?.toString() ?? 'Untitled',
                 subtitle:
                     '${item['type']} · match: ${item['match_type']}'
-                    '${start != null ? ' · ${Duration(milliseconds: (start as num).toInt())}' : ''}',
-                heroTag: 'search-${item['media_id']}',
-                onTap: () {
-                  final id = item['media_id']?.toString();
-                  if (id != null) {
-                    final tt = start != null ? '?t=$start' : '';
-                    context.push('/media/$id$tt');
-                  }
-                },
+                    '${start != null ? ' · ${Duration(milliseconds: (start as num).toInt())}' : ''}'
+                    '${(item['excerpt']?.toString() ?? '').isNotEmpty ? ' · "${item['excerpt']}"' : ''}',
+                leading: Icon(
+                  item['type'] == 'transcript_segment'
+                      ? CupertinoIcons.text_quote
+                      : CupertinoIcons.music_note,
+                ),
+                heroTag: 'search-$mediaId',
+                onTap: mediaId.isEmpty
+                    ? null
+                    : () {
+                        final tt = start != null ? '?t=$start' : '';
+                        context.push('/media/$mediaId$tt');
+                      },
               );
             },
           ),

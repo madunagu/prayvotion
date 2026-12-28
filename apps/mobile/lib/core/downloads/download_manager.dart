@@ -88,6 +88,7 @@ class DownloadManager {
       status: DownloadStatus.downloading,
       bytesReceived: 0,
       totalBytes: request.totalBytes,
+      checksum: request.checksum,
       createdAt: DateTime.now().toUtc(),
       kind: request.kind,
     );
@@ -157,6 +158,7 @@ class DownloadManager {
         signedUrl: signedUrl,
         totalBytes: record.totalBytes,
         kind: record.kind,
+        checksum: record.checksum,
       ),
     );
   }
@@ -268,6 +270,10 @@ class DownloadRequest {
   final int totalBytes;
   final DownloadKind kind;
 
+  /// Server-supplied checksum for the rendition, stored with the record so a
+  /// restored download can be verified after app restart.
+  final String? checksum;
+
   const DownloadRequest({
     required this.mediaId,
     required this.mode,
@@ -276,6 +282,7 @@ class DownloadRequest {
     required this.signedUrl,
     required this.totalBytes,
     this.kind = DownloadKind.explicit,
+    this.checksum,
   });
 }
 

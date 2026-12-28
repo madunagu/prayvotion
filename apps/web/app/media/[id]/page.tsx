@@ -1,6 +1,7 @@
 'use client';
 
 import { Comments } from '@/components/Comments';
+import { EngagementBar } from '@/components/EngagementBar';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Hls from 'hls.js';
@@ -100,7 +101,29 @@ export default function MediaPage({ params, searchParams }: Props) {
     <section>
       <Link href="/" className="row-sub">← Back</Link>
       <h1 className="page-title">{media.title}</h1>
-      <p className="page-subtitle">{media.artists?.join(', ') || 'Unknown artist'} · {media.media_type}</p>
+      <p className="page-subtitle">{(media.artist_names ?? media.artists?.map((a) => a.name) ?? []).join(', ') || 'Unknown artist'} · {media.media_type}</p>
+      {(media.artists ?? []).length > 0 && (
+        <>
+          <h2 className="section-title">People on this track</h2>
+          <div className="card" style={{ padding: 0, marginBottom: 16 }}>
+            {(media.artists ?? []).map((person) => (
+              <div className="row" key={person.id}>
+                <div className="row-main">
+                  <div className="row-title"><Link href={`/ministers/${person.id}`}>{person.name}</Link></div>
+                  <div className="row-sub">{person.role_label ?? person.role ?? ''}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      <EngagementBar
+        type="media"
+        id={media.id}
+        initialLikeCount={media.like_count ?? 0}
+        initialViewCount={media.view_count ?? 0}
+        initialLiked={media.liked_by_me ?? false}
+      />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
         {categories.map((c) => <span key={c.id} className="chip active">{c.name}</span>)}
       </div>
@@ -123,7 +146,7 @@ export default function MediaPage({ params, searchParams }: Props) {
               <option key={r.id} value={r.id}>{r.id}{r.bitrate ? ` (${Math.round(r.bitrate / 1000)}k)` : ''}</option>
             ))}
           </select>
-          <button className="btn ghost" onClick={() => api.like(media.id).catch(() => {})}>♥ Like</button>
+
           <button className="btn ghost" onClick={() => void addToPlaylist(id)}>Add to playlist</button>
         </div>
       </div>

@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../../app/theme/app_tokens.dart';
@@ -32,6 +33,7 @@ class _MyUploadsScreenState extends ConsumerState<MyUploadsScreen> {
   int _tab = 0; // 0 uploads, 1 submissions
   List<dynamic> _items = const [];
   List<PersistedUploadTask> _tasks = const [];
+  List<dynamic> _myMedia = const [];
   String _status = 'idle';
   String _error = '';
   double? _progressFraction;
@@ -65,10 +67,17 @@ class _MyUploadsScreenState extends ConsumerState<MyUploadsScreen> {
       final api = ref.read(apiClientProvider);
       final data = _tab == 0 ? await api.uploads() : await api.submissions();
       final persisted = await _uploader.tasks();
+      List<dynamic> myMedia = const [];
+      try {
+        myMedia = await api.myMedia();
+      } catch (_) {
+        myMedia = const [];
+      }
       if (mounted) {
         setState(() {
           _items = data;
           _tasks = persisted;
+          _myMedia = myMedia;
           _status = 'success';
         });
       }
@@ -127,6 +136,15 @@ class _MyUploadsScreenState extends ConsumerState<MyUploadsScreen> {
         type: mime.startsWith('video') ? 'video' : 'audio',
         onProgress: _onProgress,
       );
+      if (mounted) {
+        setState(() {
+          _tab = 1;
+          _progress =
+              'Upload complete. Processing creates an editable draft in '
+              'Submissions — edit people, roles and details, then submit '
+              'for review.';
+        });
+      }
       await _load();
     } catch (error) {
       if (mounted) setState(() => _progress = 'Upload paused: $error');
@@ -141,6 +159,24 @@ class _MyUploadsScreenState extends ConsumerState<MyUploadsScreen> {
     } catch (error) {
       if (mounted) setState(() => _progress = 'Resume failed: $error');
       await _load();
+    }
+  }
+
+  Future<void> _reprocess(String uploadId) async {
+    setState(() => _progress = 'Re-running processing…');
+    try {
+      await ref.read(apiClientProvider).processUpload(uploadId);
+      if (mounted) {
+        setState(
+          () => _progress =
+              'Processing re-queued. Check Submissions for the draft.',
+        );
+      }
+      await _load();
+    } catch (error) {
+      if (mounted) {
+        setState(() => _progress = 'Processing retry failed: $error');
+      }
     }
   }
 
@@ -250,6 +286,33 @@ class _MyUploadsScreenState extends ConsumerState<MyUploadsScreen> {
                   ],
                 ),
               ),
+            if (_myMedia.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  t.spacingMd,
+                  0,
+                  t.spacingMd,
+                  t.spacingSm,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppSectionHeader(title: 'My songs'),
+                    for (final raw in _myMedia.take(10))
+                      if (raw is Map)
+                        AppListRow(
+                          title: raw['title']?.toString() ?? 'Untitled',
+                          subtitle:
+                              '${raw['publication_status'] ?? ''}'
+                              '${raw['is_public'] == true ? ' · public' : ' · private'}'
+                              '${((raw['artists'] as List?) ?? const []).isNotEmpty ? ' · ${((raw['artists'] as List?) ?? const []).map((a) => a is Map ? a['name'] : a).join(', ')}' : ''}',
+                          leading: const Icon(CupertinoIcons.music_note),
+                          onTap: () =>
+                              context.push('/media/${raw['id'] ?? ''}'),
+                        ),
+                  ],
+                ),
+              ),
             Expanded(
               child: _status == 'loading'
                   ? const Center(child: CircularProgressIndicator.adaptive())
@@ -272,17 +335,48 @@ class _MyUploadsScreenState extends ConsumerState<MyUploadsScreen> {
                                     'unknown')
                                 .toString();
                         final private = _uploadStatesPrivate.contains(state);
-                        final isAwaiting =
-                            state == 'awaiting_submission' ||
-                            state == 'awaiting_details';
+                        // Server editorial states are draft /
+                        // awaiting_details / ready_for_submission /
+                        // pending_approval / needs_revision / approved /
+                        // rejected / withdrawn (EditorialState enum).
+                        final editable = const {
+                          'draft',
+                          'awaiting_details',
+                          'ready_for_submission',
+                          'needs_revision',
+                        }.contains(state);
+                        final draftTitle = () {
+                          final meta = (item['metadata'] as Map?) ?? const {};
+                          final confirmed =
+                              (meta['user_confirmed'] as Map?) ?? const {};
+                          final extracted =
+                              (meta['extracted'] as Map?) ?? const {};
+                          return (confirmed['title'] ??
+                                  extracted['title'] ??
+                                  item['title'] ??
+                                  item['media_id'] ??
+                                  item['id'] ??
+                                  'Item')
+                              .toString();
+                        }();
                         return AppListRow(
-                          title:
-                              item['original_filename']?.toString() ??
-                              item['title']?.toString() ??
-                              item['id']?.toString() ??
-                              'Item',
-                          subtitle: '$state${private ? ' · private' : ''}',
-                          trailing: _tab == 1 && isAwaiting
+                          title: _tab == 1
+                              ? draftTitle
+                              : (item['original_filename']?.toString() ??
+                                    item['title']?.toString() ??
+                                    item['id']?.toString() ??
+                                    'Item'),
+                          subtitle:
+                              '${state.replaceAll('_', ' ')}'
+                              '${private ? ' · private' : ''}'
+                              '${item['is_publicly_visible'] == true ? ' · public' : ''}',
+                          trailing: _tab == 0 && state == 'completed'
+                              ? TextButton(
+                                  onPressed: () =>
+                                      _reprocess(item['id'].toString()),
+                                  child: const Text('Process again'),
+                                )
+                              : _tab == 1 && state == 'ready_for_submission'
                               ? TextButton(
                                   onPressed: () async {
                                     await ref
@@ -294,6 +388,11 @@ class _MyUploadsScreenState extends ConsumerState<MyUploadsScreen> {
                                   },
                                   child: const Text('Submit'),
                                 )
+                              : _tab == 1 && editable
+                              ? const Icon(CupertinoIcons.chevron_forward)
+                              : null,
+                          onTap: _tab == 1 && editable
+                              ? () => context.push('/submissions/${item['id']}')
                               : null,
                         );
                       },

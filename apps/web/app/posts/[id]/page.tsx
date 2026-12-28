@@ -1,6 +1,7 @@
 'use client';
 
 import { Comments } from '@/components/Comments';
+import { EngagementBar } from '@/components/EngagementBar';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import type { PostDetail } from '@/lib/types';
@@ -32,6 +33,7 @@ export default function PostPage({ params }: { params: Promise<{ id: string }> }
     <section>
       <h1 className="page-title">{post.title}</h1>
       <p className="page-subtitle">Written post · carousel of {images.length} images</p>
+      <EngagementBar type="post" id={post.id} initialLikeCount={post.like_count ?? 0} initialViewCount={post.view_count ?? 0} initialLiked={post.liked_by_me ?? false} />
       {images.length > 0 && (
         <div className="card fade-in">
           {/* eslint-disable-next-line @next/next/no-img-element */}

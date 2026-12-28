@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_providers.dart';
@@ -353,7 +354,12 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                       _InfoRow(
                         icon: Icons.music_note_outlined,
                         title: (artist['name'] ?? '').toString(),
-                        subtitle: (artist['role'] ?? '').toString(),
+                        subtitle:
+                            (artist['role_label']?.toString() ??
+                            artist['role']?.toString() ??
+                            ''),
+                        onTap: () =>
+                            context.push('/ministers/${artist['id'] ?? ''}'),
                       ),
                   ],
                   if (hostName != null && hostName.isNotEmpty)
@@ -706,35 +712,48 @@ class _ImageSliderState extends State<_ImageSlider>
 }
 
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.icon, required this.title, this.subtitle = ''});
+  const _InfoRow({
+    required this.icon,
+    required this.title,
+    this.subtitle = '',
+    this.onTap,
+  });
 
   final IconData icon;
   final String title;
   final String subtitle;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final row = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: const Color(0xFF757575), size: 20),
+        const SizedBox(width: 20),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (title.isNotEmpty) Text(title, style: _largeWhite),
+              if (subtitle.isNotEmpty) ...[
+                const SizedBox(height: 3),
+                Text(subtitle, style: _smallWhite),
+              ],
+            ],
+          ),
+        ),
+        if (onTap != null)
+          const Icon(
+            Icons.arrow_forward_ios,
+            size: 14,
+            color: Color(0xFF757575),
+          ),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: const Color(0xFF757575), size: 20),
-          const SizedBox(width: 20),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (title.isNotEmpty) Text(title, style: _largeWhite),
-                if (subtitle.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(subtitle, style: _smallWhite),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
+      child: onTap == null ? row : InkWell(onTap: onTap, child: row),
     );
   }
 }

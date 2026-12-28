@@ -47,22 +47,23 @@ class Media extends Model
     public function artists(): BelongsToMany
     {
         return $this->belongsToMany(Artist::class, 'media_artists')
-            ->withPivot(['contribution_role', 'display_order']);
+            ->withPivot(['contribution_role', 'role_label', 'display_order'])
+            ->orderByPivot('display_order');
     }
 
     public function events(): BelongsToMany
     {
-        return $this->belongsToMany(Event::class, 'media_events')->withPivot('role');
+        return $this->belongsToMany(Event::class, 'media_events')->withPivot(['role', 'role_label', 'display_order'])->orderByPivot('display_order');
     }
 
     public function organisations(): BelongsToMany
     {
-        return $this->belongsToMany(Organisation::class, 'media_organisations')->withPivot('role');
+        return $this->belongsToMany(Organisation::class, 'media_organisations')->withPivot(['role', 'role_label', 'display_order'])->orderByPivot('display_order');
     }
 
     public function genres(): BelongsToMany
     {
-        return $this->belongsToMany(Genre::class, 'media_genres')->withPivot('role');
+        return $this->belongsToMany(Genre::class, 'media_genres')->withPivot(['role', 'role_label', 'display_order'])->orderByPivot('display_order');
     }
 
     public function albums(): BelongsToMany

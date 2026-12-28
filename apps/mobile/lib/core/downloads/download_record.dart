@@ -63,6 +63,34 @@ class DownloadRecord {
     kind: kind,
   );
 
+  factory DownloadRecord.fromMap(Map<String, dynamic> map) => DownloadRecord(
+    mediaId: map['media_id']?.toString() ?? '',
+    mode: DownloadMode.values.firstWhere(
+      (m) => m.name == map['mode'],
+      orElse: () => DownloadMode.audio,
+    ),
+    rendition: map['rendition']?.toString() ?? '',
+    localAssetId: map['local_asset_id']?.toString() ?? '',
+    status: DownloadStatus.values.firstWhere(
+      (s) => s.name == map['status'],
+      orElse: () => DownloadStatus.failed,
+    ),
+    bytesReceived: (map['bytes_received'] as num?)?.toInt() ?? 0,
+    totalBytes: (map['total_bytes'] as num?)?.toInt() ?? 0,
+    checksum: map['checksum']?.toString(),
+    createdAt:
+        DateTime.tryParse(map['created_at']?.toString() ?? '') ??
+        DateTime.now().toUtc(),
+    completedAt: map['completed_at'] == null
+        ? null
+        : DateTime.tryParse(map['completed_at'].toString()),
+    lastError: map['last_error']?.toString(),
+    kind: DownloadKind.values.firstWhere(
+      (k) => k.name == map['kind'],
+      orElse: () => DownloadKind.explicit,
+    ),
+  );
+
   /// Serialises to/from SQLite (Drift) in production.
   Map<String, Object?> toMap() => {
     'media_id': mediaId,

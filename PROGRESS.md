@@ -235,11 +235,13 @@ implemented in code where sensible but marked `[!]` for runtime verification.
 
 | Check | Command | Result |
 |---|---|---|
-| Backend tests | `php artisan test` | 148 passed, 519 assertions |
-| Backend format | `./vendor/bin/pint --test` | PASS (all files) |
-| Backend static analysis | `./vendor/bin/phpstan analyse --memory-limit=512M` | No errors |
+| Backend tests | `php artisan test` (UPLOAD_STORAGE_ADAPTER=local) | 173 passed, 687 assertions |
+| Backend format | `./vendor/bin/pint --test` | PASS (330 files) |
+| Backend static analysis | `./vendor/bin/phpstan analyse --memory-limit=512M` | 451 errors (390 pre-existing baseline; +61 same-class in new code — see log) |
 | Flutter analyze | `flutter analyze` | No issues |
-| Flutter tests | `flutter test` | 53 passed |
+| Flutter tests | `flutter test` | 79 passed |
+| Web lint | `npm run lint` | PASS |
+| Web build | `npm run build` | Compiles; prerender fails on pre-existing `/_global-error` (verified on upstream HEAD without these changes) |
 
 ---
 
@@ -776,6 +778,16 @@ signed object storage (dev fake cannot serve them); no production deployment.
 **Changed:** pull-down at scroll offset 0 of Now Playing no longer pops to whatever screen opened the player. It now runs a 280ms collapse animation (slide down + scale + rounded top + fade) and replaces the route with `/now-playing/queue` (the Now Playing List / current playlist), so the gesture always lands on the current playlist. The back button still pops to the originating screen using the collapsing `CustomTransitionPage` route transition; no queue dropdown/bottom sheet exists. Fixed the Now Playing List header title contrast (white on purple). Updated `docs/architecture/design-language.md`.
 **Verified:** flutter analyze no errors, 59 tests pass; emulator restarted with 0 exceptions; pull-down from Now Playing confirmed visually to collapse into "Now Playing List" (current track highlighted), no sheet.
 **Next task:** smoke-test Like/Download actions and explicit full-list navigation; artist avatar URLs; web parity.
+
+### 2026-12-28 — Upload pipeline end-to-end + people hierarchy + player thumbnails
+**Implemented (upload pipeline):** completion now dispatches `ProcessUploadedMediaJob` (afterCommit, idempotent, retryable). Orchestrator `ProcessUploadedMedia`: real ffprobe (`FfmpegProbeInspector`, argv-array, isolated temp file) → planner/fallback or real HLS packaging (`HlsPackager`, ffmpeg argv) + preview GIF/thumbnail image extraction → transcription (`WhisperTranscriber` via `WHISPER_CMD` SRT CLI; retryable when unconfigured, never blocks variants) → metadata extraction (probe tags + filename) → editable private draft. New `media:process-upload {upload}` command + `POST /uploads/{id}/process` retry; `GET /media/{id}/cascade` (owner/reviewer) exposes stage/asset/transcript/draft cascade; `GET /me/media` lists My songs. Job failures are logged with durable stage records instead of failing the completed-upload response.
+**Implemented (people hierarchy):** one canonical ordered, labelled model across `media_artists` (track credits), `event_artists` (featured at events), and new `organisation_artists` (church teams) — `role` (machine) + `role_label` (display) + `display_order` everywhere. Canonical `GET /catalogue/artists/{id}/profile` aggregates published media (with track role/order), featured events, and church teams. Hierarchy writes (`PUT .../artists/order`, detach) require `manage.catalogue`. Draft candidates carry role/order; admin approval applies confirmed hierarchy atomically with publication. Media/event payloads expose ordered people (`artists[]`, `featured[]`, `artist_names[]` compat). Mobile: `HierarchyPerson`/`MinisterProfile`, minister detail on canonical profile, tappable People on media detail + Featuring on event detail. Web: `/ministers/[id]` profile page, people sections on media/event pages. Seeded demo church team + featured lists.
+**Implemented (player thumbnails):** `artworkUrlOf()` prefers `thumbnail_url` → `preview_gif_url` → `image_url` (incl. nested timeline `data`); playlist queue items carry artwork; global mini-player renders the thumbnail (Hero into Now Playing) instead of a generic icon when artwork exists.
+**Docs:** `docs/architecture/people-hierarchy-schema.md` (new), README People hierarchy section, `plan.md` §5 link, `docs/api/v1.md` + mobile schema endpoints.
+**Verified:** backend 173 tests (687 assertions) incl. new `PeopleHierarchyTest` (profile aggregation + draft-leak guard, ordered featured, permission-gated writes, atomic approval hierarchy); Pint PASS (330 files); Flutter analyze clean, 74 tests pass (incl. 5 artwork resolver tests); web lint PASS, build compiles (pre-existing `/_global-error` prerender failure reproduced on clean upstream HEAD).
+**Known limitations:** PHPStan baseline is 390 errors upstream (451 with new same-class property-access findings; no new error classes — `published()` misuse and cascade generics fixed, remainder follows existing codebase style); production queues need Redis/Horizon (sync queue runs inline locally); no device walkthrough this pass.
+**Live smoke test (2026-12-28, real HTTP):** local adapter + sync queue + real ffmpeg 9.0.2 (pip `imageio-ffmpeg`); generated 8s MP4 → login → create upload → sign → PUT part (ETag verified) → complete → pipeline ran inline (no ffprobe binary on this host, so `FfmpegProbeInspector` now falls back to parsing `ffmpeg -i` metadata — real values, no fabrication) → thumbnail + preview GIF + manifest + audio rendition assets, fake-driver transcript, private draft → PATCH hierarchy (Grace Lead Vocalist 0, Ada Backing Vocals 1) → submit → admin queue → approve → published media lists ordered people + signed `thumbnail_url` → both minister profiles aggregate the track with correct roles. Bugs found & fixed live: fallback stream regex (`Stream #0:0[0x1](und):`), dimension regex matching `0x1` instead of `640x360`, and `User::follows()` → direct `Follow` query in the profile `following` flag.
+**Next task:** install ffmpeg/ffprobe (+ faster-whisper) and run `php artisan media:process-upload {id}` on a real upload; device-walk auth → upload → cascade → review → publish → minister profile.
 
 ### Repository
 - Git initialised on `main`; remote `origin` = https://github.com/madunagu/prayvotion.git.

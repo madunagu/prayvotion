@@ -3,6 +3,8 @@ import 'dart:async';
 import '../data/search_repository.dart';
 import '../domain/search_result.dart';
 
+export '../data/search_repository.dart' show SearchOfflineException;
+
 enum SearchStatus { initial, loading, success, error, offline }
 
 class SearchState {
@@ -130,8 +132,6 @@ class SearchController {
     _stateController.close();
   }
 }
-
-class SearchOfflineException implements Exception {}
 
 class AsyncValue {
   const AsyncValue(this.value);

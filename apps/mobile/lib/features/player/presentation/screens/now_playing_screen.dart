@@ -10,7 +10,7 @@ import '../../../../core/downloads/download_record.dart';
 import '../../../../core/playback/playback_controller.dart';
 import '../../../../core/playback/playback_providers.dart';
 import '../../../../core/playback/playback_state.dart';
-import '../../../../core/playback/repeat_mode.dart';
+import '../../../../core/playback/playback_repeat_mode.dart';
 import '../../../../core/playback/unified_media_player.dart';
 import '../../../../core/widgets/app_network_image.dart';
 import '../../../comments/presentation/comments_list.dart';
@@ -54,8 +54,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
   static const Color _bg = Color(0xFF190822);
   static const Color _sheetBg = Color(0xFF210A2B);
   static const Color _pillBg = Color(0xFF331740);
-  static const Color _accent = Color(0xFFE38BE0);
-  static const Color _purpleActive = Color(0xFF8446C9);
   static const Color _textPrimary = Color(0xFFFFF8FF);
   static const Color _textMuted = Color(0xFF9C7AA6);
 
@@ -553,7 +551,8 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
                           position: position,
                           duration: duration,
                           isPlaying: isPlaying,
-                          repeatMode: playback?.repeatMode ?? RepeatMode.off,
+                          repeatMode:
+                              playback?.repeatMode ?? PlaybackRepeatMode.off,
                           mode: mode,
                           quality: quality,
                           onSeek: controller.seek,
@@ -562,13 +561,13 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
                           onPrevious: controller.previous,
                           onRepeat: () {
                             final current =
-                                playback?.repeatMode ?? RepeatMode.off;
-                            final next = current == RepeatMode.off
-                                ? RepeatMode.all
-                                : current == RepeatMode.all
-                                ? RepeatMode.one
-                                : RepeatMode.off;
-                            controller.setRepeatMode(next);
+                                playback?.repeatMode ?? PlaybackRepeatMode.off;
+                            final next = current == PlaybackRepeatMode.off
+                                ? PlaybackRepeatMode.all
+                                : current == PlaybackRepeatMode.all
+                                ? PlaybackRepeatMode.one
+                                : PlaybackRepeatMode.off;
+                            controller.setPlaybackRepeatMode(next);
                           },
                           onModeChanged: controller.setMode,
                           onQuality: () =>
@@ -893,7 +892,7 @@ class _PlayerControls extends StatelessWidget {
   final Duration position;
   final Duration duration;
   final bool isPlaying;
-  final RepeatMode repeatMode;
+  final PlaybackRepeatMode repeatMode;
   final PlaybackMode mode;
   final QualityPreset quality;
   final ValueChanged<Duration> onSeek;
@@ -1010,10 +1009,10 @@ class _PlayerControls extends StatelessWidget {
                 IconButton(
                   onPressed: onRepeat,
                   icon: Icon(
-                    repeatMode == RepeatMode.one
+                    repeatMode == PlaybackRepeatMode.one
                         ? CupertinoIcons.repeat_1
                         : CupertinoIcons.repeat,
-                    color: repeatMode == RepeatMode.off
+                    color: repeatMode == PlaybackRepeatMode.off
                         ? const Color(0xFFFFF8FF)
                         : const Color(0xFFE38BE0),
                     size: 22,

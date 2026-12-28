@@ -20,16 +20,32 @@ class LibraryScreen extends ConsumerStatefulWidget {
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   int _tab = 0; // 0 playlists, 1 downloads, 2 liked, 3 history
   List<DownloadRecord> _downloads = const [];
+  int _downloadBytes = 0;
   static const _tabs = ['Playlists', 'Downloads', 'Liked', 'History'];
 
   @override
   void initState() {
     super.initState();
-    // Downloads are a local in-memory store — no network, so no tab-entry spin.
-    ref.read(downloadManagerProvider).restoredRecords().then((records) {
-      if (mounted) setState(() => _downloads = records);
-    });
+    // Downloads are local (file-backed store) — no network, no tab spin.
+    _loadDownloads();
     ref.read(tabPrefetchProvider).prefetch();
+  }
+
+  Future<void> _loadDownloads() async {
+    final manager = ref.read(downloadManagerProvider);
+    final records = await manager.restoredRecords();
+    final bytes = await manager.totalBytes();
+    if (mounted) {
+      setState(() {
+        _downloads = records;
+        _downloadBytes = bytes;
+      });
+    }
+  }
+
+  Future<void> _deleteDownload(DownloadRecord record) async {
+    await ref.read(downloadManagerProvider).cancel(record);
+    await _loadDownloads();
   }
 
   @override
@@ -72,21 +88,39 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 child: _emptyMessage(context, _tab),
               )
             else if (_tab == 1)
-              SliverList.builder(
-                itemCount: _downloads.length,
-                itemBuilder: (context, index) {
-                  final record = _downloads[index];
-                  return AppListRow(
-                    title: record.mediaId,
-                    subtitle:
-                        '${record.mode.name} · ${record.status.name} · ${record.bytesReceived}/${record.totalBytes}',
-                    leading: Icon(
-                      record.isCompleted
-                          ? CupertinoIcons.check_mark_circled
-                          : CupertinoIcons.arrow_down_circle,
+              SliverList.list(
+                children: [
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: tokens(context).spacingMd,
                     ),
-                  );
-                },
+                    child: Text(
+                      'Storage used by downloads: $_downloadBytes bytes',
+                      style: AppTextStyles.metadata(context),
+                    ),
+                  ),
+                  for (final record in _downloads)
+                    AppListRow(
+                      title: record.mediaId,
+                      subtitle:
+                          '${record.mode.name} · ${record.status.name} · '
+                          '${record.bytesReceived}/${record.totalBytes} bytes'
+                          '${record.lastError != null ? ' · ${record.lastError}' : ''}',
+                      leading: Icon(
+                        record.isCompleted
+                            ? CupertinoIcons.check_mark_circled_solid
+                            : CupertinoIcons.arrow_down_circle,
+                      ),
+                      trailing: CupertinoButton(
+                        padding: EdgeInsets.zero,
+                        onPressed: () => _deleteDownload(record),
+                        child: const Icon(CupertinoIcons.trash),
+                      ),
+                      onTap: record.isCompleted
+                          ? () => context.push('/media/${record.mediaId}')
+                          : null,
+                    ),
+                ],
               )
             else
               SliverList.builder(

@@ -22,10 +22,14 @@ export interface Media {
   is_public: boolean;
   owner_id: string;
   published_at?: string | null;
-  artists?: string[];
+  artists?: HierarchyPerson[];
+  artist_names?: string[];
   events?: string[];
   organisations?: string[];
   genres?: string[];
+  like_count?: number;
+  view_count?: number;
+  liked_by_me?: boolean;
 }
 
 export interface SearchResult {
@@ -75,6 +79,12 @@ export interface ReactionSummary {
   my_reaction: string | null;
 }
 
+export interface EngagementSummary {
+  liked_by_me: boolean;
+  like_count: number;
+  view_count: number;
+}
+
 export interface Comment {
   id: string;
   parent_id?: string | null;
@@ -93,12 +103,65 @@ export interface EventItem {
   ends_at?: string | null;
 }
 
+export interface HierarchyPerson {
+  id: string;
+  name: string;
+  role?: string | null;
+  role_label?: string | null;
+  display_order: number;
+}
+
+export interface MinisterProfile {
+  id: string;
+  name: string;
+  description?: string | null;
+  aliases: string[];
+  counts: { media: number; events_featured: number; church_teams: number };
+  following: boolean;
+  media: Array<{
+    id: string;
+    title: string;
+    description?: string | null;
+    media_type: string;
+    duration_ms?: number | null;
+    published_at?: string | null;
+    role?: string | null;
+    role_label?: string | null;
+    display_order: number;
+    artists?: HierarchyPerson[];
+  }>;
+  events: Array<{
+    id: string;
+    name: string;
+    description?: string | null;
+    starts_at?: string | null;
+    ends_at?: string | null;
+    role?: string | null;
+    role_label?: string | null;
+    display_order: number;
+  }>;
+  organisations: Array<{
+    id: string;
+    name: string;
+    description?: string | null;
+    role?: string | null;
+    role_label?: string | null;
+    display_order: number;
+  }>;
+}
+
 export interface EventDetail extends EventItem {
   attending: boolean;
   attendee_count: number;
   venue_id?: string | null;
   categories: Category[];
   comments: Comment[];
+  like_count?: number;
+  view_count?: number;
+  liked_by_me?: boolean;
+  artists?: HierarchyPerson[];
+  featured?: HierarchyPerson[];
+  organisations?: Array<{ id: string; name: string; role?: string | null; role_label?: string | null; display_order: number }>;
 }
 
 export interface Category {
@@ -137,6 +200,9 @@ export interface PostDetail {
   excerpt?: string | null;
   published_at?: string | null;
   images: PostImage[];
+  like_count?: number;
+  view_count?: number;
+  liked_by_me?: boolean;
 }
 
 export interface ScriptureRef {
@@ -163,6 +229,9 @@ export interface DevotionalDetail {
   image_url?: string | null;
   theme_scriptures: ScriptureRef[];
   prayer_points: PrayerPoint[];
+  like_count?: number;
+  view_count?: number;
+  liked_by_me?: boolean;
 }
 
 export interface FeedItem {

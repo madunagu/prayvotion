@@ -52,8 +52,12 @@ final class UpdateDraft
             ]);
         }
 
-        foreach ($entities as $entity) {
-            SubmissionEntityCandidate::query()->updateOrCreate([
+        // A save redefines the confirmed hierarchy: previously confirmed
+        // candidates not in this payload return to 'suggested'.
+        $confirmedKeys = [];
+        foreach ($entities as $index => $entity) {
+            $role = $entity['role'] ?? $entity['contribution_role'] ?? null;
+            $candidate = SubmissionEntityCandidate::query()->updateOrCreate([
                 'submission_id' => $submission->getKey(),
                 'entity_type' => $entity['entity_type'],
                 'entity_id' => $entity['entity_id'] ?? null,
@@ -61,8 +65,19 @@ final class UpdateDraft
             ], [
                 'confidence' => $entity['confidence'] ?? null,
                 'provenance' => $entity['provenance'] ?? null,
+                'role' => $role,
+                'role_label' => $entity['role_label'] ?? null,
+                'display_order' => (int) ($entity['display_order'] ?? $index),
                 'status' => 'confirmed',
             ]);
+            $confirmedKeys[] = $candidate->getKey();
+        }
+        if ($confirmedKeys !== []) {
+            SubmissionEntityCandidate::query()
+                ->where('submission_id', $submission->getKey())
+                ->where('status', 'confirmed')
+                ->whereNotIn('id', $confirmedKeys)
+                ->update(['status' => 'suggested']);
         }
 
         return $submission->fresh();

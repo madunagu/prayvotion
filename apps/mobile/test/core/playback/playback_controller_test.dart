@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prayvotion/core/playback/fake_media_player.dart';
 import 'package:prayvotion/core/playback/playback_descriptor.dart';
-import 'package:prayvotion/core/playback/repeat_mode.dart';
+import 'package:prayvotion/core/playback/playback_repeat_mode.dart';
 import 'package:prayvotion/core/playback/playback_controller.dart';
 import 'package:prayvotion/core/playback/unified_media_player.dart';
 
@@ -154,7 +154,7 @@ void main() {
     () async {
       await controller.loadQueue([_item('a')]);
       await controller.seek(const Duration(seconds: 42));
-      controller.setRepeatMode(RepeatMode.one);
+      controller.setPlaybackRepeatMode(PlaybackRepeatMode.one);
 
       await controller.handleTrackEnd();
 
@@ -165,7 +165,7 @@ void main() {
 
   test('repeat all wraps to the first track', () async {
     await controller.loadQueue([_item('a'), _item('b')]);
-    controller.setRepeatMode(RepeatMode.all);
+    controller.setPlaybackRepeatMode(PlaybackRepeatMode.all);
     await controller.next();
     expect(controller.state.current?.mediaId, 'b');
     await controller.next();

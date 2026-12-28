@@ -1,6 +1,7 @@
 'use client';
 
 import { Comments } from '@/components/Comments';
+import { EngagementBar } from '@/components/EngagementBar';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import type { DevotionalDetail, ScriptureRef, Category } from '@/lib/types';
@@ -42,6 +43,7 @@ export default function DevotionalPage({ params }: { params: Promise<{ id: strin
     <section>
       <h1 className="page-title">{devotional.title}</h1>
       <p className="page-subtitle">Devotional · themed prayer points with scripture</p>
+      <EngagementBar type="devotional" id={devotional.id} initialLikeCount={devotional.like_count ?? 0} initialViewCount={devotional.view_count ?? 0} initialLiked={devotional.liked_by_me ?? false} />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
         {categories.map((c) => <span key={c.id} className="chip active">{c.name}</span>)}
       </div>

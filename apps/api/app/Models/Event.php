@@ -39,12 +39,14 @@ class Event extends Model
 
     public function artists(): BelongsToMany
     {
-        return $this->belongsToMany(Artist::class, 'event_artists')->withPivot('role');
+        return $this->belongsToMany(Artist::class, 'event_artists')
+            ->withPivot(['role', 'role_label', 'display_order'])
+            ->orderByPivot('display_order');
     }
 
     public function organisations(): BelongsToMany
     {
-        return $this->belongsToMany(Organisation::class, 'event_organisations')->withPivot('role');
+        return $this->belongsToMany(Organisation::class, 'event_organisations')->withPivot(['role', 'role_label', 'display_order'])->orderByPivot('display_order');
     }
 
     public function venue(): BelongsTo

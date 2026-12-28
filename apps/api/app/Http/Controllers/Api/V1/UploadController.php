@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Media\Jobs\ProcessUploadedMediaJob;
 use App\Domain\Uploads\Actions\CancelUpload;
 use App\Domain\Uploads\Actions\CompleteUpload;
 use App\Domain\Uploads\Actions\CreateUploadSession;
 use App\Domain\Uploads\Actions\PrivatePreview;
 use App\Domain\Uploads\Actions\ReconcileUploadState;
 use App\Domain\Uploads\Actions\SignUploadParts;
+use App\Enums\UploadState;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\CompleteUploadRequest;
 use App\Http\Requests\Api\V1\CreateUploadRequest;
@@ -97,6 +99,24 @@ class UploadController extends Controller
         );
 
         return new UploadSessionResource($session);
+    }
+
+    /**
+     * (Re)run the processing pipeline for a completed upload. Idempotent:
+     * succeeded stages are skipped. Owner-only; dispatches the same job the
+     * completion hook uses, so it works on sync and Redis queues alike.
+     */
+    public function process(Request $request, UploadSession $upload): JsonResponse
+    {
+        $this->assertOwner($request, $upload);
+
+        if ($upload->state !== UploadState::Completed) {
+            abort(422, 'Upload must be completed before processing.');
+        }
+
+        ProcessUploadedMediaJob::dispatch($upload->getKey());
+
+        return response()->json(['data' => ['dispatched' => true, 'upload_id' => $upload->getKey()]]);
     }
 
     public function destroy(Request $request, UploadSession $upload): JsonResponse
