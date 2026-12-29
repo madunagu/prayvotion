@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Media;
+use App\Models\MediaAsset;
 use App\Models\MediaProcessingStage;
 use App\Models\MediaSubmission;
+use App\Models\Transcript;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -47,24 +49,27 @@ final class MediaCascadeController extends Controller
             ->latest()
             ->first();
 
-        $assets = $media->mediaAssets()
+        /** @var Collection<int, MediaAsset> $assetModels */
+        $assetModels = $media->mediaAssets()
             ->orderByDesc('created_at')
-            ->get()
-            ->map(fn ($asset): array => [
+            ->get();
+        $assets = $assetModels
+            ->map(fn (MediaAsset $asset): array => [
                 'id' => $asset->getKey(),
                 'type' => $asset->asset_type->value,
-                'status' => $asset->status,
-                'mime_type' => $asset->mime_type,
-                'bitrate' => $asset->bitrate,
-                'width' => $asset->width,
-                'height' => $asset->height,
-                'size_bytes' => $asset->size_bytes,
-                'duration_ms' => $asset->duration_ms,
-                'package_version' => $asset->package_version,
+                'status' => $asset->getAttribute('status'),
+                'mime_type' => $asset->getAttribute('mime_type'),
+                'bitrate' => $asset->getAttribute('bitrate'),
+                'width' => $asset->getAttribute('width'),
+                'height' => $asset->getAttribute('height'),
+                'size_bytes' => $asset->getAttribute('size_bytes'),
+                'duration_ms' => $asset->getAttribute('duration_ms'),
+                'package_version' => $asset->getAttribute('package_version'),
             ])
             ->values()
             ->all();
 
+        /** @var Transcript|null $transcript */
         $transcript = $media->transcripts()->where('is_current', true)->first();
 
         return response()->json(['data' => [
@@ -85,16 +90,16 @@ final class MediaCascadeController extends Controller
             ],
             'transcript' => $transcript === null ? null : [
                 'id' => $transcript->getKey(),
-                'version' => $transcript->version_number,
-                'language' => $transcript->language,
-                'source_type' => $transcript->source_type->value ?? $transcript->source_type,
-                'machine_generated' => $transcript->source_type->value === 'machine',
+                'version' => $transcript->getAttribute('version_number'),
+                'language' => $transcript->getAttribute('language'),
+                'source_type' => $transcript->getAttribute('source_type')->value ?? $transcript->getAttribute('source_type'),
+                'machine_generated' => $transcript->getAttribute('source_type')->value === 'machine',
                 'segments' => $transcript->segments()->count(),
             ],
             'submission' => $submission === null ? null : [
                 'id' => $submission->getKey(),
-                'editorial_status' => $submission->editorial_status->value,
-                'version_number' => $submission->version_number,
+                'editorial_status' => $submission->getAttribute('editorial_status')?->value,
+                'version_number' => $submission->getAttribute('version_number'),
                 'is_publicly_visible' => $submission->isPubliclyVisible(),
                 'rejection_reason' => $submission->rejection_reason,
             ],

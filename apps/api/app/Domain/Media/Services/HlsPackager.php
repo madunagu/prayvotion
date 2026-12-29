@@ -125,7 +125,7 @@ final class HlsPackager
             $args = array_merge($args, [
                 '-vn',
                 '-c:a', 'aac',
-                '-b:a', (string) ((int) ($profile['bitrate'] ?? 96_000)),
+                '-b:a', (string) ((int) $profile['bitrate']),
             ]);
         } else {
             $height = (int) ($profile['height'] ?? $probe->height ?? 720);
@@ -134,7 +134,7 @@ final class HlsPackager
                 '-c:v', 'libx264',
                 '-preset', 'veryfast',
                 '-c:a', 'aac',
-                '-b:v', (string) ((int) ($profile['bitrate'] ?? 1_500_000)),
+                '-b:v', (string) ((int) $profile['bitrate']),
                 '-b:a', '128k',
             ]);
         }

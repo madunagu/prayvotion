@@ -7,7 +7,12 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Discovery\Services\ContentPresentationService;
 use App\Http\Controllers\Controller;
 use App\Models\Artist;
+use App\Models\Event;
+use App\Models\Follow;
+use App\Models\Media;
+use App\Models\Organisation;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,35 +33,41 @@ final class MinisterProfileController extends Controller
     {
         $artist->load('aliases');
 
-        $media = $artist->media()
+        $mediaRows = $artist->media()
             ->with(['artists', 'organisations'])
             ->orderByPivot('display_order')
             ->latest('published_at')
-            ->get()
-            ->filter(fn ($item): bool => $item->isPublic())
+            ->get();
+        /** @var Collection<int, Media> $mediaRows */
+        $media = $mediaRows
+            ->filter(fn (Media $item): bool => $item->isPublic())
             ->values();
 
+        /** @var Collection<int, Event> $events */
         $events = $artist->events()
             ->with(['venue', 'organisations'])
             ->orderByPivot('display_order')
             ->orderBy('starts_at')
             ->get();
 
+        /** @var Collection<int, Organisation> $organisations */
         $organisations = $artist->organisations()
             ->orderByPivot('display_order')
             ->get();
 
         return response()->json(['data' => [
             'id' => $artist->getKey(),
-            'name' => $artist->name,
-            'description' => $artist->description,
+            'name' => $artist->getAttribute('name'),
+            'description' => $artist->getAttribute('description'),
             'aliases' => $artist->aliases->pluck('alias')->values()->all(),
             'counts' => [
                 'media' => $media->count(),
                 'events_featured' => $events->count(),
                 'church_teams' => $organisations->count(),
             ],
-            'media' => $media->map(function ($item): array {
+            'media' => $media->map(function (Media $item): array {
+                /** @var \Illuminate\Support\Collection<int, Artist> $artists */
+                $artists = $item->getAttribute('artists');
                 $pivot = $item->getAttribute('pivot');
                 $role = $pivot instanceof Pivot ? $pivot->getAttribute('contribution_role') : null;
                 $roleLabel = $pivot instanceof Pivot ? $pivot->getAttribute('role_label') : null;
@@ -64,11 +75,11 @@ final class MinisterProfileController extends Controller
 
                 return [
                     'id' => $item->getKey(),
-                    'title' => $item->title,
-                    'description' => $item->description,
-                    'media_type' => $item->media_type,
-                    'duration_ms' => $item->duration_ms,
-                    'published_at' => $item->published_at?->toISOString(),
+                    'title' => $item->getAttribute('title'),
+                    'description' => $item->getAttribute('description'),
+                    'media_type' => $item->getAttribute('media_type'),
+                    'duration_ms' => $item->getAttribute('duration_ms'),
+                    'published_at' => $item->getAttribute('published_at')?->toISOString(),
                     'role' => $role,
                     'role_label' => $roleLabel,
                     'display_order' => $order,
@@ -81,7 +92,9 @@ final class MinisterProfileController extends Controller
                     ])->values()->all(),
                 ];
             })->values()->all(),
-            'events' => $events->map(function ($event): array {
+            'events' => $events->map(function (Event $event): array {
+                /** @var \Illuminate\Support\Collection<int, Artist> $artists */
+                $artists = $event->getAttribute('artists');
                 $pivot = $event->getAttribute('pivot');
                 $role = $pivot instanceof Pivot ? $pivot->getAttribute('role') : null;
                 $roleLabel = $pivot instanceof Pivot ? $pivot->getAttribute('role_label') : null;
@@ -91,10 +104,10 @@ final class MinisterProfileController extends Controller
 
                 return [
                     'id' => $event->getKey(),
-                    'name' => $event->name,
-                    'description' => $event->description,
-                    'starts_at' => $event->starts_at?->toISOString(),
-                    'ends_at' => $event->ends_at?->toISOString(),
+                    'name' => $event->getAttribute('name'),
+                    'description' => $event->getAttribute('description'),
+                    'starts_at' => $event->getAttribute('starts_at')?->toISOString(),
+                    'ends_at' => $event->getAttribute('ends_at')?->toISOString(),
                     'role' => $role,
                     'role_label' => $roleLabel,
                     'display_order' => $order,
@@ -109,7 +122,7 @@ final class MinisterProfileController extends Controller
                     'artists' => $this->peopleOf($event->artists),
                 ];
             })->values()->all(),
-            'organisations' => $organisations->map(function ($org): array {
+            'organisations' => $organisations->map(function (Organisation $org): array {
                 $pivot = $org->getAttribute('pivot');
                 $role = $pivot instanceof Pivot ? $pivot->getAttribute('role') : null;
                 $roleLabel = $pivot instanceof Pivot ? $pivot->getAttribute('role_label') : null;
@@ -125,7 +138,7 @@ final class MinisterProfileController extends Controller
                 ];
             })->values()->all(),
             'following' => $request->user() !== null
-                && \App\Models\Follow::query()
+                && Follow::query()
                     ->where('user_id', $request->user()->getKey())
                     ->where('followable_type', 'artists')
                     ->where('followable_id', $artist->getKey())
@@ -136,12 +149,12 @@ final class MinisterProfileController extends Controller
     /**
      * Ordered, labelled people list for a media/event hierarchy.
      *
-     * @param  Collection<int, Artist>  $people
+     * @param  Collection<int, Model>  $people
      * @return list<array{id: string, name: string, role: ?string, role_label: ?string, display_order: int}>
      */
     private function peopleOf(Collection $people): array
     {
-        return $people->map(function (Artist $person): array {
+        return $people->map(function ($person): array {
             $pivot = $person->getAttribute('pivot');
             $role = null;
             $roleLabel = null;
@@ -154,7 +167,7 @@ final class MinisterProfileController extends Controller
 
             return [
                 'id' => $person->getKey(),
-                'name' => $person->name,
+                'name' => $person->getAttribute('name'),
                 'role' => $role,
                 'role_label' => $roleLabel,
                 'display_order' => $order,

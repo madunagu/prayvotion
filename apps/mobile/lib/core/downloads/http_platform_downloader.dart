@@ -83,7 +83,7 @@ class HttpPlatformDownloader implements PlatformDownloader {
       return file.lengthSync();
     } on DioException catch (error) {
       if (CancelToken.isCancel(error)) {
-        throw error;
+        rethrow;
       }
       // On 416 (range unsatisfiable) the part is already complete.
       if (error.response?.statusCode != 416) rethrow;

@@ -154,6 +154,7 @@ class _PeopleHierarchyEditorState extends ConsumerState<PeopleHierarchyEditor> {
   }
 
   void _onReorderItem(int oldIndex, int newIndex) {
+    if (!widget.enabled) return;
     // onReorderItem already adjusts newIndex for the removed item.
     setState(() {
       final moved = [..._entries];
@@ -420,7 +421,6 @@ class _PeopleHierarchyEditorState extends ConsumerState<PeopleHierarchyEditor> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: _entries.length,
-            onReorderItem: widget.enabled ? _onReorderItem : (_, _) {},
             itemBuilder: (context, index) {
               final entry = _entries[index];
               return AppCard(
@@ -470,6 +470,7 @@ class _PeopleHierarchyEditorState extends ConsumerState<PeopleHierarchyEditor> {
                 ),
               );
             },
+            onReorder: _onReorderItem,
           ),
       ],
     );

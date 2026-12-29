@@ -12,9 +12,11 @@ use App\Enums\ReviewDecision;
 use App\Models\Media;
 use App\Models\MediaSubmission;
 use App\Models\SearchIndexOutbox;
+use App\Models\SubmissionEntityCandidate;
 use App\Models\SubmissionReview;
 use App\Models\SubmissionRevisionRequest;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -162,33 +164,36 @@ final class ReviewSubmission
         $organisations = [];
         $events = [];
         $index = 0;
+        /** @var Collection<int, SubmissionEntityCandidate> $confirmed */
         foreach ($confirmed as $candidate) {
             $pivot = [
-                'role' => $candidate->role,
-                'role_label' => $candidate->role_label,
-                'display_order' => (int) ($candidate->display_order ?? $index),
+                'role' => $candidate->getAttribute('role'),
+                'role_label' => $candidate->getAttribute('role_label'),
+                'display_order' => (int) ($candidate->getAttribute('display_order') ?? $index),
             ];
-            match ($candidate->entity_type) {
-                'artists' => $artists[$candidate->entity_id] = [
+            match ($candidate->getAttribute('entity_type')) {
+                'artists' => $artists[$candidate->getAttribute('entity_id')] = [
                     'contribution_role' => $pivot['role'],
                     'role_label' => $pivot['role_label'],
                     'display_order' => $pivot['display_order'],
                 ],
-                'organisations' => $organisations[$candidate->entity_id] = $pivot,
-                'events' => $events[$candidate->entity_id] = $pivot,
+                'organisations' => $organisations[$candidate->getAttribute('entity_id')] = $pivot,
+                'events' => $events[$candidate->getAttribute('entity_id')] = $pivot,
                 default => null,
             };
             $index++;
         }
 
-        if ($artists !== []) {
-            $submission->media->artists()->sync($artists);
+        /** @var Media|null $media */
+        $media = $submission->media;
+        if ($artists !== [] && $media !== null) {
+            $media->artists()->sync($artists);
         }
-        if ($organisations !== []) {
-            $submission->media->organisations()->sync($organisations);
+        if ($organisations !== [] && $media !== null) {
+            $media->organisations()->sync($organisations);
         }
-        if ($events !== []) {
-            $submission->media->events()->sync($events);
+        if ($events !== [] && $media !== null) {
+            $media->events()->sync($events);
         }
     }
 

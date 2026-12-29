@@ -9,6 +9,7 @@ use App\Models\Artist;
 use App\Models\Event;
 use App\Models\Media;
 use App\Models\Organisation;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -55,7 +56,10 @@ final class PeopleHierarchyController extends Controller
         $sync = $this->validatedPeople($request, 'contribution_role');
         $this->syncPeople($media->artists(), $sync, 'contribution_role');
 
-        return response()->json(['data' => $media->fresh()->artists()->get()->map(fn (Artist $a): array => $this->person($a))->values()->all()]);
+        /** @var Collection<int, Artist> $people */
+        $people = $media->fresh()->artists()->get();
+
+        return response()->json(['data' => $people->map(fn (Artist $a): array => $this->person($a))->values()->all()]);
     }
 
     public function detachEventArtist(Event $event, Artist $artist): JsonResponse
@@ -127,7 +131,7 @@ final class PeopleHierarchyController extends Controller
 
         return [
             'id' => $artist->getKey(),
-            'name' => $artist->name,
+            'name' => $artist->getAttribute('name'),
             'role' => $pivot?->getAttribute('contribution_role') ?? $pivot?->getAttribute('role'),
             'role_label' => $pivot?->getAttribute('role_label'),
             'display_order' => (int) ($pivot?->getAttribute('display_order') ?? 0),
@@ -137,12 +141,18 @@ final class PeopleHierarchyController extends Controller
     /** @return list<array{id: string, name: string, role: ?string, role_label: ?string, display_order: int}> */
     private function eventArtists(Event $event): array
     {
-        return $event->artists()->get()->map(fn (Artist $a): array => $this->person($a))->values()->all();
+        /** @var Collection<int, Artist> $people */
+        $people = $event->artists()->get();
+
+        return $people->map(fn (Artist $a): array => $this->person($a))->values()->all();
     }
 
     /** @return list<array{id: string, name: string, role: ?string, role_label: ?string, display_order: int}> */
     private function teamOf(Organisation $organisation): array
     {
-        return $organisation->artists()->get()->map(fn (Artist $a): array => $this->person($a))->values()->all();
+        /** @var Collection<int, Artist> $people */
+        $people = $organisation->artists()->get();
+
+        return $people->map(fn (Artist $a): array => $this->person($a))->values()->all();
     }
 }

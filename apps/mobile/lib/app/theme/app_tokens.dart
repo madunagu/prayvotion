@@ -151,7 +151,7 @@ abstract final class AppAccents {
   }
 
   static Color forCard(int tabIndex, int index) {
-    final list = tabLists[index % tabLists.length];
+    final list = tabLists[tabIndex % tabLists.length];
     return list[index % list.length];
   }
 }

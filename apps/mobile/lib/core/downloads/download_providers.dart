@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'download_manager.dart';
 import 'download_task_store.dart';
-import 'http_platform_downloader.dart';
+// import 'http_platform_downloader.dart';
 import 'platform_downloader.dart';
 import 'preferences_download_task_store.dart';
 
