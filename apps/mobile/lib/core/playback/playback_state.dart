@@ -1,5 +1,5 @@
 import 'playback_descriptor.dart';
-import 'repeat_mode.dart';
+import 'playback_repeat_mode.dart';
 import 'unified_media_player.dart';
 
 /// Immutable, UI-facing state. There is exactly one of these per app.
@@ -10,7 +10,7 @@ class PlaybackState {
   final PlaybackMode mode;
   final QualityPreset quality;
   final double speed;
-  final RepeatMode repeatMode;
+  final PlaybackRepeatMode repeatMode;
   final bool shuffle;
   final bool dataSaver;
   final PlaybackDescriptor? descriptor;
@@ -22,7 +22,7 @@ class PlaybackState {
     required this.mode,
     required this.quality,
     this.speed = 1.0,
-    this.repeatMode = RepeatMode.off,
+    this.repeatMode = PlaybackRepeatMode.off,
     this.shuffle = false,
     this.dataSaver = false,
     this.descriptor,

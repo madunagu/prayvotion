@@ -71,6 +71,26 @@ cd apps/mobile && flutter test         # unit/widget tests
 Infrastructure-dependent (Postgres/PostGIS, S3, Meilisearch, ffmpeg) and
 physical-device playback tests are documented but require external services/devices.
 
+## People hierarchy
+
+Every surface involving people is an **ordered list of people with labelled
+roles**, backed by one canonical person model (`artists`, shown as *Ministers*):
+
+- **On a track** (`media_artists`): ministers/singers credited on the song,
+  ordered by `display_order`, each with a machine `contribution_role` and a
+  display `role_label` (e.g. Lead Vocalist).
+- **Featured at events** (`event_artists`): the people featured at an event,
+  ordered and labelled the same way.
+- **Church teams** (`organisation_artists`): the team of a church/
+  organisation, ordered and labelled (e.g. Worship Leader).
+
+Browsing a minister aggregates everything linked to them via
+`GET /api/v1/catalogue/artists/{id}/profile` — songs/videos (with their track
+role), featured events, and church teams — published media only. Upload
+drafts confirm people as entity candidates; admin approval applies the
+confirmed hierarchy atomically with publication. Full schema:
+[`docs/architecture/people-hierarchy-schema.md`](docs/architecture/people-hierarchy-schema.md).
+
 ## Ground rules
 
 Uploads are never public. Authorization is enforced server-side in policies/services.
@@ -78,6 +98,8 @@ Originals are immutable and private. Public search/playback only ever expose app
 content. See `AGENTS.md` for the full list.
 
 ## Implementation status
+
+People hierarchy (tracks/events/church teams), upload→processing→draft→review pipeline (including admin review queue + mobile My Uploads cascade), and the Flutter foundations are complete and verified where noted below.
 
 Phase 0 (bootstrap), Phase 2 (identity/permissions), Phase 3 (catalogue), Phase 4
 (upload orchestration & private storage), Phase 5 (media processing & transcription),

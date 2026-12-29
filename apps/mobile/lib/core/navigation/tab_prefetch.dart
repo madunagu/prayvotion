@@ -98,13 +98,9 @@ class TabPrefetchController {
       }
     }
 
-    if (!await safe(() async => await _api.isAuthenticated, false)) {
-      // A failed login must not discard public endpoints (timeline/categories).
-      await safe(() async {
-        await _api.login(devDemoEmail, devDemoPassword);
-        return true;
-      }, false);
-    }
+    // No silent demo login: guests browse public endpoints; personalised
+    // sections degrade to empty until the user signs in (see /auth). The
+    // token was restored at bootstrap by AuthSession; hasToken is sync.
     final results = await Future.wait<dynamic>([
       safe(() => _api.timeline(page: 1, limit: 30), const <dynamic>[]),
       safe(() => _api.allCategories(), const <dynamic>[]),

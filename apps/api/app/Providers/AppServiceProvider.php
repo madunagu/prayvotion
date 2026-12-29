@@ -6,14 +6,16 @@ namespace App\Providers;
 
 use App\Domain\Media\Contracts\FfprobeInspector;
 use App\Domain\Media\Contracts\PreviewGifGenerator;
-use App\Domain\Media\Services\FakeFfprobeInspector;
 use App\Domain\Media\Services\FakePreviewGifGenerator;
 use App\Domain\Media\Services\FfmpegPreviewGifGenerator;
+use App\Domain\Media\Services\FfmpegProbeInspector;
+use App\Domain\Media\Services\HlsPackager;
 use App\Domain\Media\Services\MediaValidator;
 use App\Domain\Search\Adapters\FakeSearchIndex;
 use App\Domain\Search\Contracts\SearchIndex;
 use App\Domain\Transcription\Contracts\Transcriber;
 use App\Domain\Transcription\Services\FakeTranscriber;
+use App\Domain\Transcription\Services\WhisperTranscriber;
 use App\Domain\Uploads\Adapters\FakeStorageAdapter;
 use App\Domain\Uploads\Adapters\LocalObjectStorageAdapter;
 use App\Domain\Uploads\Adapters\S3StorageAdapter;
@@ -78,14 +80,35 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(SearchIndex::class, static fn (): SearchIndex => new FakeSearchIndex(
             persist: (bool) config('search.fake_persist', false),
         ));
-        $this->app->bind(FfprobeInspector::class, FakeFfprobeInspector::class);
+        // Real ffprobe by default (FFPROBE_PATH); tests bind the fake
+        // explicitly when they register ProbeResults.
+        $this->app->bind(FfprobeInspector::class, static function ($app): FfprobeInspector {
+            return new FfmpegProbeInspector(
+                $app->make(StorageAdapter::class),
+                (string) config('media.ffprobe_path', 'ffprobe'),
+            );
+        });
+        $this->app->singleton(HlsPackager::class, static fn ($app): HlsPackager => new HlsPackager(
+            $app->make(StorageAdapter::class),
+            (string) config('media.ffmpeg_path', 'ffmpeg'),
+        ));
         $this->app->bind(
             PreviewGifGenerator::class,
             config('media.preview_gif_driver') === 'fake'
                 ? FakePreviewGifGenerator::class
                 : FfmpegPreviewGifGenerator::class,
         );
-        $this->app->bind(Transcriber::class, FakeTranscriber::class);
+        $this->app->bind(Transcriber::class, static function ($app): Transcriber {
+            if (config('media.transcription_driver') === 'fake') {
+                return new FakeTranscriber;
+            }
+
+            return new WhisperTranscriber(
+                whisperCmd: config('media.whisper_cmd'),
+                modelName: (string) config('media.whisper_model', 'faster-whisper'),
+                modelVersion: (string) config('media.whisper_model_version', 'local'),
+            );
+        });
         $this->app->singleton(MediaValidator::class, static fn (): MediaValidator => new MediaValidator(
             maxDurationMs: 24 * 60 * 60 * 1000,
             maxSizeBytes: (int) config('uploads.max_file_size_bytes'),

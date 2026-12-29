@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_tokens.dart';
@@ -31,6 +32,7 @@ class _CommentsListState extends ConsumerState<CommentsList> {
   String _status = 'loading';
   String _error = '';
   final _controller = TextEditingController();
+  String? _replyToId;
   final Map<String, Map<String, int>> _countOverrides = {};
   final Map<String, String?> _mineOverrides = {};
 
@@ -84,7 +86,13 @@ class _CommentsListState extends ConsumerState<CommentsList> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.id.isNotEmpty) _load();
+  }
+
+  @override
+  void didUpdateWidget(CommentsList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.id != widget.id && widget.id.isNotEmpty) _load();
   }
 
   @override
@@ -122,17 +130,78 @@ class _CommentsListState extends ConsumerState<CommentsList> {
     try {
       await ref
           .read(apiClientProvider)
-          .addComment(widget.type, widget.id, body);
+          .addComment(widget.type, widget.id, body, parentId: _replyToId);
       _controller.clear();
+      if (mounted) setState(() => _replyToId = null);
       await _load();
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     }
   }
 
+  Widget _commentCard(Comment comment, {bool isReply = false}) {
+    final t = tokens(context);
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: t.spacingSm,
+        left: isReply ? t.spacingLg : 0,
+      ),
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              comment.authorName ?? 'User',
+              style: AppTextStyles.section(context),
+            ),
+            const SizedBox(height: 4),
+            Text(comment.body, style: AppTextStyles.body(context)),
+            if (!isReply)
+              Row(
+                children: [
+                  if (comment.replyCount > 0)
+                    Text(
+                      '${comment.replyCount} replies',
+                      style: AppTextStyles.metadata(context),
+                    ),
+                  const Spacer(),
+                  CupertinoButton(
+                    padding: EdgeInsets.zero,
+                    onPressed: () => setState(() => _replyToId = comment.id),
+                    child: const Text('Reply'),
+                  ),
+                ],
+              ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final entry in _reactionIcons.entries)
+                  InputChip(
+                    selected: _mineFor(comment) == entry.key,
+                    showCheckmark: false,
+                    avatar: Icon(entry.value, size: 14),
+                    label: Text(
+                      (_countsFor(comment)[entry.key] ?? 0) > 0
+                          ? '${entry.key} ${_countsFor(comment)[entry.key]}'
+                          : entry.key,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    onSelected: (_) => _react(comment, entry.key),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = tokens(context);
+    if (widget.id.isEmpty) return const SizedBox.shrink();
     return Material(
       type: MaterialType.transparency,
       child: Column(
@@ -141,69 +210,55 @@ class _CommentsListState extends ConsumerState<CommentsList> {
           AppSectionHeader(title: 'Comments'),
           if (_status == 'loading')
             const Center(child: CircularProgressIndicator.adaptive()),
-          if (_status == 'error')
-            Text(_error, style: const TextStyle(color: Colors.red)),
+          if (_status == 'error') ...[
+            Text(
+              _error,
+              style: TextStyle(
+                color: CupertinoColors.destructiveRed.resolveFrom(context),
+              ),
+            ),
+            CupertinoButton(onPressed: _load, child: const Text('Retry')),
+          ],
           if (_status == 'success' && _comments.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 12),
               child: Text('No comments yet. Be the first to share.'),
             ),
-          for (final comment in _comments)
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    comment.authorName ?? 'User',
-                    style: AppTextStyles.section(context),
-                  ),
-                  SizedBox(height: 4),
-                  Text(comment.body, style: AppTextStyles.body(context)),
-                  if (comment.replyCount > 0)
-                    Text(
-                      '${comment.replyCount} replies',
-                      style: AppTextStyles.metadata(context),
-                    ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      for (final entry in _reactionIcons.entries)
-                        InputChip(
-                          selected: _mineFor(comment) == entry.key,
-                          showCheckmark: false,
-                          avatar: Icon(entry.value, size: 14),
-                          label: Text(
-                            (_countsFor(comment)[entry.key] ?? 0) > 0
-                                ? '${entry.key} ${_countsFor(comment)[entry.key]}'
-                                : entry.key,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          onSelected: (_) => _react(comment, entry.key),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
+          for (final comment in _comments) ...[
+            _commentCard(comment),
+            for (final reply in comment.replies)
+              _commentCard(reply, isReply: true),
+          ],
+          if (_replyToId != null)
+            Row(
+              children: [
+                Text('Replying…', style: AppTextStyles.metadata(context)),
+                CupertinoButton(
+                  padding: EdgeInsets.zero,
+                  onPressed: () => setState(() => _replyToId = null),
+                  child: const Text('Cancel reply'),
+                ),
+              ],
             ),
           SizedBox(height: t.spacingSm),
-          // Row(
-          //   children: [
-          //     Expanded(
-          //       child: CupertinoTextField(
-          //         controller: _controller,
-          //         placeholder: 'Add a comment',
-          //         maxLines: 2,
-          //       ),
-          //     ),
-          //     SizedBox(width: t.spacingSm),
-          //     CupertinoButton.filled(
-          //       onPressed: _submit,
-          //       child: const Icon(CupertinoIcons.arrow_up),
-          //     ),
-          //   ],
-          // ),
+          Row(
+            children: [
+              Expanded(
+                child: CupertinoTextField(
+                  controller: _controller,
+                  placeholder: _replyToId != null
+                      ? 'Write a reply'
+                      : 'Add a comment',
+                  maxLines: 2,
+                ),
+              ),
+              SizedBox(width: t.spacingSm),
+              CupertinoButton.filled(
+                onPressed: _submit,
+                child: const Icon(CupertinoIcons.arrow_up),
+              ),
+            ],
+          ),
         ],
       ),
     );

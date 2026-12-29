@@ -7,6 +7,7 @@ import '../../app/theme/app_tokens.dart';
 import '../navigation/tab_prefetch.dart';
 import '../playback/playback_providers.dart';
 import '../playback/playback_state.dart';
+import 'app_network_image.dart';
 
 const _destinations = [
   NavDestination(
@@ -86,18 +87,12 @@ class _AppShellState extends ConsumerState<AppShell> {
     final visible = data.loaded
         ? _destinations.where((d) => data.hasContent(d.branchIndex)).toList()
         : List<NavDestination>.from(_destinations);
-    if (visible.length < 2) {
-      for (final fallback in [
-        TabIndex.search,
-        TabIndex.home,
-        TabIndex.profile,
-      ]) {
-        if (visible.length >= 2) break;
-        if (!visible.any((d) => d.branchIndex == fallback)) {
-          visible.add(
-            _destinations.firstWhere((d) => d.branchIndex == fallback),
-          );
-        }
+    // Home, Search and Profile are always reachable: home/search are the
+    // public entry points, and Profile is where guests sign in (plan §1.2).
+    // Hiding Profile for empty/guest data would lock guests out of auth.
+    for (final always in [TabIndex.home, TabIndex.search, TabIndex.profile]) {
+      if (!visible.any((d) => d.branchIndex == always)) {
+        visible.add(_destinations.firstWhere((d) => d.branchIndex == always));
       }
     }
     visible.sort((a, b) => a.branchIndex.compareTo(b.branchIndex));
@@ -196,8 +191,20 @@ class _MiniPlayer extends ConsumerWidget {
               minTileHeight: t.tileMinHeight,
               leading: Hero(
                 tag: 'artwork-${playback.current?.mediaId}',
-                child: CircleAvatar(
-                  child: Icon(CupertinoIcons.music_albums, size: 18),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child:
+                        (playback.current?.artworkUrl.trim().isNotEmpty ??
+                            false)
+                        ? AppNetworkImage(
+                            url: playback.current!.artworkUrl.trim(),
+                            fallbackIcon: CupertinoIcons.music_albums,
+                          )
+                        : const Icon(CupertinoIcons.music_albums, size: 28),
+                  ),
                 ),
               ),
               title: Text(playback.current?.title ?? ''),

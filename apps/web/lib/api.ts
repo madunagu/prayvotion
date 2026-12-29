@@ -7,7 +7,9 @@ import type {
   CatalogueEntity,
   Category,
   Comment,
+  EngagementSummary,
   EventDetail,
+  MinisterProfile,
   EventItem,
   ReactionSummary,
   FeedItem,
@@ -117,8 +119,22 @@ export const api = {
     request<{ data: ReactionSummary }>(`/comments/${commentId}/reactions`, { method: 'POST', body: JSON.stringify({ reaction }) }).then((r) => r.data),
 
   // catalogue
+  ministerProfile: (id: string) =>
+    request<{ data: MinisterProfile }>(`/catalogue/artists/${id}/profile`).then((r) => r.data),
   catalogue: (type: string, q?: string) =>
     request<{ data: CatalogueEntity[] }>(`/catalogue/${type}${q ? `?q=${encodeURIComponent(q)}` : ''}`).then((r) => r.data),
+
+  // engagement (unified likes/view counts for media, events, posts, devotionals)
+  toggleContentLike: (type: string, id: string) =>
+    request<{ data: EngagementSummary }>(`/engagement/${type}/${id}/like`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }).then((r) => r.data),
+  recordContentView: (type: string, id: string) =>
+    request<{ data: EngagementSummary }>(`/engagement/${type}/${id}/view`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }).then((r) => r.data),
 
   // library
   playlists: () => request<{ data: Playlist[] }>('/playlists').then((r) => r.data),

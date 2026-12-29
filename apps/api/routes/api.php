@@ -20,9 +20,12 @@ use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\LibraryController;
 use App\Http\Controllers\Api\V1\LocalDevMediaController;
 use App\Http\Controllers\Api\V1\LocalObjectStorageController;
+use App\Http\Controllers\Api\V1\MediaCascadeController;
 use App\Http\Controllers\Api\V1\MediaController;
 use App\Http\Controllers\Api\V1\MediaLinkController;
 use App\Http\Controllers\Api\V1\MetricsController;
+use App\Http\Controllers\Api\V1\MinisterProfileController;
+use App\Http\Controllers\Api\V1\PeopleHierarchyController;
 use App\Http\Controllers\Api\V1\PlaybackController;
 use App\Http\Controllers\Api\V1\PlaylistController;
 use App\Http\Controllers\Api\V1\SearchController;
@@ -66,6 +69,7 @@ Route::middleware(['request.id', ResolveApiUser::class])->prefix('v1')->group(fu
     Route::prefix('catalogue')->group(function (): void {
         Route::get('/{type}', [CatalogueController::class, 'index']);
         Route::get('/{type}/duplicates', [CatalogueController::class, 'duplicates'])->middleware('auth:sanctum');
+        Route::get('/artists/{artist}/profile', MinisterProfileController::class)->whereUlid('artist');
         Route::get('/{type}/{id}', [CatalogueController::class, 'show']);
 
         Route::middleware('auth:sanctum')->group(function (): void {
@@ -81,6 +85,8 @@ Route::middleware(['request.id', ResolveApiUser::class])->prefix('v1')->group(fu
     Route::get('/media/{media}/transcript', [TranscriptController::class, 'show'])->whereUlid('media')->middleware('auth:sanctum');
     Route::get('/media/{media}/playback', [PlaybackController::class, 'show'])->whereUlid('media');
     Route::get('/media/{media}/download', [DownloadController::class, 'show'])->whereUlid('media')->middleware('auth:sanctum');
+    Route::get('/media/{media}/cascade', MediaCascadeController::class)->whereUlid('media')->middleware('auth:sanctum');
+    Route::get('/me/media', [MediaController::class, 'mine'])->middleware('auth:sanctum');
 
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('/events/attending', [BrowseController::class, 'attending']);
@@ -109,6 +115,7 @@ Route::middleware(['request.id', ResolveApiUser::class])->prefix('v1')->group(fu
         Route::get('/uploads/{upload}/state', [UploadController::class, 'state'])->whereUlid('upload');
         Route::post('/uploads/{upload}/sign', [UploadController::class, 'sign'])->whereUlid('upload');
         Route::post('/uploads/{upload}/complete', [UploadController::class, 'complete'])->whereUlid('upload');
+        Route::post('/uploads/{upload}/process', [UploadController::class, 'process'])->whereUlid('upload');
         Route::post('/uploads/{upload}/preview', [UploadController::class, 'preview'])->whereUlid('upload');
         Route::delete('/uploads/{upload}', [UploadController::class, 'destroy'])->whereUlid('upload');
 
@@ -155,6 +162,11 @@ Route::middleware(['request.id', ResolveApiUser::class])->prefix('v1')->group(fu
 
         Route::post('/media/{media}/links/{relation}', [MediaLinkController::class, 'attach'])->whereUlid('media');
         Route::delete('/media/{media}/links/{relation}/{entityId}', [MediaLinkController::class, 'detach'])->whereUlid('media');
+        Route::put('/media/{media}/artists/order', [PeopleHierarchyController::class, 'setMediaArtists'])->whereUlid('media');
+        Route::put('/events/{event}/artists/order', [PeopleHierarchyController::class, 'setEventArtists'])->whereUlid('event');
+        Route::delete('/events/{event}/artists/{artist}', [PeopleHierarchyController::class, 'detachEventArtist'])->whereUlid('event')->whereUlid('artist');
+        Route::put('/organisations/{organisation}/artists/order', [PeopleHierarchyController::class, 'setOrganisationTeam'])->whereUlid('organisation');
+        Route::delete('/organisations/{organisation}/artists/{artist}', [PeopleHierarchyController::class, 'detachTeamMember'])->whereUlid('organisation')->whereUlid('artist');
 
         Route::prefix('admin')->group(function (): void {
             // Review queue with approve/reject/revision (server-side guarded).

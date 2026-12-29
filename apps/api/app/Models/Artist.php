@@ -27,11 +27,22 @@ class Artist extends Model
     public function media(): BelongsToMany
     {
         return $this->belongsToMany(Media::class, 'media_artists')
-            ->withPivot(['contribution_role', 'display_order']);
+            ->withPivot(['contribution_role', 'role_label', 'display_order'])
+            ->orderByPivot('display_order');
     }
 
     public function events(): BelongsToMany
     {
-        return $this->belongsToMany(Event::class, 'event_artists')->withPivot('role');
+        return $this->belongsToMany(Event::class, 'event_artists')
+            ->withPivot(['role', 'role_label', 'display_order'])
+            ->orderByPivot('display_order');
+    }
+
+    /** Church teams this person serves on, ordered (hierarchy). */
+    public function organisations(): BelongsToMany
+    {
+        return $this->belongsToMany(Organisation::class, 'organisation_artists')
+            ->withPivot(['role', 'role_label', 'display_order'])
+            ->orderByPivot('display_order');
     }
 }

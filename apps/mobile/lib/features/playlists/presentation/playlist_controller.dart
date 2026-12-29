@@ -15,6 +15,12 @@ class PlaylistController {
   final StreamController<List<Playlist>> _controller =
       StreamController<List<Playlist>>.broadcast();
 
+  // Monotonic suffix: rapid successive adds can share a microsecond
+  // timestamp, and colliding track ids would corrupt reorder/remove.
+  int _idCounter = 0;
+  String _nextId() =>
+      '${DateTime.now().microsecondsSinceEpoch}-${_idCounter++}';
+
   List<Playlist> _playlists = [];
   List<Playlist> get playlists => List.unmodifiable(_playlists);
   Stream<List<Playlist>> get stream => _controller.stream;
@@ -24,10 +30,7 @@ class PlaylistController {
   }
 
   Playlist create(String title) {
-    final playlist = Playlist(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      title: title,
-    );
+    final playlist = Playlist(id: _nextId(), title: title);
     _playlists = [..._playlists, playlist];
     _emit();
     return playlist;
@@ -40,7 +43,7 @@ class PlaylistController {
     if (playlist.tracks.any((t) => t.mediaId == mediaId)) return;
 
     final track = PlaylistTrack(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      id: _nextId(),
       mediaId: mediaId,
       position: playlist.tracks.length + 1,
     );

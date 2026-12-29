@@ -25,9 +25,10 @@ class SearchResult {
   });
 
   factory SearchResult.fromJson(Map<String, dynamic> json) => SearchResult(
-    type: json['type'] as String,
-    id: json['id'] as String,
-    title: json['title'] as String,
+    type: json['type']?.toString() ?? 'media',
+    // Server hits carry the media id in `id` (see SearchController payload).
+    id: (json['id'] ?? json['media_id'] ?? '').toString(),
+    title: (json['title'] ?? 'Untitled').toString(),
     excerpt: json['excerpt'] as String?,
     matchType: json['match_type'] as String? ?? 'exact',
     start: json['start_ms'] == null

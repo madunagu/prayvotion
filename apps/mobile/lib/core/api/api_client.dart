@@ -53,7 +53,12 @@ class ApiClient {
     }
   }
 
-  Future<bool> get isAuthenticated async => (_token ?? '').isNotEmpty;
+  /// Synchronous session check (token loaded at bootstrap via [loadToken]).
+  bool get hasToken => _token != null && _token!.isNotEmpty;
+
+  String? get token => _token;
+
+  Future<bool> get isAuthenticated async => hasToken;
 
   Future<T> _get<T>(String path, {Map<String, dynamic>? query}) async {
     try {
@@ -61,7 +66,7 @@ class ApiClient {
       return response.data as T;
     } on DioException catch (error) {
       throw ApiException(
-        error.response?.data?['message'] as String? ?? _networkMessage(error),
+        _serverMessage(error),
         error.response?.statusCode ?? 0,
       );
     }
@@ -73,7 +78,19 @@ class ApiClient {
       return response.data as T;
     } on DioException catch (error) {
       throw ApiException(
-        error.response?.data?['message'] as String? ?? _networkMessage(error),
+        _serverMessage(error),
+        error.response?.statusCode ?? 0,
+      );
+    }
+  }
+
+  Future<T> _put<T>(String path, Object body) async {
+    try {
+      final response = await _dio.put<T>(path, data: body);
+      return response.data as T;
+    } on DioException catch (error) {
+      throw ApiException(
+        _serverMessage(error),
         error.response?.statusCode ?? 0,
       );
     }
@@ -85,7 +102,7 @@ class ApiClient {
       return response.data as T;
     } on DioException catch (error) {
       throw ApiException(
-        error.response?.data?['message'] as String? ?? _networkMessage(error),
+        _serverMessage(error),
         error.response?.statusCode ?? 0,
       );
     }
@@ -97,10 +114,28 @@ class ApiClient {
       return response.data as T;
     } on DioException catch (error) {
       throw ApiException(
-        error.response?.data?['message'] as String? ?? _networkMessage(error),
+        _serverMessage(error),
         error.response?.statusCode ?? 0,
       );
     }
+  }
+
+  /// Laravel `{message, errors}` envelope → a single readable line.
+  String _serverMessage(DioException error) {
+    final data = error.response?.data;
+    if (data is Map) {
+      final errors = data['errors'];
+      if (errors is Map && errors.isNotEmpty) {
+        final first = errors.values.first;
+        if (first is List && first.isNotEmpty) return first.first.toString();
+      }
+      final message = data['message']?.toString();
+      if (message != null && message.isNotEmpty) return message;
+    }
+    if (error.response?.statusCode == 401) {
+      return 'Please sign in to continue.';
+    }
+    return _networkMessage(error);
   }
 
   String _networkMessage(DioException error) => switch (error.type) {
@@ -114,15 +149,31 @@ class ApiClient {
   Future<Map<String, dynamic>> health() =>
       _get<Map<String, dynamic>>('/health').then((v) => v);
 
+  Future<Map<String, dynamic>> _authenticate(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    final data = await _post<Map<String, dynamic>>(path, body);
+    final token = (data['data'] as Map?)?['token'] as String?;
+    await saveToken(token);
+    return data;
+  }
+
+  /// Returns the full envelope; callers read `data.user` / `data.token`.
   Future<Map<String, dynamic>> login(String email, String password) =>
-      _post<Map<String, dynamic>>('/auth/login', {
-        'email': email,
-        'password': password,
-      }).then((data) async {
-        final token = (data['data'] as Map?)?['token'] as String?;
-        await saveToken(token);
-        return data;
-      });
+      _authenticate('/auth/login', {'email': email, 'password': password});
+
+  /// Register mirrors `RegisterRequest`: password confirmation is required.
+  Future<Map<String, dynamic>> register(
+    String name,
+    String email,
+    String password,
+  ) => _authenticate('/auth/register', {
+    'name': name,
+    'email': email,
+    'password': password,
+    'password_confirmation': password,
+  });
 
   Future<List<dynamic>> timeline({
     int page = 1,
@@ -202,8 +253,11 @@ class ApiClient {
   ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
 
   Future<void> logout() async {
-    await _post('/auth/logout', const {});
-    await saveToken(null);
+    try {
+      await _post('/auth/logout', const {});
+    } finally {
+      await saveToken(null);
+    }
   }
 
   // --- catalogue / people ---
@@ -212,6 +266,18 @@ class ApiClient {
         '/catalogue/$type',
         query: q == null || q.isEmpty ? null : {'q': q},
       ).then((v) => _listFromEnvelope(v['data']));
+
+  Future<Map<String, dynamic>> catalogueOne(String type, String id) =>
+      _get<Map<String, dynamic>>(
+        '/catalogue/$type/$id',
+      ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
+  /// Canonical minister profile: media (with track role/order), featured
+  /// events, and church teams — everything linked to one person.
+  Future<Map<String, dynamic>> ministerProfile(String id) =>
+      _get<Map<String, dynamic>>(
+        '/catalogue/artists/$id/profile',
+      ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
 
   // --- library ---
   Future<List<dynamic>> playlists() => _get<Map<String, dynamic>>(
@@ -222,6 +288,23 @@ class ApiClient {
       _get<Map<String, dynamic>>(
         '/playlists/$id',
       ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
+  Future<void> deletePlaylist(String id) => _delete('/playlists/$id');
+
+  Future<void> removePlaylistItem(String playlistId, String itemId) =>
+      _delete('/playlists/$playlistId/items/$itemId');
+
+  Future<void> recordPlay(
+    String mediaId,
+    int positionMs, {
+    bool completed = false,
+    String source = 'mobile',
+  }) => _post('/library/history', {
+    'media_id': mediaId,
+    'position_ms': positionMs,
+    'completed': completed,
+    'source': source,
+  });
 
   Future<Map<String, dynamic>> addPlaylistItem(
     String playlistId,
@@ -404,9 +487,41 @@ class ApiClient {
 
   Future<void> cancelUpload(String id) => _delete('/uploads/$id');
 
+  Future<Map<String, dynamic>> processUpload(String id) =>
+      _post<Map<String, dynamic>>(
+        '/uploads/$id/process',
+        const {},
+      ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? const {});
+
+  Future<Map<String, dynamic>> mediaCascade(String mediaId) =>
+      _get<Map<String, dynamic>>(
+        '/media/$mediaId/cascade',
+      ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
+  Future<List<dynamic>> myMedia() => _get<Map<String, dynamic>>(
+    '/me/media',
+  ).then((v) => _listFromEnvelope(v['data']));
+
+  /// Create a catalogue minister (requires manage.catalogue server-side;
+  /// regular uploaders propose new people as unlinked draft candidates).
+  Future<Map<String, dynamic>> createArtist(String name) =>
+      _post<Map<String, dynamic>>('/catalogue/artists', {
+        'name': name,
+      }).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
+
+  Future<void> setMediaArtistsOrder(
+    String mediaId,
+    List<Map<String, dynamic>> people,
+  ) => _put('/media/$mediaId/artists/order', {'people': people});
+
   Future<List<dynamic>> submissions() => _get<Map<String, dynamic>>(
     '/submissions',
   ).then((v) => _listFromEnvelope(v['data']));
+
+  Future<Map<String, dynamic>> submission(String id) =>
+      _get<Map<String, dynamic>>(
+        '/submissions/$id',
+      ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? v);
 
   Future<Map<String, dynamic>> createSubmission(String mediaId) =>
       _post<Map<String, dynamic>>('/submissions', {

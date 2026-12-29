@@ -58,6 +58,11 @@ final class ReviewSubmission
                 'published_at' => $now,
             ]);
 
+            // Apply the uploader-confirmed people hierarchy (ordered, labelled
+            // roles) atomically with publication. Candidates without a
+            // catalogue id are never auto-created (no silent duplicates).
+            $this->applyConfirmedHierarchy($fresh);
+
             $this->recordDecision($fresh, $reviewer, ReviewDecision::Approve, null);
 
             /** @var Media $publishedMedia */
@@ -138,6 +143,53 @@ final class ReviewSubmission
             throw new RuntimeException('You are not permitted to review submissions.');
         }
         $this->guard->ensureCanReview($reviewer, $submission->owner_id);
+    }
+
+    /**
+     * Sync confirmed entity candidates onto the published media as an ordered
+     * people hierarchy. Position in the confirmed list becomes display_order.
+     */
+    private function applyConfirmedHierarchy(MediaSubmission $submission): void
+    {
+        $confirmed = $submission->entityCandidates()
+            ->where('status', 'confirmed')
+            ->whereNotNull('entity_id')
+            ->orderBy('display_order')
+            ->orderBy('created_at')
+            ->get();
+
+        $artists = [];
+        $organisations = [];
+        $events = [];
+        $index = 0;
+        foreach ($confirmed as $candidate) {
+            $pivot = [
+                'role' => $candidate->role,
+                'role_label' => $candidate->role_label,
+                'display_order' => (int) ($candidate->display_order ?? $index),
+            ];
+            match ($candidate->entity_type) {
+                'artists' => $artists[$candidate->entity_id] = [
+                    'contribution_role' => $pivot['role'],
+                    'role_label' => $pivot['role_label'],
+                    'display_order' => $pivot['display_order'],
+                ],
+                'organisations' => $organisations[$candidate->entity_id] = $pivot,
+                'events' => $events[$candidate->entity_id] = $pivot,
+                default => null,
+            };
+            $index++;
+        }
+
+        if ($artists !== []) {
+            $submission->media->artists()->sync($artists);
+        }
+        if ($organisations !== []) {
+            $submission->media->organisations()->sync($organisations);
+        }
+        if ($events !== []) {
+            $submission->media->events()->sync($events);
+        }
     }
 
     private function assertReadyForPublication(MediaSubmission $submission): void

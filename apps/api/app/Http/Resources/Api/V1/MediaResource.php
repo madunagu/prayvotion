@@ -30,7 +30,18 @@ class MediaResource extends JsonResource
             ...app(EngagementService::class)->summary($request->user(), 'media', (string) $this->getKey()),
             'preview_gif_url' => app(ContentPresentationService::class)->mediaPreviewGifUrl($this->resource),
             'thumbnail_url' => app(ContentPresentationService::class)->mediaThumbnailUrl($this->resource),
-            'artists' => $this->whenLoaded('artists', fn () => $this->artists->pluck('name')->values()->all()),
+            'artist_names' => $this->whenLoaded('artists', fn () => $this->artists->pluck('name')->values()->all()),
+            'artists' => $this->whenLoaded('artists', fn () => $this->artists->map(function ($artist): array {
+                $pivot = $artist->getAttribute('pivot');
+
+                return [
+                    'id' => $artist->getKey(),
+                    'name' => $artist->getAttribute('name'),
+                    'role' => $pivot?->getAttribute('contribution_role'),
+                    'role_label' => $pivot?->getAttribute('role_label'),
+                    'display_order' => (int) ($pivot?->getAttribute('display_order') ?? 0),
+                ];
+            })->sortBy('display_order')->values()->all()),
             'events' => $this->whenLoaded('events', fn () => $this->events->pluck('name')->values()->all()),
             'organisations' => $this->whenLoaded('organisations', fn () => $this->organisations->pluck('name')->values()->all()),
             'genres' => $this->whenLoaded('genres', fn () => $this->genres->pluck('name')->values()->all()),

@@ -13,6 +13,7 @@ use App\Models\Follow;
 use App\Models\Like;
 use App\Models\Media;
 use App\Models\MediaAsset;
+use App\Models\Organisation;
 use App\Models\Playlist;
 use App\Models\PlaylistItem;
 use App\Models\SearchIndexOutbox;
@@ -39,6 +40,24 @@ class SampleLibrarySeeder extends Seeder
             );
         }
 
+        // Church team hierarchy (ordered, labelled roles) for the demo church.
+        $church = Organisation::query()->firstOrCreate(
+            ['name' => 'Grace Assembly Church'],
+            ['description' => 'Demo church team.', 'normalized_name' => 'grace assembly church'],
+        );
+        $teamRoles = [
+            'Theophilus Sunday' => ['role' => 'worship_leader', 'role_label' => 'Worship Leader'],
+            'Miriam K.' => ['role' => 'vocalist', 'role_label' => 'Vocalist'],
+            'Nathaniel Bassey' => ['role' => 'minister', 'role_label' => 'Guest Minister'],
+            'Eniola O' => ['role' => 'vocalist', 'role_label' => 'Vocalist'],
+        ];
+        $teamSync = [];
+        $order = 0;
+        foreach ($teamRoles as $name => $role) {
+            $teamSync[$ministers[$name]->getKey()] = [...$role, 'display_order' => $order++];
+        }
+        $church->artists()->sync($teamSync);
+
         foreach (['Sunrise Worship', 'Prayer & Worship Night', 'Bible Study', 'Sunday Worship Gathering'] as $index => $name) {
             // updateOrCreate keeps demo events upcoming when the seeder is re-run.
             Event::query()->updateOrCreate(
@@ -48,6 +67,24 @@ class SampleLibrarySeeder extends Seeder
                     'starts_at' => now()->addDays(3 + $index)->setTime(9 + $index, 0),
                 ],
             );
+        }
+
+        // Featured hierarchy for demo events (ordered, labelled roles).
+        $featuredRoles = [
+            ['Theophilus Sunday', 'lead_worshipper', 'Lead Worshipper'],
+            ['Miriam K.', 'vocalist', 'Vocalist'],
+        ];
+        foreach (Event::query()->get() as $demoEvent) {
+            $featured = [];
+            foreach ($featuredRoles as $i => [$name, $role, $label]) {
+                $featured[$ministers[$name]->getKey()] = [
+                    'role' => $role,
+                    'role_label' => $label,
+                    'display_order' => $i,
+                ];
+            }
+            $demoEvent->artists()->syncWithoutDetaching($featured);
+            $demoEvent->organisations()->syncWithoutDetaching([$church->getKey() => ['role' => 'host', 'display_order' => 0]]);
         }
 
         $catalog = new LocalDevMediaCatalog((string) config('dev_media.token', ''));
@@ -117,7 +154,18 @@ class SampleLibrarySeeder extends Seeder
                 'published_at' => now(),
             ],
         );
-        $media->artists()->syncWithoutDetaching([$artist->getKey()]);
+        $media->artists()->sync([
+            $artist->getKey() => [
+                'contribution_role' => 'lead_vocalist',
+                'role_label' => 'Lead Vocalist',
+                'display_order' => 0,
+            ],
+            $defaultArtist->getKey() => [
+                'contribution_role' => 'minister',
+                'role_label' => 'Minister',
+                'display_order' => 1,
+            ],
+        ]);
 
         $objectKey = 'dev:'.$track['stem'];
         $size = filesize($track['path']) ?: 0;

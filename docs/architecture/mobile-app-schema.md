@@ -153,6 +153,9 @@ UTC ISO-8601. Correlation ID via `X-Request-Id`.
 | GET | `/media/{id}/playback` | optional | Descriptor |
 | GET | `/media/{id}/transcript?from_ms&to_ms` | yes | Lyrics window |
 | GET | `/catalogue/{type}?q` | optional | Ministers/events/orgs |
+| GET | `/catalogue/artists/{id}/profile` | optional | Minister: media (track role/order), featured events, church teams |
+| GET | `/media/{id}/cascade` | auth | Processing cascade (probe→variants/images→transcription→draft→review) |
+| GET | `/me/media` | auth | My songs (own uploads, all states) |
 | GET/POST | `/playlists` | yes | Library playlists |
 | POST | `/playlists/{id}/reorder` | yes | Ordered tracks |
 | GET/POST/DELETE | `/library/likes`, `/library/follows`, `/library/history` | yes | Library/activity |
@@ -170,7 +173,7 @@ Bottom destinations (independent stacks, state preserved):
 `/home`, `/search`, `/library`, `/ministers`, `/profile`.
 
 Root/secondary routes (no sixth tab):
-`/now-playing`, `/media/:id?t=`, `/playlists/:id`, `/ministers/:id`,
+`/now-playing`, `/media/:id?t=`, `/playlists/:id`, `/ministers/:id` (canonical profile), `/ministers/:id/church`,
 `/events/:id`, `/uploads`, `/uploads/:id/editor`, `/settings`,
 `/submissions/:id`. Small contextual tasks use bottom sheets (quality, queue,
 add-to-playlist, sort/filter, track actions); multi-step forms use routes.

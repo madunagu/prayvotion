@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Uploads\Actions;
 
+use App\Domain\Media\Jobs\ProcessUploadedMediaJob;
 use App\Domain\Uploads\Contracts\StorageAdapter;
 use App\Domain\Uploads\Services\UploadAuditLogger;
 use App\Enums\UploadState;
@@ -76,8 +77,10 @@ final class CompleteUpload
                     'verified_size' => $head['size'],
                 ]);
 
-                // Phase 5 enqueues probing/processing here. The uploader must not
-                // control publication state; a draft is created by the worker.
+                // Async pipeline: probe -> variants/images -> transcription ->
+                // editable draft. Idempotent; safe on the sync queue too.
+                ProcessUploadedMediaJob::dispatch($fresh->getKey())->afterCommit();
+
                 return $fresh;
             });
         } catch (RuntimeException $exception) {

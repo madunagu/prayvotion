@@ -12,11 +12,11 @@ class SubmissionEntityCandidate extends Model
     use HasUlids;
 
     protected $fillable = [
-        'submission_id', 'entity_type', 'entity_id', 'suggested_name', 'confidence',
+        'submission_id', 'entity_type', 'entity_id', 'role', 'role_label', 'display_order', 'suggested_name', 'confidence',
         'provenance', 'status',
     ];
 
-    protected $casts = ['confidence' => 'float'];
+    protected $casts = ['confidence' => 'float', 'display_order' => 'integer'];
 
     public const CREATED_AT = 'created_at';
 

@@ -76,9 +76,9 @@ class BrowseController extends Controller
         /** @var Venue|null $venue */
         $venue = $event->venue()->first();
         /** @var Collection<int, Organisation> $organisations */
-        $organisations = $event->organisations()->withPivot('role')->get();
+        $organisations = $event->organisations()->withPivot(['role', 'role_label', 'display_order'])->orderByPivot('display_order')->get();
         /** @var Collection<int, Artist> $artists */
-        $artists = $event->artists()->withPivot('role')->get();
+        $artists = $event->artists()->withPivot(['role', 'role_label', 'display_order'])->orderByPivot('display_order')->get();
         /** @var Collection<int, EventAttendee> $attendees */
         $attendees = $event->attendees()->with('user')->latest()->limit(7)->get();
 
@@ -102,6 +102,8 @@ class BrowseController extends Controller
                     'name' => $organisation->getAttribute('name'),
                     'description' => $organisation->getAttribute('description'),
                     'role' => $pivot instanceof Pivot ? $pivot->getAttribute('role') : null,
+                    'role_label' => $pivot instanceof Pivot ? $pivot->getAttribute('role_label') : null,
+                    'display_order' => $pivot instanceof Pivot ? (int) ($pivot->getAttribute('display_order') ?? 0) : 0,
                 ];
             })->values()->all(),
             'artists' => $artists->map(function (Artist $artist): array {
@@ -111,6 +113,19 @@ class BrowseController extends Controller
                     'id' => $artist->getKey(),
                     'name' => $artist->getAttribute('name'),
                     'role' => $pivot instanceof Pivot ? $pivot->getAttribute('role') : null,
+                    'role_label' => $pivot instanceof Pivot ? $pivot->getAttribute('role_label') : null,
+                    'display_order' => $pivot instanceof Pivot ? (int) ($pivot->getAttribute('display_order') ?? 0) : 0,
+                ];
+            })->values()->all(),
+            'featured' => $artists->map(function (Artist $artist): array {
+                $pivot = $artist->getAttribute('pivot');
+
+                return [
+                    'id' => $artist->getKey(),
+                    'name' => $artist->getAttribute('name'),
+                    'role' => $pivot instanceof Pivot ? $pivot->getAttribute('role') : null,
+                    'role_label' => $pivot instanceof Pivot ? $pivot->getAttribute('role_label') : null,
+                    'display_order' => $pivot instanceof Pivot ? (int) ($pivot->getAttribute('display_order') ?? 0) : 0,
                 ];
             })->values()->all(),
             // Events have no image media in this schema yet; the empty list

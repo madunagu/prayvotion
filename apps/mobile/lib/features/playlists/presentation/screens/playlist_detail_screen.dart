@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/api/api_providers.dart';
 import '../../../../core/design/design_system.dart';
+import '../../../../core/playback/playback_actions.dart';
 import '../../../../core/playback/playback_providers.dart';
 import '../../../../core/playback/playback_state.dart';
 import '../../../../core/playback/unified_media_player.dart';
@@ -54,9 +55,10 @@ class _PlaylistDetailScreenState extends ConsumerState<PlaylistDetailScreen> {
           mediaId: (item['media_id'] ?? item['id'] ?? '').toString(),
           title: (item['title'] ?? 'Untitled').toString(),
           artistNames: ((item['artists'] as List?) ?? [])
-              .map((e) => e.toString())
+              .map(artistName)
+              .where((name) => name.isNotEmpty)
               .toList(),
-          artworkUrl: '',
+          artworkUrl: artworkUrlOf(item.cast<String, dynamic>()),
           hasAudio: (item['media_type']?.toString() ?? 'audio') != 'video',
           hasVideo: item['media_type']?.toString() == 'video',
         ),

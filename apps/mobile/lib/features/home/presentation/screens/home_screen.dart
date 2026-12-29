@@ -426,7 +426,7 @@ class _FeedPageState extends State<_FeedPage>
       child: CustomScrollView(
         controller: _controller,
         physics: const AlwaysScrollableScrollPhysics(),
-        cacheExtent: 800,
+        scrollCacheExtent: const ScrollCacheExtent.pixels(800),
         slivers: [
           SliverToBoxAdapter(child: SizedBox(height: t.spacingLg)),
           FrontToBackSliverList(

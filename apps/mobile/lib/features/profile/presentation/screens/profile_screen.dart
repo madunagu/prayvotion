@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_tokens.dart';
-import '../../../../core/api/api_providers.dart';
 import '../../../../core/navigation/tab_prefetch.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../../core/auth/auth_providers.dart';
 import '../../../../core/widgets/main_app_bar.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -24,10 +24,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Future<void> _signOut() async {
-    try {
-      await ref.read(apiClientProvider).logout();
-    } catch (_) {}
+    await ref.read(authSessionProvider).logout();
+    await ref.read(tabPrefetchProvider).prefetch(force: true);
     if (mounted) context.go('/home');
+  }
+
+  Future<void> _signIn() async {
+    await context.push('/auth?from=/profile');
+    if (mounted) {
+      await ref.read(tabPrefetchProvider).prefetch(force: true);
+    }
   }
 
   @override
@@ -56,7 +62,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 delegate: SliverChildListDelegate([
                   if (!data.loaded)
                     const Center(child: CircularProgressIndicator.adaptive()),
-                  if (data.loaded && user == null) const Text('Not signed in.'),
+                  if (data.loaded && user == null) ...[
+                    const Text('Not signed in.'),
+                    const SizedBox(height: 12),
+                    AppPrimaryButton(
+                      label: 'Sign in',
+                      icon: CupertinoIcons.person_crop_circle_badge_plus,
+                      onPressed: _signIn,
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Guests can browse public songs, posts and ministers. '
+                      'Uploads, playlists, likes and downloads need an account.',
+                    ),
+                  ],
                   if (user != null) ...[
                     AppListRow(
                       title: 'My Uploads',

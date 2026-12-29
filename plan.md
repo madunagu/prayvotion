@@ -328,6 +328,8 @@ Use Riverpod providers for dependency injection and state. Repositories own data
 > server-moderated comment system shared by media (audio/video), posts, devotionals
 > and events, with public-only visibility and optional one-level replies.
 
+> **People hierarchy schema:** `docs/architecture/people-hierarchy-schema.md` defines one canonical ordered, labelled people model reused for track credits (`media_artists`), featured-at-event lists (`event_artists`), and church teams (`organisation_artists`), plus the canonical minister profile aggregation (`GET /catalogue/artists/{id}/profile`) and hierarchy writes applied atomically on submission approval.
+
 > **Categories schema:** `docs/architecture/categories-schema.md` defines reusable
 > many-to-many categories for media/audio and events, with an allow-listed polymorphic
 > pivot and public-only reads.

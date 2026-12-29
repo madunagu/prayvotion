@@ -43,6 +43,9 @@ class SubmissionResource extends JsonResource
                     'entity_type' => $candidate->entity_type,
                     'entity_id' => $candidate->entity_id,
                     'suggested_name' => $candidate->suggested_name,
+                    'role' => $candidate->role,
+                    'role_label' => $candidate->role_label,
+                    'display_order' => $candidate->display_order,
                     'status' => $candidate->status,
                 ]);
             }),
