@@ -209,70 +209,74 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ];
 
-          return Stack(
-            children: [
-              CustomScrollView(
-                slivers: [
-                  const SliverToBoxAdapter(child: SizedBox(height: 86)),
-                  SliverFillRemaining(
-                    hasScrollBody: true,
-                    child: PageView.builder(
-                      controller: _pageController,
-                      itemCount: slugs.length,
-                      onPageChanged: (index) {
-                        if (_pendingPageIndex != null &&
-                            index != _pendingPageIndex) {
-                          return;
-                        }
-                        _pendingPageIndex = null;
-                        final key = slugs[index];
-                        setState(() => _selectedKey = key);
-                        _ensureTabLoaded(key);
-                      },
-                      itemBuilder: (context, index) {
-                        final key = slugs[index];
-                        return _FeedPage(
-                          key: PageStorageKey<String>('home-$key'),
-                          state: _stateFor(key),
-                          loaded: data.loaded,
-                          bucket: _bucket,
-                          bucketKey: 'home-$key',
-                          onLoadMore: () => _loadPage(key),
-                          onEnsureLoaded: () => _ensureTabLoaded(key),
-                          onRefresh: () => _loadPage(key, refresh: true),
-                          tabIndex: index,
-                        );
-                      },
+          return ColoredBox(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: Stack(
+              children: [
+                Column(
+                  children: [
+                    // Reserve the collapsed bar's height so feed content starts
+                    // below it; the bar itself overlays the feed.
+                    const SizedBox(height: 86),
+                    Expanded(
+                      child: PageView.builder(
+                        controller: _pageController,
+                        itemCount: slugs.length,
+                        onPageChanged: (index) {
+                          if (_pendingPageIndex != null &&
+                              index != _pendingPageIndex) {
+                            return;
+                          }
+                          _pendingPageIndex = null;
+                          final key = slugs[index];
+                          setState(() => _selectedKey = key);
+                          _ensureTabLoaded(key);
+                        },
+                        itemBuilder: (context, index) {
+                          final key = slugs[index];
+                          return _FeedPage(
+                            key: PageStorageKey<String>('home-$key'),
+                            state: _stateFor(key),
+                            loaded: data.loaded,
+                            bucket: _bucket,
+                            bucketKey: 'home-$key',
+                            onLoadMore: () => _loadPage(key),
+                            onEnsureLoaded: () => _ensureTabLoaded(key),
+                            onRefresh: () => _loadPage(key, refresh: true),
+                            tabIndex: index,
+                          );
+                        },
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              Positioned(
-                left: 0,
-                top: 0,
-                right: 0,
-                child: FeedAppBar(
-                  items: navItems,
-                  selectedIndex: selectedIndex + 1,
-                  onSelected: (index) {
-                    if (index == 0) {
-                      context.go('/profile');
-                    } else {
-                      _selectTab(index - 1, slugs);
-                    }
-                  },
-                  profileName: me?['name']?.toString() ?? 'User',
-                  profileImageUrl:
-                      me?['avatar_url']?.toString() ??
-                      me?['avatar']?.toString(),
-                  drawerLinks: drawerLinks,
-                  onLogout: _handleLogout,
-                  opened: _barOpened,
-                  onOpenedChanged: (value) =>
-                      setState(() => _barOpened = value),
+                  ],
                 ),
-              ),
-            ],
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  right: 0,
+                  child: FeedAppBar(
+                    items: navItems,
+                    selectedIndex: selectedIndex + 1,
+                    onSelected: (index) {
+                      if (index == 0) {
+                        context.go('/profile');
+                      } else {
+                        _selectTab(index - 1, slugs);
+                      }
+                    },
+                    profileName: me?['name']?.toString() ?? 'User',
+                    profileImageUrl:
+                        me?['avatar_url']?.toString() ??
+                        me?['avatar']?.toString(),
+                    drawerLinks: drawerLinks,
+                    onLogout: _handleLogout,
+                    opened: _barOpened,
+                    onOpenedChanged: (value) =>
+                        setState(() => _barOpened = value),
+                  ),
+                ),
+              ],
+            ),
           );
         },
       ),
@@ -611,10 +615,7 @@ class _TimelineCard extends StatelessWidget {
 /// extents while painting visible children from last to first so earlier cards
 /// overlap later cards.
 class FrontToBackSliverList extends SliverMultiBoxAdaptorWidget {
-  const FrontToBackSliverList({
-    super.key,
-    required super.delegate,
-  });
+  const FrontToBackSliverList({super.key, required super.delegate});
 
   @override
   SliverMultiBoxAdaptorElement createElement() =>
@@ -643,12 +644,12 @@ class _RenderFrontToBackSliverList extends RenderSliverList {
 
     for (var i = children.length - 1; i >= 0; i--) {
       final current = children[i];
-      final childOffset = childScrollOffset(current) ?? 0.0;
+      final mainAxisPos = childMainAxisPosition(current);
       final paintOffset = switch (constraints.axisDirection) {
-        AxisDirection.down => Offset(offset.dx, offset.dy + childOffset),
-        AxisDirection.up => Offset(offset.dx, offset.dy - childOffset),
-        AxisDirection.right => Offset(offset.dx + childOffset, offset.dy),
-        AxisDirection.left => Offset(offset.dx - childOffset, offset.dy),
+        AxisDirection.down => Offset(offset.dx, offset.dy + mainAxisPos),
+        AxisDirection.up => Offset(offset.dx, offset.dy - mainAxisPos),
+        AxisDirection.right => Offset(offset.dx + mainAxisPos, offset.dy),
+        AxisDirection.left => Offset(offset.dx - mainAxisPos, offset.dy),
       };
       context.paintChild(current, paintOffset);
     }

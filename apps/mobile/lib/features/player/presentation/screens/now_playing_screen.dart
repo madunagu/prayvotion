@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../../../core/api/api_providers.dart';
 import '../../../../core/downloads/download_manager.dart';
@@ -117,7 +120,13 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
           );
       final url = descriptor['url']?.toString() ?? '';
       if (url.isEmpty) throw const FormatException('No download URL');
-      await ref
+      final docs = await getApplicationDocumentsDirectory();
+      final downloadDir = Directory('${docs.path}/downloads');
+      if (!downloadDir.existsSync()) {
+        downloadDir.createSync(recursive: true);
+      }
+      final safeId = item.mediaId.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+      final ok = await ref
           .read(downloadManagerProvider)
           .start(
             DownloadRequest(
@@ -126,21 +135,27 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
                   ? DownloadMode.video
                   : DownloadMode.audio,
               rendition: descriptor['rendition_id']?.toString() ?? '',
-              localAssetId: '${item.mediaId}-${mode.name}',
+              localAssetId: '${downloadDir.path}/$safeId-${mode.name}.mp4',
               signedUrl: url,
               totalBytes: (descriptor['size_bytes'] as num?)?.toInt() ?? 0,
             ),
           );
       if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              ok
+                  ? 'Download complete. Available in Library > Downloads.'
+                  : 'Download failed. Please try again.',
+            ),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('Download started.')));
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Download unavailable for this item.')),
-        );
+        ).showSnackBar(SnackBar(content: Text('Download unavailable: $error')));
       }
     } finally {
       if (mounted) setState(() => _downloadBusy = false);

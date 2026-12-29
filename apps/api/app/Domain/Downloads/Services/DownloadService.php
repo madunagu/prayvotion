@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Downloads\Services;
 
+use App\Domain\DevMedia\Services\LocalDevMediaCatalog;
 use App\Domain\Uploads\Contracts\StorageAdapter;
 use App\Enums\AssetType;
 use App\Enums\PublicationStatus;
@@ -52,15 +53,40 @@ final class DownloadService
         }
 
         $ttl = (int) config('downloads.url_ttl_seconds');
+        $url = $this->storage->presignDownload($asset->object_key, $ttl);
+
+        // Dev-only local library assets use `dev:<stem>` keys served by the
+        // tokenized /dev-media/{token} route rather than object storage.
+        if ($asset->storage_disk === 'local_dev'
+            && str_starts_with((string) $asset->object_key, 'dev:')) {
+            $originalMeta = $media->mediaAssets()
+                ->where('asset_type', AssetType::Original)
+                ->value('metadata');
+            $token = $asset->metadata['dev_media_token']
+                ?? (is_array($originalMeta) ? ($originalMeta['dev_media_token'] ?? null) : null);
+            if (! is_string($token)) {
+                // Older dev-seed rows predate dev_media_token in metadata; the
+                // token is deterministic from the allow-listed stem.
+                $stem = pathinfo(substr((string) $asset->object_key, 4), PATHINFO_FILENAME);
+                $token = hash_hmac('sha256', strtolower($stem), (string) config('dev_media.token', ''));
+            }
+            $catalog = new LocalDevMediaCatalog;
+            $track = $catalog->findByToken($token);
+            abort_unless(config('dev_media.enabled', false) && $track !== null && is_file((string) $track['path']), 404);
+            $url = rtrim((string) config('dev_media.public_base', config('app.url')), '/')
+                .'/api/v1/dev-media/'.$token;
+        }
 
         return [
             'media_id' => $media->getKey(),
             'mode' => $mode,
             'rendition_id' => $asset->object_key,
             'bitrate' => $asset->bitrate,
-            'size_bytes' => $asset->size_bytes,
+            'size_bytes' => $asset->size_bytes ?? $media->mediaAssets()
+                ->where('asset_type', AssetType::Original)
+                ->value('size_bytes'),
             'checksum' => $asset->checksum,
-            'url' => $this->storage->presignDownload($asset->object_key, $ttl),
+            'url' => $url,
             'expires_in' => $ttl,
         ];
     }

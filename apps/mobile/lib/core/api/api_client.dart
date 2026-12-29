@@ -184,7 +184,8 @@ class ApiClient {
     bool dataSaver = false,
   }) => _get<Map<String, dynamic>>(
     '/media/$id/download',
-    query: {'mode': mode, 'data_saver': dataSaver},
+    // Laravel validates boolean query flags as 1/0, not "true"/"false".
+    query: {'mode': mode, 'data_saver': dataSaver ? 1 : 0},
   ).then((v) => (v['data'] as Map?)?.cast<String, dynamic>() ?? const {});
 
   Future<Map<String, dynamic>?> playback(String id) async {
