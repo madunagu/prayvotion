@@ -571,6 +571,7 @@ class _FeedPageState extends State<_FeedPage>
                 final curved =
                     item.type == 'event' ||
                     item.type == 'post' ||
+                    item.type == 'devotional' ||
                     (item.type == 'media' &&
                         (item.payload['media_type']?.toString() == 'audio' ||
                             item.payload['media_type']?.toString() == 'video'));
@@ -675,6 +676,15 @@ class _TimelineCard extends StatelessWidget {
 
     if (item.type == 'post') {
       return CurvedPostCard(
+        item: item,
+        color: color,
+        onTap: onTap,
+        isFirst: isFirst,
+        overlap: overlap,
+      );
+    }
+    if (item.type == 'devotional') {
+      return CurvedDevotionalCard(
         item: item,
         color: color,
         onTap: onTap,
