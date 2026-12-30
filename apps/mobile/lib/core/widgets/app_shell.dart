@@ -10,36 +10,11 @@ import '../playback/playback_state.dart';
 import 'app_network_image.dart';
 
 const _destinations = [
-  NavDestination(
-    CupertinoIcons.house,
-    CupertinoIcons.house_fill,
-    'Home',
-    TabIndex.home,
-  ),
-  NavDestination(
-    CupertinoIcons.search,
-    CupertinoIcons.search,
-    'Search',
-    TabIndex.search,
-  ),
-  NavDestination(
-    CupertinoIcons.rectangle_stack,
-    CupertinoIcons.rectangle_stack_fill,
-    'Library',
-    TabIndex.library,
-  ),
-  NavDestination(
-    CupertinoIcons.person_2,
-    CupertinoIcons.person_2_fill,
-    'Ministers',
-    TabIndex.ministers,
-  ),
-  NavDestination(
-    CupertinoIcons.settings,
-    CupertinoIcons.settings_solid,
-    'Settings',
-    TabIndex.profile,
-  ),
+  NavDestination(Icons.home_rounded, Icons.home_rounded, 'Home', TabIndex.home),
+  NavDestination(Icons.search_rounded, Icons.search_rounded, 'Search', TabIndex.search),
+  NavDestination(Icons.library_music_rounded, Icons.library_music_rounded, 'Library', TabIndex.library),
+  NavDestination(Icons.people_alt_rounded, Icons.people_alt_rounded, 'Ministers', TabIndex.ministers),
+  NavDestination(Icons.settings_rounded, Icons.settings_rounded, 'Settings', TabIndex.profile),
 ];
 
 class NavDestination {
@@ -136,8 +111,9 @@ class _AppShellState extends ConsumerState<AppShell> {
           ],
         ),
       ),
-      bottomNavigationBar: CupertinoTabBar(
-        currentIndex: safeSelected,
+      bottomNavigationBar: _BottomNavBar(
+        destinations: visible,
+        selectedIndex: safeSelected,
         onTap: (position) {
           if (position < 0 || position >= visible.length) return;
           final branch = visible[position].branchIndex;
@@ -146,14 +122,119 @@ class _AppShellState extends ConsumerState<AppShell> {
             initialLocation: branch == currentBranch,
           );
         },
-        items: [
-          for (final destination in visible)
-            BottomNavigationBarItem(
-              icon: Icon(destination.icon),
-              activeIcon: Icon(destination.activeIcon),
-              label: destination.label,
-            ),
+      ),
+    );
+  }
+}
+
+class _BottomNavBar extends StatelessWidget {
+  const _BottomNavBar({
+    required this.destinations,
+    required this.selectedIndex,
+    required this.onTap,
+  });
+
+  final List<NavDestination> destinations;
+  final int selectedIndex;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final bg = theme.colorScheme.surface;
+    final selectedColor = const Color(0xFF8A56AC);
+    final unselectedColor = isDark ? const Color(0xFF9A8AA3) : const Color(0xFF8A7F90);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: bg,
+        border: Border(
+          top: BorderSide(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5)),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
         ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+          child: Row(
+            children: [
+              for (var i = 0; i < destinations.length; i++)
+                Expanded(
+                  child: _NavItem(
+                    destination: destinations[i],
+                    selected: i == selectedIndex,
+                    selectedColor: selectedColor,
+                    unselectedColor: unselectedColor,
+                    onTap: () => onTap(i),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.destination,
+    required this.selected,
+    required this.selectedColor,
+    required this.unselectedColor,
+    required this.onTap,
+  });
+
+  final NavDestination destination;
+  final bool selected;
+  final Color selectedColor;
+  final Color unselectedColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? selectedColor : unselectedColor;
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: destination.label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? selectedColor.withValues(alpha: 0.12) : Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(destination.icon, size: 24, color: color),
+              const SizedBox(height: 4),
+              Text(
+                destination.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
