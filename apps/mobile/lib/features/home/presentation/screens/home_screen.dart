@@ -274,38 +274,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             _goToTab(_selectedIndex - 1, slugs);
                           }
                         },
-                        child: ClipRect(
-                          child: AnimatedBuilder(
-                            animation: _tabController,
-                            builder: (context, _) {
-                              final incoming = _buildTabPage(
-                                key: ValueKey('in-$_selectedKey'),
-                                slug: _selectedKey,
-                                slugs: slugs,
-                                data: data,
-                                animation: _tabController,
-                                incoming: true,
-                              );
-                              final outgoingKey = _outgoingKey;
-                              if (outgoingKey == null ||
-                                  _tabController.value >= 1.0) {
-                                return incoming;
-                              }
-                              return Stack(
-                                children: [
-                                  _buildTabPage(
-                                    key: ValueKey('out-$outgoingKey'),
-                                    slug: outgoingKey,
-                                    slugs: slugs,
-                                    data: data,
-                                    animation: _tabController,
-                                    incoming: false,
-                                  ),
-                                  incoming,
-                                ],
-                              );
-                            },
-                          ),
+                        child: AnimatedBuilder(
+                          animation: _tabController,
+                          builder: (context, _) {
+                            final incoming = _buildTabPage(
+                              key: ValueKey('in-$_selectedKey'),
+                              slug: _selectedKey,
+                              slugs: slugs,
+                              data: data,
+                              animation: _tabController,
+                              incoming: true,
+                            );
+                            final outgoingKey = _outgoingKey;
+                            if (outgoingKey == null ||
+                                _tabController.value >= 1.0) {
+                              return incoming;
+                            }
+                            return Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                _buildTabPage(
+                                  key: ValueKey('out-$outgoingKey'),
+                                  slug: outgoingKey,
+                                  slugs: slugs,
+                                  data: data,
+                                  animation: _tabController,
+                                  incoming: false,
+                                ),
+                                incoming,
+                              ],
+                            );
+                          },
                         ),
                       ),
                     ),
