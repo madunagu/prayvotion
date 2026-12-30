@@ -293,13 +293,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             return Stack(
                               clipBehavior: Clip.none,
                               children: [
-                                _buildTabPage(
-                                  key: ValueKey('out-$outgoingKey'),
-                                  slug: outgoingKey,
-                                  slugs: slugs,
-                                  data: data,
-                                  animation: null,
-                                  incoming: false,
+                                // Static previous tab behind; no per-frame rebuild/translation.
+                                RepaintBoundary(
+                                  child: _buildTabPage(
+                                    key: ValueKey('out-$outgoingKey'),
+                                    slug: outgoingKey,
+                                    slugs: slugs,
+                                    data: data,
+                                    animation: null,
+                                    incoming: false,
+                                  ),
+                                ),
+                                // Dark scrim fades over the old tab (beneath the new tab).
+                                IgnorePointer(
+                                  child: AnimatedBuilder(
+                                    animation: _tabController,
+                                    builder: (context, _) => ColoredBox(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.35 *
+                                            Curves.easeOut.transform(
+                                              _tabController.value,
+                                            ),
+                                      ),
+                                      child: const SizedBox.expand(),
+                                    ),
+                                  ),
                                 ),
                                 incoming,
                               ],
