@@ -19,12 +19,14 @@ class CurvedEventCard extends StatelessWidget {
     required this.color,
     required this.onTap,
     this.isFirst = false,
+    this.overlap = 40,
   });
 
   final TimelineItem item;
   final Color color;
   final VoidCallback onTap;
   final bool isFirst;
+  final double overlap;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +46,7 @@ class CurvedEventCard extends StatelessWidget {
       color: color,
       isFirst: isFirst,
       height: 280,
+      overlap: overlap,
       onTap: onTap,
       child: Stack(
         children: [
@@ -116,12 +119,14 @@ class CurvedVideoCard extends StatelessWidget {
     required this.color,
     required this.onTap,
     this.isFirst = false,
+    this.overlap = 40,
   });
 
   final TimelineItem item;
   final Color color;
   final VoidCallback onTap;
   final bool isFirst;
+  final double overlap;
 
   List<String> get _artists {
     final artists = item.payload['artists'] as List? ?? const [];
@@ -161,6 +166,7 @@ class CurvedVideoCard extends StatelessWidget {
       color: color,
       isFirst: isFirst,
       height: 320,
+      overlap: overlap,
       backgroundImageUrl: hasImage ? backgroundUrl : null,
       onTap: onTap,
       child: Stack(
@@ -262,12 +268,14 @@ class CurvedMusicCard extends StatelessWidget {
     required this.color,
     required this.onTap,
     this.isFirst = false,
+    this.overlap = 40,
   });
 
   final TimelineItem item;
   final Color color;
   final VoidCallback onTap;
   final bool isFirst;
+  final double overlap;
 
   String get _artist {
     final artists = item.payload['artists'] as List? ?? const [];
@@ -290,6 +298,7 @@ class CurvedMusicCard extends StatelessWidget {
       color: color,
       isFirst: isFirst,
       height: 280,
+      overlap: overlap,
       onTap: onTap,
       child: Stack(
         children: [

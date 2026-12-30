@@ -27,24 +27,31 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen>
+    with SingleTickerProviderStateMixin {
   final PageStorageBucket _bucket = PageStorageBucket();
-  final PageController _pageController = PageController();
   final Map<String, _FeedTabState> _tabs = {};
   String _selectedKey = 'all';
-  int? _pendingPageIndex;
+  String? _outgoingKey;
+  int _selectedIndex = 1; // 0=profile, 1=all
+  int _direction = 1; // +1 = moving to a tab on the right
   bool _tabsSeeded = false;
   bool _barOpened = false;
+  late final AnimationController _tabController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 720),
+  );
 
   @override
   void initState() {
     super.initState();
+    _tabController.value = 1.0;
     ref.read(tabPrefetchProvider).prefetch();
   }
 
   @override
   void dispose() {
-    _pageController.dispose();
+    _tabController.dispose();
     super.dispose();
   }
 
@@ -103,6 +110,57 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (state.page == 0 && !state.loading) {
       _loadPage(key);
     }
+  }
+
+  void _goToTab(int index, List<String> slugs) {
+    if (index < 0 || index >= slugs.length) return;
+    final key = slugs[index];
+    if (key == _selectedKey) return;
+    final dir = index > _selectedIndex ? 1 : -1;
+    setState(() {
+      _outgoingKey = _selectedKey;
+      _selectedKey = key;
+      _selectedIndex = index;
+      _direction = dir;
+    });
+    if (key != 'profile') _ensureTabLoaded(key);
+    _tabController.forward(from: 0).whenComplete(() {
+      if (mounted) setState(() => _outgoingKey = null);
+    });
+  }
+
+  Widget _buildTabPage({
+    required Key key,
+    required String slug,
+    required List<String> slugs,
+    required TabPrefetchData data,
+    required Animation<double> animation,
+    required bool incoming,
+  }) {
+    final index = slugs.indexOf(slug);
+    if (slug == 'profile') {
+      return _StaggeredTabTransition(
+        key: key,
+        animation: animation,
+        incoming: incoming,
+        direction: _direction,
+        child: const ProfileHomeTab(),
+      );
+    }
+    return _FeedPage(
+      key: key,
+      state: _stateFor(slug),
+      loaded: data.loaded,
+      bucket: _bucket,
+      bucketKey: 'home-$slug',
+      onLoadMore: () => _loadPage(slug),
+      onEnsureLoaded: () => _ensureTabLoaded(slug),
+      onRefresh: () => _loadPage(slug, refresh: true),
+      tabIndex: index < 0 ? 0 : index,
+      transitionAnimation: animation,
+      incoming: incoming,
+      direction: _direction,
+    );
   }
 
 
@@ -205,36 +263,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     // below it; the bar itself overlays the feed.
                     const SizedBox(height: 86),
                     Expanded(
-                      child: PageView.builder(
-                        controller: _pageController,
-                        itemCount: slugs.length,
-                        onPageChanged: (index) {
-                          if (_pendingPageIndex != null &&
-                              index != _pendingPageIndex) {
-                            return;
-                          }
-                          _pendingPageIndex = null;
-                          final key = slugs[index];
-                          setState(() => _selectedKey = key);
-                          if (key != 'profile') _ensureTabLoaded(key);
-                        },
-                        itemBuilder: (context, index) {
-                          final key = slugs[index];
-                          if (key == 'profile') {
-                            return const ProfileHomeTab();
-                          }
-                          return _FeedPage(
-                            key: PageStorageKey<String>('home-$key'),
-                            state: _stateFor(key),
-                            loaded: data.loaded,
-                            bucket: _bucket,
-                            bucketKey: 'home-$key',
-                            onLoadMore: () => _loadPage(key),
-                            onEnsureLoaded: () => _ensureTabLoaded(key),
-                            onRefresh: () => _loadPage(key, refresh: true),
-                            tabIndex: index,
-                          );
-                        },
+                      child: ClipRect(
+                        child: AnimatedBuilder(
+                          animation: _tabController,
+                          builder: (context, _) {
+                            final incoming = _buildTabPage(
+                              key: ValueKey('in-$_selectedKey'),
+                              slug: _selectedKey,
+                              slugs: slugs,
+                              data: data,
+                              animation: _tabController,
+                              incoming: true,
+                            );
+                            final outgoingKey = _outgoingKey;
+                            if (outgoingKey == null || _tabController.value >= 1.0) {
+                              return incoming;
+                            }
+                            return Stack(
+                              children: [
+                                _buildTabPage(
+                                  key: ValueKey('out-$outgoingKey'),
+                                  slug: outgoingKey,
+                                  slugs: slugs,
+                                  data: data,
+                                  animation: _tabController,
+                                  incoming: false,
+                                ),
+                                incoming,
+                              ],
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ],
@@ -246,24 +305,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   child: FeedAppBar(
                     items: navItems,
                     selectedIndex: selectedIndex,
-                    onSelected: (index) {
-                      if (index < 0 || index >= slugs.length) return;
-                      final key = slugs[index];
-                      setState(() => _selectedKey = key);
-                      if (key != 'profile') _ensureTabLoaded(key);
-                      if (_pageController.hasClients) {
-                        _pendingPageIndex = index;
-                        _pageController
-                            .animateToPage(
-                              index,
-                              duration: const Duration(milliseconds: 260),
-                              curve: Curves.easeInOut,
-                            )
-                            .whenComplete(() {
-                              if (_pendingPageIndex == index) _pendingPageIndex = null;
-                            });
-                      }
-                    },
+                    onSelected: (index) => _goToTab(index, slugs),
                     profileName: me?['name']?.toString() ?? 'User',
                     profileImageUrl:
                         me?['avatar_url']?.toString() ??
@@ -314,6 +356,61 @@ class _FeedTabState {
   bool loading = false;
 }
 
+Widget _staggered({
+  required Animation<double>? animation,
+  required bool incoming,
+  required int direction,
+  required int index,
+  required Widget child,
+}) {
+  final a = animation;
+  if (a == null) return child;
+  // Top card starts first; lower cards start later (slower stagger).
+  final step = index < 10 ? index * 0.055 : 0.55;
+  final start = step.clamp(0.0, 0.72);
+  final end = (start + 0.45).clamp(0.0, 1.0);
+  final curve = Interval(start, end, curve: Curves.easeOutCubic);
+  return AnimatedBuilder(
+    animation: a,
+    builder: (context, _) {
+      final t = curve.transform(a.value);
+      // Incoming slides in from the tab's direction; outgoing slides out in
+      // the same direction so bottom cards linger while top cards move first.
+      final dx = incoming ? (1.0 - t) * direction : (-t) * direction;
+      return FractionalTranslation(translation: Offset(dx, 0), child: child);
+    },
+    child: child,
+  );
+}
+
+class _StaggeredTabTransition extends StatelessWidget {
+  const _StaggeredTabTransition({
+    super.key,
+    required this.animation,
+    required this.incoming,
+    required this.direction,
+    required this.child,
+  });
+
+  final Animation<double> animation;
+  final bool incoming;
+  final int direction;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, _) {
+        final t = Curves.easeOutCubic.transform(animation.value);
+        final dx = incoming ? (1.0 - t) * direction : (-t) * direction;
+        return FractionalTranslation(translation: Offset(dx, 0), child: child);
+      },
+      child: child,
+    );
+  }
+}
+
 class _FeedPage extends StatefulWidget {
   const _FeedPage({
     super.key,
@@ -325,6 +422,9 @@ class _FeedPage extends StatefulWidget {
     required this.onEnsureLoaded,
     required this.onRefresh,
     required this.tabIndex,
+    this.transitionAnimation,
+    this.incoming = true,
+    this.direction = 1,
   });
 
   final _FeedTabState state;
@@ -335,6 +435,9 @@ class _FeedPage extends StatefulWidget {
   final VoidCallback onEnsureLoaded;
   final int tabIndex;
   final Future<void> Function() onRefresh;
+  final Animation<double>? transitionAnimation;
+  final bool incoming;
+  final int direction;
 
   @override
   State<_FeedPage> createState() => _FeedPageState();
@@ -451,10 +554,11 @@ class _FeedPageState extends State<_FeedPage>
                 final cardColor = AppAccents.forCard(widget.tabIndex, index);
                 final isLast = index == items.length - 1;
 
-                final card = RepaintBoundary(
+                Widget card = RepaintBoundary(
                   key: ValueKey<String>('${item.type}:${item.id}'),
                   child: _TimelineCard(
                     isFirst: index == 0,
+                    overlap: 80,
                     item: item,
                     color: cardColor,
                     onTap: () =>
@@ -462,16 +566,31 @@ class _FeedPageState extends State<_FeedPage>
                   ),
                 );
 
-                return isLast
-                    ? Padding(
-                        padding: const EdgeInsets.only(bottom: 24),
-                        child: card,
-                      )
-                    : Align(
-                        alignment: Alignment.topCenter,
-                        heightFactor: 0.78,
-                        child: card,
-                      );
+                card = _staggered(
+                  animation: widget.transitionAnimation,
+                  incoming: widget.incoming,
+                  direction: widget.direction,
+                  index: index,
+                  child: card,
+                );
+
+                if (isLast) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 24),
+                    child: card,
+                  );
+                }
+                // Curved cards handle overlap internally (80pt). Generic cards
+                // keep a small gap.
+                final curved = item.type == 'event' ||
+                    (item.type == 'media' &&
+                        (item.payload['media_type']?.toString() == 'audio' ||
+                            item.payload['media_type']?.toString() == 'video'));
+                if (curved) return card;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: card,
+                );
               },
               childCount:
                   items.length +
@@ -505,12 +624,14 @@ class _TimelineCard extends StatelessWidget {
     required this.onTap,
     required this.color,
     this.isFirst = false,
+    this.overlap = 40,
   });
 
   final TimelineItem item;
   final VoidCallback onTap;
   final Color color;
   final bool isFirst;
+  final double overlap;
 
   @override
   Widget build(BuildContext context) {
@@ -529,6 +650,7 @@ class _TimelineCard extends StatelessWidget {
         color: color,
         onTap: onTap,
         isFirst: isFirst,
+        overlap: overlap,
       );
     }
     if (item.type == 'media' &&
@@ -538,6 +660,7 @@ class _TimelineCard extends StatelessWidget {
         color: color,
         onTap: onTap,
         isFirst: isFirst,
+        overlap: overlap,
       );
     }
     if (item.type == 'media' &&
@@ -547,6 +670,7 @@ class _TimelineCard extends StatelessWidget {
         color: color,
         onTap: onTap,
         isFirst: isFirst,
+        overlap: overlap,
       );
     }
 
