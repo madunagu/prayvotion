@@ -28,9 +28,8 @@ class CurvedFeedCard extends StatelessWidget {
   final double height;
 
   /// How much of this card's top lies over the previous card's slot.
+  /// (Layout overlap is applied by the list builder via Align/heightFactor.)
   final double overlap;
-
-  double get _heightFactor => (height - overlap) / height;
 
   /// Space from the card top to its content. Defaults to 92 for the first card
   /// and 80 afterwards (the reference overlap inset); content then adds its own
@@ -47,7 +46,7 @@ class CurvedFeedCard extends StatelessWidget {
         backgroundImageUrl != null && backgroundImageUrl!.isNotEmpty;
     final padded = Padding(
       padding: EdgeInsets.only(
-        top: contentTopPadding ?? (isFirst ? 92 : overlap + 24),
+        top: contentTopPadding ?? (isFirst ? 92 : 92),
         left: 32,
       ),
       child: child,
@@ -100,21 +99,8 @@ class CurvedFeedCard extends StatelessWidget {
             child: InkWell(onTap: onTap, child: card),
           );
 
-    if (isFirst) {
-      return SizedBox(height: height, child: tappable);
-    }
-
-    return SizedBox(
-      height: height - overlap,
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        heightFactor: _heightFactor,
-        child: SizedBox(
-          height: height,
-          width: double.infinity,
-          child: tappable,
-        ),
-      ),
-    );
+    // Layout overlap is handled by the list (Align/heightFactor) so the sliver
+    // gets the correct advance. This widget renders the full-height card.
+    return SizedBox(height: height, width: double.infinity, child: tappable);
   }
 }

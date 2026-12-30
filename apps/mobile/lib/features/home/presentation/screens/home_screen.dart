@@ -1,6 +1,5 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -10,6 +9,7 @@ import '../../../../core/navigation/tab_prefetch.dart';
 import '../../../../core/widgets/app_network_image.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/feed_app_bar.dart';
+import '../../../../core/widgets/front_to_back_sliver_list.dart';
 import '../../../profile/presentation/screens/profile_home_tab.dart';
 import '../../domain/timeline_item.dart';
 import '../widgets/curved_timeline_cards.dart';
@@ -566,12 +566,22 @@ class _FeedPageState extends State<_FeedPage>
                 final item = items[index];
                 final cardColor = AppAccents.forCard(widget.tabIndex, index);
                 final isLast = index == items.length - 1;
+                final curved =
+                    item.type == 'event' ||
+                    (item.type == 'media' &&
+                        (item.payload['media_type']?.toString() == 'audio' ||
+                            item.payload['media_type']?.toString() == 'video'));
+                final cardHeight = (item.type == 'media' &&
+                        item.payload['media_type']?.toString() == 'video')
+                    ? 320.0
+                    : 280.0;
+                const overlap = 80.0;
 
                 Widget card = RepaintBoundary(
                   key: ValueKey<String>('${item.type}:${item.id}'),
                   child: _TimelineCard(
                     isFirst: index == 0,
-                    overlap: 80,
+                    overlap: 0,
                     item: item,
                     color: cardColor,
                     onTap: () =>
@@ -579,29 +589,32 @@ class _FeedPageState extends State<_FeedPage>
                   ),
                 );
 
-                card = _staggered(
-                  animation: widget.transitionAnimation,
-                  incoming: widget.incoming,
-                  direction: widget.direction,
-                  index: index,
-                  child: card,
-                );
-
-                if (isLast) {
-                  return Padding(
+                // Deck overlap: each card keeps full size but advances layout by
+                // (height - overlap), overflowing downward so the next card's top
+                // sits under it. FrontToBackSliverList paints earlier cards on top.
+                if (curved && !isLast) {
+                  card = Align(
+                    alignment: Alignment.topCenter,
+                    heightFactor: (cardHeight - overlap) / cardHeight,
+                    child: card,
+                  );
+                } else if (!curved && !isLast) {
+                  card = Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: card,
+                  );
+                } else if (isLast) {
+                  card = Padding(
                     padding: const EdgeInsets.only(bottom: 24),
                     child: card,
                   );
                 }
-                // Curved cards handle overlap internally (80pt). Generic cards
-                // keep a small gap.
-                final curved = item.type == 'event' ||
-                    (item.type == 'media' &&
-                        (item.payload['media_type']?.toString() == 'audio' ||
-                            item.payload['media_type']?.toString() == 'video'));
-                if (curved) return card;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+
+                return _staggered(
+                  animation: widget.transitionAnimation,
+                  incoming: widget.incoming,
+                  direction: widget.direction,
+                  index: index,
                   child: card,
                 );
               },
@@ -748,47 +761,3 @@ class _TimelineCard extends StatelessWidget {
   }
 }
 
-/// Lazy sliver list that preserves normal layout, hit-testing, and scroll
-/// extents while painting visible children from last to first so earlier cards
-/// overlap later cards.
-class FrontToBackSliverList extends SliverMultiBoxAdaptorWidget {
-  const FrontToBackSliverList({super.key, required super.delegate});
-
-  @override
-  SliverMultiBoxAdaptorElement createElement() =>
-      SliverMultiBoxAdaptorElement(this);
-
-  @override
-  RenderSliverList createRenderObject(BuildContext context) {
-    final element = context as SliverMultiBoxAdaptorElement;
-    return _RenderFrontToBackSliverList(childManager: element);
-  }
-}
-
-class _RenderFrontToBackSliverList extends RenderSliverList {
-  _RenderFrontToBackSliverList({required super.childManager});
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    if (firstChild == null) return;
-
-    final children = <RenderBox>[];
-    RenderBox? child = firstChild;
-    while (child != null) {
-      children.add(child);
-      child = childAfter(child);
-    }
-
-    for (var i = children.length - 1; i >= 0; i--) {
-      final current = children[i];
-      final mainAxisPos = childMainAxisPosition(current);
-      final paintOffset = switch (constraints.axisDirection) {
-        AxisDirection.down => Offset(offset.dx, offset.dy + mainAxisPos),
-        AxisDirection.up => Offset(offset.dx, offset.dy - mainAxisPos),
-        AxisDirection.right => Offset(offset.dx + mainAxisPos, offset.dy),
-        AxisDirection.left => Offset(offset.dx - mainAxisPos, offset.dy),
-      };
-      context.paintChild(current, paintOffset);
-    }
-  }
-}

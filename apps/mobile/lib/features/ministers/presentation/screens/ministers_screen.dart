@@ -7,6 +7,7 @@ import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_providers.dart';
 import '../../../../core/navigation/tab_prefetch.dart';
 import '../../../../core/widgets/curved_feed_card.dart';
+import '../../../../core/widgets/front_to_back_sliver_list.dart';
 import '../../../../core/widgets/main_app_bar.dart';
 
 class MinistersScreen extends ConsumerStatefulWidget {
@@ -147,9 +148,8 @@ class _MinistersScreenState extends ConsumerState<MinistersScreen> {
                 ),
               )
             else
-              SliverList.builder(
-                itemCount: items.length,
-                itemBuilder: (context, index) {
+              FrontToBackSliverList(
+                delegate: SliverChildBuilderDelegate((context, index) {
                   final item = items[index] as Map;
                   final name = item['name']?.toString() ?? 'Unnamed';
                   final aliases = (item['aliases'] as List?)?.join(', ') ?? '';
@@ -161,7 +161,7 @@ class _MinistersScreenState extends ConsumerState<MinistersScreen> {
                       .toString();
                   final color = AppAccents.forId(item['id']?.toString() ?? name);
 
-                  return CurvedFeedCard(
+                  final card = CurvedFeedCard(
                     isFirst: index == 0,
                     height: 240,
                     color: color,
@@ -241,7 +241,16 @@ class _MinistersScreenState extends ConsumerState<MinistersScreen> {
                       ],
                     ),
                   );
-                },
+                  final isLast = index == items.length - 1;
+                  if (isLast) {
+                    return Padding(padding: const EdgeInsets.only(bottom: 24), child: card);
+                  }
+                  return Align(
+                    alignment: Alignment.topCenter,
+                    heightFactor: (240 - 60) / 240,
+                    child: card,
+                  );
+                }, childCount: items.length),
               ),
           ],
         );
