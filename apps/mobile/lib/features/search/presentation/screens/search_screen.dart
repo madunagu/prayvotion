@@ -20,6 +20,7 @@ class SearchScreen extends ConsumerStatefulWidget {
 
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _controller = TextEditingController();
+  final _focusNode = FocusNode();
   Timer? _debounce;
   List<dynamic> _results = const [];
   String _status = 'idle';
@@ -81,28 +82,67 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   void dispose() {
     _debounce?.cancel();
     _controller.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final t = tokens(context);
+    final theme = Theme.of(context);
+    final scopeIndex = _scopes.indexOf(_scope).clamp(0, _scopes.length - 1);
     return CustomScrollView(
       slivers: [
-        const MainSliverAppBar(title: 'Search'),
-        SliverPadding(
-          padding: EdgeInsets.symmetric(horizontal: t.spacingMd),
-          sliver: SliverToBoxAdapter(
-            child: CupertinoSearchTextField(
-              controller: _controller,
-              onChanged: _onChanged,
-              placeholder: 'Songs, lyrics, ministers, events',
+        MainSliverAppBar(
+          title: 'Search',
+          titleWidget: TextField(
+            controller: _controller,
+            focusNode: _focusNode,
+            onChanged: _onChanged,
+            onSubmitted: (value) => _search(value.trim()),
+            textInputAction: TextInputAction.search,
+            decoration: const InputDecoration(
+              hintText: 'Search',
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              disabledBorder: InputBorder.none,
+              errorBorder: InputBorder.none,
+              focusedErrorBorder: InputBorder.none,
+              isDense: true,
+              contentPadding: EdgeInsets.zero,
+              filled: false,
+            ),
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w700,
+              height: 1.15,
+              letterSpacing: -0.42,
+              fontFamily: 'Montserrat',
+              color: theme.colorScheme.onSurface,
             ),
           ),
+          trailing: IconButton(
+            tooltip: 'Search',
+            onPressed: () {
+              if (_focusNode.hasFocus) {
+                _search(_controller.text.trim());
+              } else {
+                _focusNode.requestFocus();
+              }
+            },
+            icon: const Icon(Icons.search, size: 28, color: Color(0xFF757575)),
+          ),
+          tabs: _scopeLabels,
+          selectedTabIndex: scopeIndex,
+          onTabSelected: (index) {
+            setState(() => _scope = _scopes[index]);
+            _search(_controller.text.trim());
+          },
         ),
-        if (_suggestions.isNotEmpty)
+        if (_suggestions.isNotEmpty && _controller.text.trim().isEmpty)
           SliverPadding(
-            padding: EdgeInsets.symmetric(horizontal: t.spacingMd),
+            padding: EdgeInsets.fromLTRB(t.spacingMd, t.spacingSm, t.spacingMd, 0),
             sliver: SliverToBoxAdapter(
               child: Wrap(
                 spacing: t.spacingSm,
@@ -115,6 +155,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         final name = (raw is Map ? raw['name'] : raw)
                             .toString();
                         _controller.text = name;
+                        _focusNode.requestFocus();
                         _search(name);
                       },
                     ),
@@ -122,23 +163,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ),
             ),
           ),
-        SliverPadding(
-          padding: EdgeInsets.symmetric(
-            vertical: t.spacingSm,
-            horizontal: t.spacingMd,
-          ),
-          sliver: SliverToBoxAdapter(
-            child: AppSegmentedControl<String>(
-              values: _scopes,
-              labels: _scopeLabels,
-              selected: _scope,
-              onChanged: (value) {
-                setState(() => _scope = value);
-                _search(_controller.text.trim());
-              },
-            ),
-          ),
-        ),
         if (_status != 'success' || _results.isEmpty)
           SliverFillRemaining(
             hasScrollBody: false,
@@ -146,7 +170,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               status: _status,
               error: _error,
               onRetry: () => _search(_controller.text.trim()),
-              emptyMessage: 'No results. Try a correction or different filter.',
+              emptyMessage: _controller.text.trim().length < 2
+                  ? 'Search songs, lyrics, ministers, and events.'
+                  : 'No results. Try a correction or different filter.',
             ),
           )
         else

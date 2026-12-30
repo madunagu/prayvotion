@@ -11,6 +11,7 @@ class MainSliverAppBar extends StatelessWidget {
   const MainSliverAppBar({
     super.key,
     required this.title,
+    this.titleWidget,
     this.subtitle,
     this.imageUrl,
     this.avatarName,
@@ -26,6 +27,9 @@ class MainSliverAppBar extends StatelessWidget {
   });
 
   final String title;
+
+  /// When provided, rendered in place of the title [Text] (e.g. a search field).
+  final Widget? titleWidget;
   final String? subtitle;
   final String? imageUrl;
 
@@ -121,19 +125,20 @@ class MainSliverAppBar extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w700,
-                              height: 1.15,
-                              letterSpacing: -0.42,
-                              fontFamily: 'Montserrat',
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
+                          titleWidget ??
+                              Text(
+                                title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.15,
+                                  letterSpacing: -0.42,
+                                  fontFamily: 'Montserrat',
+                                  color: theme.colorScheme.onSurface,
+                                ),
+                              ),
                           if (subtitle != null && subtitle!.isNotEmpty)
                             Container(
                               padding: const EdgeInsets.only(top: 8),
