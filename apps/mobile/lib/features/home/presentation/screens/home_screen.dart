@@ -293,31 +293,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             return Stack(
                               clipBehavior: Clip.none,
                               children: [
-                                // Static previous tab behind; no per-frame rebuild/translation.
-                                RepaintBoundary(
-                                  child: _buildTabPage(
-                                    key: ValueKey('out-$outgoingKey'),
-                                    slug: outgoingKey,
-                                    slugs: slugs,
-                                    data: data,
-                                    animation: null,
-                                    incoming: false,
-                                  ),
-                                ),
-                                // Dark scrim fades over the old tab (beneath the new tab).
-                                IgnorePointer(
-                                  child: AnimatedBuilder(
-                                    animation: _tabController,
-                                    builder: (context, _) => ColoredBox(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.35 *
-                                            Curves.easeOut.transform(
-                                              _tabController.value,
-                                            ),
-                                      ),
-                                      child: const SizedBox.expand(),
-                                    ),
-                                  ),
+                                _buildTabPage(
+                                  key: ValueKey('out-$outgoingKey'),
+                                  slug: outgoingKey,
+                                  slugs: slugs,
+                                  data: data,
+                                  animation: _tabController,
+                                  incoming: false,
                                 ),
                                 incoming,
                               ],
@@ -394,18 +376,19 @@ Widget _staggered({
   required Widget child,
 }) {
   final a = animation;
-  // Previous tab stays in place behind; only the incoming tab staggers on top.
-  if (a == null || !incoming) return child;
+  if (a == null) return child;
   // Top card starts first; lower cards start later (slower stagger).
-  final step = index < 12 ? index * 0.07 : 0.72;
-  final start = step.clamp(0.0, 0.7);
-  final end = (start + 0.42).clamp(0.0, 1.0);
+  final step = index < 12 ? index * 0.075 : 0.75;
+  final start = step.clamp(0.0, 0.72);
+  final end = (start + 0.38).clamp(0.0, 1.0);
   final curve = Interval(start, end, curve: Curves.easeOutCubic);
   return AnimatedBuilder(
     animation: a,
     builder: (context, _) {
       final t = curve.transform(a.value);
-      final dx = (1.0 - t) * direction;
+      // Incoming slides in from the tab's direction; outgoing slides out in
+      // the same direction so bottom cards linger while top cards move first.
+      final dx = incoming ? (1.0 - t) * direction : (-t) * direction;
       return FractionalTranslation(translation: Offset(dx, 0), child: child);
     },
     child: child,
@@ -429,12 +412,12 @@ class _StaggeredTabTransition extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = animation;
-    if (!incoming || a == null) return child;
+    if (a == null) return child;
     return AnimatedBuilder(
       animation: a,
       builder: (context, _) {
         final t = Curves.easeOutCubic.transform(a.value);
-        final dx = (1.0 - t) * direction;
+        final dx = incoming ? (1.0 - t) * direction : (-t) * direction;
         return FractionalTranslation(translation: Offset(dx, 0), child: child);
       },
       child: child,
