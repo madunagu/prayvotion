@@ -39,7 +39,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   bool _barOpened = false;
   late final AnimationController _tabController = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 720),
+    duration: const Duration(milliseconds: 850),
   );
 
   @override
@@ -263,36 +263,49 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     // below it; the bar itself overlays the feed.
                     const SizedBox(height: 86),
                     Expanded(
-                      child: ClipRect(
-                        child: AnimatedBuilder(
-                          animation: _tabController,
-                          builder: (context, _) {
-                            final incoming = _buildTabPage(
-                              key: ValueKey('in-$_selectedKey'),
-                              slug: _selectedKey,
-                              slugs: slugs,
-                              data: data,
-                              animation: _tabController,
-                              incoming: true,
-                            );
-                            final outgoingKey = _outgoingKey;
-                            if (outgoingKey == null || _tabController.value >= 1.0) {
-                              return incoming;
-                            }
-                            return Stack(
-                              children: [
-                                _buildTabPage(
-                                  key: ValueKey('out-$outgoingKey'),
-                                  slug: outgoingKey,
-                                  slugs: slugs,
-                                  data: data,
-                                  animation: _tabController,
-                                  incoming: false,
-                                ),
-                                incoming,
-                              ],
-                            );
-                          },
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.translucent,
+                        onHorizontalDragEnd: (details) {
+                          final v = details.primaryVelocity ?? 0;
+                          if (v.abs() < 300) return;
+                          if (v < 0) {
+                            _goToTab(_selectedIndex + 1, slugs);
+                          } else {
+                            _goToTab(_selectedIndex - 1, slugs);
+                          }
+                        },
+                        child: ClipRect(
+                          child: AnimatedBuilder(
+                            animation: _tabController,
+                            builder: (context, _) {
+                              final incoming = _buildTabPage(
+                                key: ValueKey('in-$_selectedKey'),
+                                slug: _selectedKey,
+                                slugs: slugs,
+                                data: data,
+                                animation: _tabController,
+                                incoming: true,
+                              );
+                              final outgoingKey = _outgoingKey;
+                              if (outgoingKey == null ||
+                                  _tabController.value >= 1.0) {
+                                return incoming;
+                              }
+                              return Stack(
+                                children: [
+                                  _buildTabPage(
+                                    key: ValueKey('out-$outgoingKey'),
+                                    slug: outgoingKey,
+                                    slugs: slugs,
+                                    data: data,
+                                    animation: _tabController,
+                                    incoming: false,
+                                  ),
+                                  incoming,
+                                ],
+                              );
+                            },
+                          ),
                         ),
                       ),
                     ),
@@ -366,9 +379,9 @@ Widget _staggered({
   final a = animation;
   if (a == null) return child;
   // Top card starts first; lower cards start later (slower stagger).
-  final step = index < 10 ? index * 0.055 : 0.55;
+  final step = index < 12 ? index * 0.075 : 0.75;
   final start = step.clamp(0.0, 0.72);
-  final end = (start + 0.45).clamp(0.0, 1.0);
+  final end = (start + 0.38).clamp(0.0, 1.0);
   final curve = Interval(start, end, curve: Curves.easeOutCubic);
   return AnimatedBuilder(
     animation: a,
@@ -529,6 +542,7 @@ class _FeedPageState extends State<_FeedPage>
       child: CustomScrollView(
         controller: _controller,
         physics: const AlwaysScrollableScrollPhysics(),
+        clipBehavior: Clip.none,
         // scrollCacheExtent: const ScrollCacheExtent.pixels(800),
         slivers: [
           SliverToBoxAdapter(child: SizedBox(height: t.spacingLg)),

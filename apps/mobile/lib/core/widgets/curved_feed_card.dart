@@ -47,7 +47,7 @@ class CurvedFeedCard extends StatelessWidget {
         backgroundImageUrl != null && backgroundImageUrl!.isNotEmpty;
     final padded = Padding(
       padding: EdgeInsets.only(
-        top: contentTopPadding ?? (isFirst ? 92 : 100),
+        top: contentTopPadding ?? (isFirst ? 92 : overlap + 24),
         left: 32,
       ),
       child: child,
