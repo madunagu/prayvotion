@@ -121,16 +121,14 @@ class _FeedAppBarState extends State<FeedAppBar> {
       curve: Curves.easeInOut,
       height: _opened ? screenHeight : widget.height,
       child: ClipRRect(
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(36),
-          bottomRight: Radius.circular(36),
-        ),
+        borderRadius: const BorderRadius.only(bottomLeft: Radius.circular(80)),
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
             border: Border(
               bottom: BorderSide(color: theme.colorScheme.outlineVariant),
             ),
+            borderRadius: BorderRadius.only(bottomLeft: Radius.circular(80))
           ),
           child: GestureDetector(
             onVerticalDragEnd: (details) {

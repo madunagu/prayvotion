@@ -60,6 +60,7 @@ class CurvedEventCard extends StatelessWidget {
               Text(
                 item.title,
                 maxLines: 2,
+
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   color: foreground,

@@ -76,11 +76,15 @@ class MainSliverAppBar extends StatelessWidget {
     final borderColor = isDark ? Colors.black : const Color(0xFFE7E4E9);
 
     return ClipRRect(
-      borderRadius: const BorderRadius.only(bottomLeft: Radius.circular(28)),
+      borderRadius: const BorderRadius.only(bottomLeft: Radius.circular(80)),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
-          border: Border(bottom: BorderSide(color: borderColor)),
+          borderRadius: BorderRadius.only(bottomLeft: Radius.circular(80)),
+          border: Border(
+            left: BorderSide(color: borderColor),
+            bottom: BorderSide(color: borderColor),
+          ),
           boxShadow: [
             BoxShadow(
               color: theme.colorScheme.primary.withValues(alpha: 0.08),
@@ -126,6 +130,7 @@ class MainSliverAppBar extends StatelessWidget {
                               fontWeight: FontWeight.w700,
                               height: 1.15,
                               letterSpacing: -0.42,
+                              fontFamily: 'Montserrat',
                               color: theme.colorScheme.onSurface,
                             ),
                           ),
