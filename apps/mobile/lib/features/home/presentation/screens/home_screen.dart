@@ -134,7 +134,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     required String slug,
     required List<String> slugs,
     required TabPrefetchData data,
-    required Animation<double> animation,
+    required Animation<double>? animation,
     required bool incoming,
   }) {
     final index = slugs.indexOf(slug);
@@ -298,7 +298,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   slug: outgoingKey,
                                   slugs: slugs,
                                   data: data,
-                                  animation: _tabController,
+                                  animation: null,
                                   incoming: false,
                                 ),
                                 incoming,
@@ -376,19 +376,18 @@ Widget _staggered({
   required Widget child,
 }) {
   final a = animation;
-  if (a == null) return child;
+  // Previous tab stays in place behind; only the incoming tab staggers on top.
+  if (a == null || !incoming) return child;
   // Top card starts first; lower cards start later (slower stagger).
-  final step = index < 12 ? index * 0.075 : 0.75;
-  final start = step.clamp(0.0, 0.72);
-  final end = (start + 0.38).clamp(0.0, 1.0);
+  final step = index < 12 ? index * 0.07 : 0.72;
+  final start = step.clamp(0.0, 0.7);
+  final end = (start + 0.42).clamp(0.0, 1.0);
   final curve = Interval(start, end, curve: Curves.easeOutCubic);
   return AnimatedBuilder(
     animation: a,
     builder: (context, _) {
       final t = curve.transform(a.value);
-      // Incoming slides in from the tab's direction; outgoing slides out in
-      // the same direction so bottom cards linger while top cards move first.
-      final dx = incoming ? (1.0 - t) * direction : (-t) * direction;
+      final dx = (1.0 - t) * direction;
       return FractionalTranslation(translation: Offset(dx, 0), child: child);
     },
     child: child,
@@ -404,18 +403,20 @@ class _StaggeredTabTransition extends StatelessWidget {
     required this.child,
   });
 
-  final Animation<double> animation;
+  final Animation<double>? animation;
   final bool incoming;
   final int direction;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
+    final a = animation;
+    if (!incoming || a == null) return child;
     return AnimatedBuilder(
-      animation: animation,
+      animation: a,
       builder: (context, _) {
-        final t = Curves.easeOutCubic.transform(animation.value);
-        final dx = incoming ? (1.0 - t) * direction : (-t) * direction;
+        final t = Curves.easeOutCubic.transform(a.value);
+        final dx = (1.0 - t) * direction;
         return FractionalTranslation(translation: Offset(dx, 0), child: child);
       },
       child: child,
