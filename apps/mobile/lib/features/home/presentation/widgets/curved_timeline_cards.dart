@@ -385,3 +385,131 @@ class CurvedMusicCard extends StatelessWidget {
     );
   }
 }
+
+/// Post card: 280pt curved card with title, poster name, and a featured image
+/// preview (rounded, cover-fit) like other feed cards.
+class CurvedPostCard extends StatelessWidget {
+  const CurvedPostCard({
+    super.key,
+    required this.item,
+    required this.color,
+    required this.onTap,
+    this.isFirst = false,
+    this.overlap = 40,
+  });
+
+  final TimelineItem item;
+  final Color color;
+  final VoidCallback onTap;
+  final bool isFirst;
+  final double overlap;
+
+  String get _poster {
+    final p = item.payload;
+    final name = (p['author_name'] ?? p['author'] ?? p['owner_name'] ?? p['poster_name'] ?? '').toString();
+    if (name.isNotEmpty) return name;
+    final author = p['author'];
+    if (author is Map) return (author['name'] ?? '').toString();
+    return 'Post';
+  }
+
+  String get _imageUrl {
+    final direct = item.imageUrl ?? '';
+    if (direct.isNotEmpty) return direct;
+    final p = item.payload;
+    final img = (p['image_url'] ?? p['cover_image_url'] ?? p['thumbnail_url'] ?? '').toString();
+    if (img.isNotEmpty) return img;
+    final images = p['images'];
+    if (images is List && images.isNotEmpty) {
+      final first = images.first;
+      if (first is Map) return (first['url'] ?? first['image_url'] ?? '').toString();
+      return first.toString();
+    }
+    return '';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = _onColor(color);
+    final imageUrl = _imageUrl;
+    final poster = _poster;
+
+    return CurvedFeedCard(
+      color: color,
+      isFirst: isFirst,
+      height: 280,
+      overlap: overlap,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 12),
+          Text(
+            relativeTimeLabel(item.publishedAt),
+            style: AppTextStyles.metadata(context)
+                .copyWith(color: foreground.withValues(alpha: 0.75)),
+          ),
+          Text(
+            item.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  color: foreground,
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            poster,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.metadata(context).copyWith(
+              color: foreground.withValues(alpha: 0.85),
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 24, bottom: 20),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: foreground.withValues(alpha: 0.25),
+                    width: 1,
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: imageUrl.isNotEmpty
+                    ? Image.network(
+                        imageUrl,
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        errorBuilder: (context, error, stack) => Container(
+                          color: foreground.withValues(alpha: 0.12),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.article_outlined,
+                            color: foreground.withValues(alpha: 0.35),
+                            size: 36,
+                          ),
+                        ),
+                      )
+                    : Container(
+                        color: foreground.withValues(alpha: 0.12),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          Icons.article_outlined,
+                          color: foreground.withValues(alpha: 0.35),
+                          size: 36,
+                        ),
+                      ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -570,6 +570,7 @@ class _FeedPageState extends State<_FeedPage>
                 final isLast = index == items.length - 1;
                 final curved =
                     item.type == 'event' ||
+                    item.type == 'post' ||
                     (item.type == 'media' &&
                         (item.payload['media_type']?.toString() == 'audio' ||
                             item.payload['media_type']?.toString() == 'video'));
@@ -672,6 +673,15 @@ class _TimelineCard extends StatelessWidget {
       _ => CupertinoIcons.music_albums,
     };
 
+    if (item.type == 'post') {
+      return CurvedPostCard(
+        item: item,
+        color: color,
+        onTap: onTap,
+        isFirst: isFirst,
+        overlap: overlap,
+      );
+    }
     if (item.type == 'event') {
       return CurvedEventCard(
         item: item,
