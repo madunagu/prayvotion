@@ -812,6 +812,12 @@ class _CommentComposerBar extends StatelessWidget {
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
+                const CircleAvatar(
+                  radius: 16,
+                  backgroundColor: Color(0xFF421E52),
+                  child: Icon(Icons.person, size: 16, color: Color(0xFFD3B3DD)),
+                ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: TextField(
                     controller: controller,
@@ -841,25 +847,24 @@ class _CommentComposerBar extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                SizedBox(
-                  width: 42,
-                  height: 42,
-                  child: IconButton(
-                    onPressed: enabled ? onSubmit : null,
-                    icon: submitting
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: _accent,
-                            ),
-                          )
-                        : Icon(
-                            Icons.send_rounded,
-                            color: enabled ? _accent : _textMuted,
+                GestureDetector(
+                  onTap: enabled ? onSubmit : null,
+                  child: submitting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: _accent,
                           ),
-                  ),
+                        )
+                      : Text(
+                          'Post',
+                          style: TextStyle(
+                            color: enabled ? _accent : _textMuted,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                 ),
               ],
             )

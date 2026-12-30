@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/api/api_providers.dart';
-import '../../../core/widgets/app_widgets.dart';
 import '../domain/comment.dart';
 
 /// Reusable comment thread for media, posts, devotionals and events.
@@ -140,59 +139,120 @@ class _CommentsListState extends ConsumerState<CommentsList> {
   }
 
   Widget _commentCard(Comment comment, {bool isReply = false}) {
-    final t = tokens(context);
+    final name = comment.authorName ?? 'User';
+    final initial = name.isNotEmpty ? name.trim()[0].toUpperCase() : 'U';
+    final counts = _countsFor(comment);
+    final mine = _mineFor(comment);
+    final liked = mine != null;
+    final totalReactions = counts.values.fold<int>(0, (a, b) => a + b);
+
     return Padding(
-      padding: EdgeInsets.only(
-        bottom: t.spacingSm,
-        left: isReply ? t.spacingLg : 0,
-      ),
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              comment.authorName ?? 'User',
-              style: AppTextStyles.section(context),
-            ),
-            const SizedBox(height: 4),
-            Text(comment.body, style: AppTextStyles.body(context)),
-            if (!isReply)
-              Row(
-                children: [
-                  if (comment.replyCount > 0)
-                    Text(
-                      '${comment.replyCount} replies',
-                      style: AppTextStyles.metadata(context),
-                    ),
-                  const Spacer(),
-                  CupertinoButton(
-                    padding: EdgeInsets.zero,
-                    onPressed: () => setState(() => _replyToId = comment.id),
-                    child: const Text('Reply'),
-                  ),
-                ],
+      padding: EdgeInsets.only(left: isReply ? 44 : 0, top: 10, bottom: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: isReply ? 14 : 18,
+            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+            child: Text(
+              initial,
+              style: TextStyle(
+                fontSize: isReply ? 11 : 13,
+                fontWeight: FontWeight.w700,
+                color: Theme.of(context).colorScheme.onPrimaryContainer,
               ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final entry in _reactionIcons.entries)
-                  InputChip(
-                    selected: _mineFor(comment) == entry.key,
-                    showCheckmark: false,
-                    avatar: Icon(entry.value, size: 14),
-                    label: Text(
-                      (_countsFor(comment)[entry.key] ?? 0) > 0
-                          ? '${entry.key} ${_countsFor(comment)[entry.key]}'
-                          : entry.key,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    onSelected: (_) => _react(comment, entry.key),
+                RichText(
+                  text: TextSpan(
+                    style: AppTextStyles.body(context),
+                    children: [
+                      TextSpan(
+                        text: '$name ',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      TextSpan(text: comment.body),
+                    ],
                   ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    if (totalReactions > 0) ...[
+                      Text(
+                        '$totalReactions ${totalReactions == 1 ? 'like' : 'likes'}',
+                        style: AppTextStyles.metadata(context),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    if (!isReply)
+                      GestureDetector(
+                        onTap: () => setState(() => _replyToId = comment.id),
+                        child: Text(
+                          'Reply',
+                          style: AppTextStyles.metadata(context)
+                              .copyWith(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    if (comment.replyCount > 0 && !isReply) ...[
+                      const SizedBox(width: 12),
+                      Text(
+                        'View ${comment.replyCount} ${comment.replyCount == 1 ? 'reply' : 'replies'}',
+                        style: AppTextStyles.metadata(context),
+                      ),
+                    ],
+                  ],
+                ),
               ],
             ),
-          ],
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: () => _react(comment, mine ?? 'like'),
+            onLongPress: () => _showReactionPicker(comment),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Icon(
+                liked ? Icons.favorite : Icons.favorite_border,
+                size: 18,
+                color: liked
+                    ? Colors.redAccent
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showReactionPicker(Comment comment) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final entry in _reactionIcons.entries)
+                ActionChip(
+                  avatar: Icon(entry.value, size: 18),
+                  label: Text(entry.key),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    _react(comment, entry.key);
+                  },
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -207,9 +267,20 @@ class _CommentsListState extends ConsumerState<CommentsList> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AppSectionHeader(title: 'Comments'),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              'Comments',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+          ),
           if (_status == 'loading')
-            const Center(child: CircularProgressIndicator.adaptive()),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Center(child: CircularProgressIndicator.adaptive()),
+            ),
           if (_status == 'error') ...[
             Text(
               _error,
@@ -220,9 +291,12 @@ class _CommentsListState extends ConsumerState<CommentsList> {
             CupertinoButton(onPressed: _load, child: const Text('Retry')),
           ],
           if (_status == 'success' && _comments.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
-              child: Text('No comments yet. Be the first to share.'),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Text(
+                'No comments yet. Be the first to share.',
+                style: AppTextStyles.metadata(context),
+              ),
             ),
           for (final comment in _comments) ...[
             _commentCard(comment),
@@ -230,32 +304,67 @@ class _CommentsListState extends ConsumerState<CommentsList> {
               _commentCard(reply, isReply: true),
           ],
           if (_replyToId != null)
-            Row(
-              children: [
-                Text('Replying…', style: AppTextStyles.metadata(context)),
-                CupertinoButton(
-                  padding: EdgeInsets.zero,
-                  onPressed: () => setState(() => _replyToId = null),
-                  child: const Text('Cancel reply'),
-                ),
-              ],
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                children: [
+                  Text('Replying to comment', style: AppTextStyles.metadata(context)),
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: () => setState(() => _replyToId = null),
+                    child: Text(
+                      'Cancel',
+                      style: AppTextStyles.metadata(context).copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           SizedBox(height: t.spacingSm),
           Row(
             children: [
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                child: Icon(
+                  CupertinoIcons.person_fill,
+                  size: 16,
+                  color: Theme.of(context).colorScheme.onPrimaryContainer,
+                ),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: CupertinoTextField(
                   controller: _controller,
                   placeholder: _replyToId != null
-                      ? 'Write a reply'
-                      : 'Add a comment',
-                  maxLines: 2,
+                      ? 'Add a reply...'
+                      : 'Add a comment...',
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                  ),
+                  maxLines: 4,
+                  minLines: 1,
                 ),
               ),
-              SizedBox(width: t.spacingSm),
-              CupertinoButton.filled(
-                onPressed: _submit,
-                child: const Icon(CupertinoIcons.arrow_up),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: _submit,
+                child: Text(
+                  'Post',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ],
           ),
