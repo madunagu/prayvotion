@@ -10,6 +10,7 @@ import '../../../../core/navigation/tab_prefetch.dart';
 import '../../../../core/widgets/app_network_image.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/feed_app_bar.dart';
+import '../../../profile/presentation/screens/profile_home_tab.dart';
 import '../../domain/timeline_item.dart';
 import '../widgets/curved_timeline_cards.dart';
 
@@ -104,24 +105,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
-  void _selectTab(int index, List<String> slugs) {
-    if (index < 0 || index >= slugs.length) return;
-    final key = slugs[index];
-    setState(() => _selectedKey = key);
-    _ensureTabLoaded(key);
-    if (_pageController.hasClients) {
-      _pendingPageIndex = index;
-      _pageController
-          .animateToPage(
-            index,
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeInOut,
-          )
-          .whenComplete(() {
-            if (_pendingPageIndex == index) _pendingPageIndex = null;
-          });
-    }
-  }
+
 
   Future<void> _handleLogout() async {
     try {
@@ -142,12 +126,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           final data = prefetch.data;
           if (data.loaded) _seedAllTab(data.home);
 
-          final slugs = [
+          final feedSlugs = [
             'all',
             ...data.categories.map(
               (c) => (c is Map ? c['slug'] : c).toString(),
             ),
           ];
+          // Index 0 is the profile top tab; feed tabs follow.
+          final slugs = ['profile', ...feedSlugs];
           final selectedIndex = slugs
               .indexOf(_selectedKey)
               .clamp(0, slugs.length - 1);
@@ -230,10 +216,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           _pendingPageIndex = null;
                           final key = slugs[index];
                           setState(() => _selectedKey = key);
-                          _ensureTabLoaded(key);
+                          if (key != 'profile') _ensureTabLoaded(key);
                         },
                         itemBuilder: (context, index) {
                           final key = slugs[index];
+                          if (key == 'profile') {
+                            return const ProfileHomeTab();
+                          }
                           return _FeedPage(
                             key: PageStorageKey<String>('home-$key'),
                             state: _stateFor(key),
@@ -256,12 +245,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   right: 0,
                   child: FeedAppBar(
                     items: navItems,
-                    selectedIndex: selectedIndex + 1,
+                    selectedIndex: selectedIndex,
                     onSelected: (index) {
-                      if (index == 0) {
-                        context.go('/profile');
-                      } else {
-                        _selectTab(index - 1, slugs);
+                      if (index < 0 || index >= slugs.length) return;
+                      final key = slugs[index];
+                      setState(() => _selectedKey = key);
+                      if (key != 'profile') _ensureTabLoaded(key);
+                      if (_pageController.hasClients) {
+                        _pendingPageIndex = index;
+                        _pageController
+                            .animateToPage(
+                              index,
+                              duration: const Duration(milliseconds: 260),
+                              curve: Curves.easeInOut,
+                            )
+                            .whenComplete(() {
+                              if (_pendingPageIndex == index) _pendingPageIndex = null;
+                            });
                       }
                     },
                     profileName: me?['name']?.toString() ?? 'User',

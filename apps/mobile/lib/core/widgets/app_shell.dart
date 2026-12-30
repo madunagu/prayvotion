@@ -35,9 +35,9 @@ const _destinations = [
     TabIndex.ministers,
   ),
   NavDestination(
-    CupertinoIcons.person,
-    CupertinoIcons.person_fill,
-    'Profile',
+    CupertinoIcons.settings,
+    CupertinoIcons.settings_solid,
+    'Settings',
     TabIndex.profile,
   ),
 ];
@@ -87,9 +87,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     final visible = data.loaded
         ? _destinations.where((d) => data.hasContent(d.branchIndex)).toList()
         : List<NavDestination>.from(_destinations);
-    // Home, Search and Profile are always reachable: home/search are the
-    // public entry points, and Profile is where guests sign in (plan §1.2).
-    // Hiding Profile for empty/guest data would lock guests out of auth.
+    // Home, Search and Settings are always reachable: home/search are public
+    // entry points, and Settings keeps account/auth access available.
     for (final always in [TabIndex.home, TabIndex.search, TabIndex.profile]) {
       if (!visible.any((d) => d.branchIndex == always)) {
         visible.add(_destinations.firstWhere((d) => d.branchIndex == always));

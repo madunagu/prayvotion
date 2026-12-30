@@ -15,7 +15,6 @@ import '../features/player/presentation/screens/media_detail_screen.dart';
 import '../features/player/presentation/screens/now_playing_screen.dart';
 import '../features/player/presentation/screens/queue_screen.dart';
 import '../features/playlists/presentation/screens/playlist_detail_screen.dart';
-import '../features/profile/presentation/screens/profile_screen.dart';
 import '../features/search/presentation/screens/search_screen.dart';
 import '../features/settings/presentation/screens/settings_screen.dart';
 import '../features/uploads/presentation/screens/my_uploads_screen.dart';
@@ -134,7 +133,7 @@ GoRouter createAppRouter(AuthSession session) {
             routes: [
               GoRoute(
                 path: '/profile',
-                builder: (context, state) => const ProfileScreen(),
+                builder: (context, state) => const SettingsScreen(),
               ),
             ],
           ),
