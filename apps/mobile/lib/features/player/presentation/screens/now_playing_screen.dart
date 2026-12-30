@@ -46,7 +46,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
   int _lastFollowedIndex = -1;
   bool _manualScroll = false;
   bool _sheetShown = false;
-  bool _showComments = false;
+  String _panel = 'lyrics'; // lyrics | comments | queue
   bool _liked = false;
   int _likeCount = 0;
   bool _downloadBusy = false;
@@ -210,7 +210,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
 
   void _followCurrentLyric(int activeIndex) {
     if (_manualScroll ||
-        _showComments ||
+        _panel == 'comments' || _panel == 'queue' ||
         activeIndex < 0 ||
         activeIndex == _lastFollowedIndex ||
         !_lyricsController.hasClients) {
@@ -236,15 +236,13 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
     return '${totalSeconds ~/ 60}:${(totalSeconds % 60).toString().padLeft(2, '0')}';
   }
 
-  /// Pulling down past the top always collapses Now Playing into the current
-  /// playlist screen (`/now-playing/queue`), regardless of which screen opened
-  /// the player. The back button remains the way to return to the origin.
+  /// Pull down collapses Now Playing back to the playing/miniplayer view.
   void _collapseBack(OverscrollNotification notification) {
     if (_sheetShown || notification.overscroll >= 0) return;
     if (notification.metrics.pixels > 0.5) return;
     _sheetShown = true;
     _collapseController.forward().whenComplete(() {
-      if (mounted) context.pushReplacement('/now-playing/queue');
+      if (mounted && context.canPop()) context.pop();
     });
   }
 
@@ -316,9 +314,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
                             return false;
                           },
                           child: CustomScrollView(
-                            controller: _showComments
-                                ? null
-                                : _lyricsController,
+                            controller: _panel == 'lyrics'
+                                ? _lyricsController
+                                : null,
                             slivers: [
                               SliverAppBar(
                                 pinned: true,
@@ -342,19 +340,26 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
                                 ),
                                 actions: [
                                   Padding(
+                                    padding: const EdgeInsets.only(right: 8),
+                                    child: Center(
+                                      child: _RoundButton(
+                                        icon: CupertinoIcons.music_note_list,
+                                        tooltip: 'Playlist',
+                                        active: _panel == 'queue',
+                                        onPressed: () => setState(() => _panel = _panel == 'queue' ? 'lyrics' : 'queue'),
+                                      ),
+                                    ),
+                                  ),
+                                  Padding(
                                     padding: const EdgeInsets.only(right: 16),
                                     child: Center(
                                       child: _RoundButton(
-                                        icon: _showComments
+                                        icon: _panel == 'comments'
                                             ? CupertinoIcons.chat_bubble_fill
                                             : CupertinoIcons.chat_bubble,
-                                        tooltip: _showComments
-                                            ? 'Show lyrics'
-                                            : 'Comments',
-                                        active: _showComments,
-                                        onPressed: () => setState(
-                                          () => _showComments = !_showComments,
-                                        ),
+                                        tooltip: _panel == 'comments' ? 'Show lyrics' : 'Comments',
+                                        active: _panel == 'comments',
+                                        onPressed: () => setState(() => _panel = _panel == 'comments' ? 'lyrics' : 'comments'),
                                       ),
                                     ),
                                   ),
@@ -490,15 +495,17 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
                                 ),
                               ),
 
-                              // Scrollable Lyrics OR Comments inside the sheet background
-                              if (_showComments)
+                              // Lyrics / Comments / Queue
+                              if (_panel == 'comments')
                                 SliverFillRemaining(
-                                  hasScrollBody: false,
+                                  hasScrollBody: true,
                                   child: _CommentsSliverBody(
-                                    mediaId: item!.mediaId,
+                                    mediaId: item?.mediaId,
                                     refreshTick: _commentsRefreshTick,
                                   ),
                                 )
+                              else if (_panel == 'queue')
+                                _QueueSliverBody(controller: controller)
                               else if (lyrics.segments.isEmpty)
                                 SliverFillRemaining(
                                   hasScrollBody: false,
@@ -547,7 +554,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen>
                       ),
 
                       // Keep the comment composer docked right above controls when open
-                      if (_showComments)
+                      if (_panel == 'comments')
                         _CommentComposerBar(
                           mediaId: item?.mediaId,
                           isLoggedIn: _isLoggedIn,
@@ -733,6 +740,65 @@ class _MediaOptionsMenu extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _QueueSliverBody extends ConsumerWidget {
+  const _QueueSliverBody({required this.controller});
+  final dynamic controller;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(playbackStateProvider).value;
+    final queue = state?.queue ?? const <MediaPlaybackItem>[];
+    final current = state?.currentIndex ?? -1;
+    if (queue.isEmpty) {
+      return const SliverFillRemaining(
+        hasScrollBody: false,
+        child: Center(
+          child: Text('Your queue is empty.', style: TextStyle(color: Color(0xFFD3B3DD))),
+        ),
+      );
+    }
+    return SliverReorderableList(
+      itemCount: queue.length,
+      onReorder: (oldIndex, newIndex) {
+        (controller as dynamic).reorderQueue(oldIndex, newIndex);
+      },
+      itemBuilder: (context, index) {
+        final track = queue[index];
+        final active = index == current;
+        return Material(
+          key: ValueKey('q-${track.mediaId}-$index'),
+          color: Colors.transparent,
+          child: ListTile(
+            leading: ReorderableDragStartListener(
+              index: index,
+              child: Icon(CupertinoIcons.line_horizontal_3, color: active ? const Color(0xFFE98BD8) : const Color(0xFF9B879F)),
+            ),
+            title: Text(
+              track.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: active ? const Color(0xFFE98BD8) : const Color(0xFFFFF8FF),
+                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+            subtitle: Text(
+              track.artistNames.join(', '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Color(0xFF9B879F)),
+            ),
+            trailing: active
+                ? const Icon(CupertinoIcons.play_fill, color: Color(0xFFE98BD8), size: 18)
+                : null,
+            onTap: () => (controller as dynamic).playIndex(index),
+          ),
+        );
+      },
     );
   }
 }

@@ -123,6 +123,23 @@ class PlaybackController {
     _publish();
   }
 
+  void reorderQueue(int oldIndex, int newIndex) {
+    if (oldIndex < 0 || oldIndex >= _queue.length) return;
+    if (newIndex < 0 || newIndex > _queue.length) return;
+    if (newIndex > oldIndex) newIndex -= 1;
+    if (newIndex == oldIndex) return;
+    final item = _queue.removeAt(oldIndex);
+    _queue.insert(newIndex, item);
+    if (_index == oldIndex) {
+      _index = newIndex;
+    } else if (oldIndex < _index && newIndex >= _index) {
+      _index -= 1;
+    } else if (oldIndex > _index && newIndex <= _index) {
+      _index += 1;
+    }
+    _publish();
+  }
+
   Future<void> next() async {
     if (_queue.isEmpty) return;
 
