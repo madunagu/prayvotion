@@ -192,6 +192,12 @@ export const api = {
   submissions: () => request<{ data: Array<Record<string, unknown>> }>('/submissions').then((r) => r.data),
   submitSubmission: (id: string) =>
     request<{ data: Record<string, unknown> }>(`/submissions/${id}/submit`, { method: 'POST' }).then((r) => r.data),
+  signUpload: (id: string, fromPart = 1, count = 1) =>
+    request<{ data: { part_urls: Array<{ part_number: number; url: string }>; expires_in: number } }>(`/uploads/${id}/sign?from_part=${fromPart}&count=${count}`),
+  completeUpload: (id: string, parts: Array<{ part_number: number; etag: string }>) =>
+    request<{ data: Record<string, unknown> }>(`/uploads/${id}/complete`, { method: 'POST', body: JSON.stringify({ parts }) }).then((r) => r.data),
+  processUpload: (id: string) =>
+    request<{ data: Record<string, unknown> }>(`/uploads/${id}/process`, { method: 'POST' }).then((r) => r.data),
 
   // admin
   adminReviews: (page = 1) =>
