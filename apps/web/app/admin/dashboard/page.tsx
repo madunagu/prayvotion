@@ -56,9 +56,9 @@ export default function AdminDashboardPage() {
       {status === 'ready' && (
         <div className="admin-stack">
           <section className="admin-kpi-grid">
-            <Kpi label="Total users" value={n(kpis.users_total)} note={`${n(kpis.users_active_24h)} active in 24h`} />
+            <Kpi label="Total users" value={n(kpis.users_total)} note={`${n(kpis.users_active_24h)} active/updated in 24h`} />
             <Kpi label="Published media" value={n(kpis.media_published)} note={`${n(kpis.media_total)} total media`} accent />
-            <Kpi label="Playback sessions (24h)" value={n(kpis.playback_sessions_24h)} note="Web + mobile playback sessions" />
+            <Kpi label="Playback activity (24h)" value={n(kpis.playback_sessions_24h)} note="Playback history events (web + mobile)" />
             <Kpi label="Pending reviews" value={n(kpis.submissions_pending)} note="Needs admin decision" />
             <Kpi label="Open reports" value={n(kpis.reports_open)} note="Moderation queue" warn={Number(kpis.reports_open ?? 0) > 0} />
             <Kpi label="Processing failures" value={n(failedCount)} note={`${n(pendingOutbox)} search outbox pending`} warn={failedCount > 0 || pendingOutbox > 0} />
@@ -164,7 +164,7 @@ export default function AdminDashboardPage() {
                     {uploadEvents.map((row, i) => (
                       <tr key={String(row.id ?? i)}>
                         <td>{String(row.action ?? '')}</td>
-                        <td className="admin-muted">{String(row.upload_session_id ?? '').slice(0, 10)}</td>
+                        <td className="admin-muted">{String(row.upload_id ?? row.upload_session_id ?? '').slice(0, 10)}</td>
                         <td className="admin-muted">{row.created_at ? new Date(String(row.created_at)).toLocaleString() : ''}</td>
                       </tr>
                     ))}

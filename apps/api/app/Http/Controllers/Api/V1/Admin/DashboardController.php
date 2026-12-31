@@ -9,7 +9,7 @@ use App\Models\ContentReport;
 use App\Models\Media;
 use App\Models\MediaProcessingStage;
 use App\Models\MediaSubmission;
-use App\Models\PlaybackSession;
+use App\Models\PlaybackHistory;
 use App\Models\SearchIndexOutbox;
 use App\Models\UploadAuditLog;
 use App\Models\UploadSession;
@@ -17,6 +17,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class DashboardController extends Controller
 {
@@ -37,11 +38,13 @@ class DashboardController extends Controller
             ->groupBy('state')
             ->pluck('total', 'state');
 
-        $recentAudit = DB::table('admin_audit_logs')
-            ->select(['id', 'action', 'target_type', 'target_id', 'actor_id', 'created_at'])
-            ->latest('created_at')
-            ->limit(12)
-            ->get();
+        $recentAudit = Schema::hasTable('admin_audit_logs')
+            ? DB::table('admin_audit_logs')
+                ->select(['id', 'action', 'target_type', 'target_id', 'actor_id', 'created_at'])
+                ->latest('created_at')
+                ->limit(12)
+                ->get()
+            : collect();
 
         $recentFailed = MediaProcessingStage::query()
             ->whereIn('state', ['retryable_failed', 'permanent_failed'])
@@ -52,17 +55,29 @@ class DashboardController extends Controller
         $recentUploads = UploadAuditLog::query()
             ->latest('created_at')
             ->limit(10)
-            ->get(['id', 'action', 'upload_session_id', 'actor_id', 'created_at']);
+            ->get(['id', 'action', 'upload_id', 'actor_id', 'created_at']);
+
+        $usersActive24h = Schema::hasColumn('users', 'last_active_at')
+            ? User::query()->where('last_active_at', '>=', now()->subDay())->count()
+            : User::query()->where('updated_at', '>=', now()->subDay())->count();
+
+        $playback24h = Schema::hasTable('playback_history')
+            ? PlaybackHistory::query()->where('played_at', '>=', now()->subDay())->count()
+            : 0;
+
+        $pendingSubmissions = Schema::hasColumn('media_submissions', 'editorial_status')
+            ? MediaSubmission::query()->where('editorial_status', 'pending_approval')->count()
+            : 0;
 
         return response()->json(['data' => [
             'kpis' => [
                 'users_total' => User::query()->count(),
-                'users_active_24h' => User::query()->where('last_active_at', '>=', now()->subDay())->count(),
+                'users_active_24h' => $usersActive24h,
                 'media_total' => Media::query()->count(),
                 'media_published' => Media::query()->where('publication_status', 'published')->count(),
-                'submissions_pending' => MediaSubmission::query()->where('editorial_status', 'pending_approval')->count(),
+                'submissions_pending' => $pendingSubmissions,
                 'reports_open' => ContentReport::query()->where('status', 'open')->count(),
-                'playback_sessions_24h' => PlaybackSession::query()->where('created_at', '>=', now()->subDay())->count(),
+                'playback_sessions_24h' => $playback24h,
                 'search_outbox_pending' => SearchIndexOutbox::query()->where('status', 'pending')->count(),
             ],
             'processing_by_state' => $processingByState,
