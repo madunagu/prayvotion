@@ -9,6 +9,7 @@ const NAV = [
   { href: '/library', label: 'Library' },
   { href: '/ministers', label: 'Ministers' },
   { href: '/profile', label: 'Profile' },
+  { href: '/settings', label: 'Settings' },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -16,7 +17,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div>
       <header className="app-header">
-        <Link href="/" className="app-brand">Prayvotion</Link>
+        <Link href="/" className="app-brand">Pray<span>votion</span></Link>
         <nav className="app-nav" aria-label="Primary">
           {NAV.map((item) => (
             <Link

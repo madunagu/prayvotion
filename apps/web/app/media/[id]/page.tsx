@@ -97,26 +97,21 @@ export default function MediaPage({ params, searchParams }: Props) {
   const rendition: RenditionDescriptor | undefined =
     quality === 'auto' ? undefined : [...audioRenditions, ...videoRenditions].find((r) => r.id === quality);
 
+  const artistLine = (media.artist_names ?? media.artists?.map((a) => a.name) ?? []).join(', ') || 'Unknown artist';
+  const art = String((media as { thumbnail_url?: string; image_url?: string }).thumbnail_url || (media as { thumbnail_url?: string; image_url?: string }).image_url || '');
   return (
     <section>
-      <Link href="/" className="row-sub">← Back</Link>
-      <h1 className="page-title">{media.title}</h1>
-      <p className="page-subtitle">{(media.artist_names ?? media.artists?.map((a) => a.name) ?? []).join(', ') || 'Unknown artist'} · {media.media_type}</p>
-      {(media.artists ?? []).length > 0 && (
-        <>
-          <h2 className="section-title">People on this track</h2>
-          <div className="card" style={{ padding: 0, marginBottom: 16 }}>
-            {(media.artists ?? []).map((person) => (
-              <div className="row" key={person.id}>
-                <div className="row-main">
-                  <div className="row-title"><Link href={`/ministers/${person.id}`}>{person.name}</Link></div>
-                  <div className="row-sub">{person.role_label ?? person.role ?? ''}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
+      <div className="hero" style={{ background: 'linear-gradient(135deg, #8A56AC, #352641)' }}>
+        {art && <div className="bg" style={{ backgroundImage: `url(${art})` }} />}
+        <div className="overlay" />
+        <div className="content">
+          <Link href="/" className="pill" style={{ width: 'fit-content', marginBottom: 16 }}>← Back</Link>
+          <div className="eyebrow" style={{ color: 'rgba(255,255,255,0.8)', fontWeight:700, textTransform:'uppercase', fontSize:12, letterSpacing:'0.06em' }}>{media.media_type}</div>
+          <h1 className="title">{media.title}</h1>
+          <p style={{ margin: 0, opacity: 0.9 }}>{artistLine}</p>
+        </div>
+      </div>
+
       <EngagementBar
         type="media"
         id={media.id}
@@ -124,30 +119,45 @@ export default function MediaPage({ params, searchParams }: Props) {
         initialViewCount={media.view_count ?? 0}
         initialLiked={media.liked_by_me ?? false}
       />
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-        {categories.map((c) => <span key={c.id} className="chip active">{c.name}</span>)}
-      </div>
 
-      <div className="card" style={{ marginBottom: 20 }}>
-        <div className="row">
-          <div className="row-main">
-            <div className="row-title">Now Playing</div>
-            <div className="row-sub">{media.duration_ms ? `${Math.round(media.duration_ms / 1000)}s` : '—'} · package v{playback?.package_version ?? '—'}</div>
+      <div className="grid-2">
+        <div className="card">
+          <div className="row" style={{ paddingTop: 0 }}>
+            <div className="row-main">
+              <div className="row-title">Now Playing</div>
+              <div className="row-sub">{media.duration_ms ? `${Math.round(media.duration_ms / 1000)}s` : '—'} · package v{playback?.package_version ?? '—'}</div>
+            </div>
+          </div>
+          <audio ref={audioRef} controls preload="metadata" style={{ width: '100%', marginTop: 12 }} />
+          {rendition && <p className="row-sub" style={{ marginTop: 10 }}>Selected rendition: {rendition.id} · {rendition.bitrate ?? '—'} bps</p>}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
+            <button className={`chip ${mode === 'audio' ? 'active' : ''}`} onClick={() => setMode('audio')}>Audio</button>
+            <button className={`chip ${mode === 'video' ? 'active' : ''}`} onClick={() => setMode('video')} disabled={!playback?.available_modes.includes('video')}>Video</button>
+            <select value={quality} onChange={(e) => setQuality(e.target.value)} aria-label="Quality" className="chip">
+              <option value="auto">Auto quality</option>
+              {[...audioRenditions, ...videoRenditions].map((r) => (
+                <option key={r.id} value={r.id}>{r.id}{r.bitrate ? ` (${Math.round(r.bitrate / 1000)}k)` : ''}</option>
+              ))}
+            </select>
+            <button className="btn ghost" onClick={() => void addToPlaylist(id)}>Add to playlist</button>
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
+            {categories.map((c) => <span key={c.id} className="chip active">{c.name}</span>)}
           </div>
         </div>
-        <audio ref={audioRef} controls preload="metadata" style={{ width: '100%', marginTop: 12 }} />
-        {rendition && <p className="row-sub">Selected rendition: {rendition.id} · {rendition.bitrate ?? '—'} bps</p>}
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
-          <button className={`chip ${mode === 'audio' ? 'active' : ''}`} onClick={() => setMode('audio')}>Audio</button>
-          <button className={`chip ${mode === 'video' ? 'active' : ''}`} onClick={() => setMode('video')} disabled={!playback?.available_modes.includes('video')}>Video</button>
-          <select value={quality} onChange={(e) => setQuality(e.target.value)} aria-label="Quality">
-            <option value="auto">Auto</option>
-            {[...audioRenditions, ...videoRenditions].map((r) => (
-              <option key={r.id} value={r.id}>{r.id}{r.bitrate ? ` (${Math.round(r.bitrate / 1000)}k)` : ''}</option>
-            ))}
-          </select>
 
-          <button className="btn ghost" onClick={() => void addToPlaylist(id)}>Add to playlist</button>
+        <div className="card">
+          <h2 className="section-title" style={{ marginTop: 0 }}>People on this track</h2>
+          {(media.artists ?? []).length === 0 && <p className="row-sub">No credited people yet.</p>}
+          {(media.artists ?? []).map((person) => (
+            <div className="row" key={person.id}>
+              <div className="row-main">
+                <div className="row-title"><Link href={`/ministers/${person.id}`}>{person.name}</Link></div>
+                <div className="row-sub">{person.role_label ?? person.role ?? ''}</div>
+              </div>
+              <Link href={`/ministers/${person.id}`} className="row-sub">View</Link>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -157,11 +167,7 @@ export default function MediaPage({ params, searchParams }: Props) {
           {transcript.is_machine_generated && <p className="row-sub">Machine-generated transcript — not verified lyrics.</p>}
           {transcript.segments.length === 0 && <p className="row-sub">No transcript segments yet.</p>}
           {transcript.segments.map((seg) => (
-            <div
-              key={seg.id}
-              className="lyric-line"
-              onClick={() => { if (audioRef.current) audioRef.current.currentTime = seg.start_ms / 1000; }}
-            >
+            <div key={seg.id} className="lyric-line" onClick={() => { if (audioRef.current) audioRef.current.currentTime = seg.start_ms / 1000; }}>
               {seg.text} <span className="row-sub">{formatMs(seg.start_ms)}</span>
             </div>
           ))}
