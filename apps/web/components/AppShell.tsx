@@ -26,9 +26,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="app-layout">
-      <header className="topbar">
+      <header className="topbar topbar-compact">
         <div className="topbar-inner">
-          <div className="topbar-row">
+          <div className="topbar-row" style={{ marginBottom: 0 }}>
             <div className="topbar-brand-wrap">
               <Link href="/" className="app-brand"><span className="brand-dot" aria-hidden />Pray<span>votion</span></Link>
               <span className="brand-badge">Worship &amp; Word</span>
@@ -49,23 +49,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </form>
               <Link href="/profile" className={pathname === '/profile' ? 'topbar-pill active' : 'topbar-pill'}>Profile</Link>
             </div>
-          </div>
-
-          <div className="topbar-tabs" role="tablist" aria-label="Main sections">
-            {NAV.map((item) => {
-              const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
-              return (
-                <Link key={item.href} href={item.href} role="tab" aria-selected={active} className={active ? 'topbar-tab active' : 'topbar-tab'}>
-                  <span className="topbar-tab-icon" aria-hidden>{item.icon}</span>
-                  <span className="topbar-tab-label">{item.label}</span>
-                </Link>
-              );
-            })}
-          </div>
-          <div className="topbar-caret" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-            </svg>
           </div>
         </div>
       </header>
