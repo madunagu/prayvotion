@@ -17,7 +17,6 @@ function n(v: unknown): string {
 
 export default function AdminDashboardPage() {
   const [data, setData] = useState<Dash | null>(null);
-  const [reports, setReports] = useState<Array<Record<string, unknown>>>([]);
   const [error, setError] = useState('');
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [range, setRange] = useState<Range>('week');
@@ -28,10 +27,9 @@ export default function AdminDashboardPage() {
       setStatus('loading');
       setError('');
       try {
-        const [d, r] = await Promise.all([api.adminDashboard(range), api.adminReports().catch(() => [] as Array<Record<string, unknown>>)]);
+        const d = await api.adminDashboard(range);
         if (cancelled) return;
         setData(d);
-        setReports(r);
         setStatus('ready');
       } catch (e: unknown) {
         if (cancelled) return;
@@ -47,7 +45,6 @@ export default function AdminDashboardPage() {
   const uploads = (data?.uploads_by_state ?? {}) as Record<string, unknown>;
   const audit = (data?.recent_audit ?? []) as Array<Record<string, unknown>>;
   const failed = (data?.recent_failed_processing ?? []) as Array<Record<string, unknown>>;
-  const uploadEvents = (data?.recent_upload_events ?? []) as Array<Record<string, unknown>>;
   const series = (data?.series ?? {}) as Record<string, Point[]>;
 
   const failedCount = Number(processing.retryable_failed ?? 0) + Number(processing.permanent_failed ?? 0);
