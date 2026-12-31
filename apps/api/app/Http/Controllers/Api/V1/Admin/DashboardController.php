@@ -37,7 +37,7 @@ class DashboardController extends Controller
             ->groupBy('state')
             ->pluck('total', 'state');
 
-        $recentAudit = DB::table('audit_logs')
+        $recentAudit = DB::table('admin_audit_logs')
             ->select(['id', 'action', 'target_type', 'target_id', 'actor_id', 'created_at'])
             ->latest('created_at')
             ->limit(12)
