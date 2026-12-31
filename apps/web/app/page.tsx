@@ -17,6 +17,7 @@ const LABELS: Record<string, string> = {
 function href(item: TimelineItem): string {
   if (item.type === 'post') return `/posts/${item.id}`;
   if (item.type === 'devotional') return `/devotionals/${item.id}`;
+  if (item.type === 'event') return `/events/${item.id}`;
   return `/media/${item.id}`;
 }
 
