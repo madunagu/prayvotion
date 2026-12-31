@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { PageTopBar } from '@/components/PageTopBar';
 
 export default function SettingsPage() {
@@ -33,6 +34,16 @@ export default function SettingsPage() {
           </select>
         </div>
         <button className="btn primary" onClick={save} style={{ marginTop: 12 }}>Save preferences</button>
+      </div>
+
+      <div className="card" style={{ marginTop: 18 }}>
+        <div className="row" style={{ paddingTop: 0 }}>
+          <div className="row-main">
+            <div className="row-title">Administration</div>
+            <div className="row-sub">Review submissions, manage moderation and view audit logs (admin roles only).</div>
+          </div>
+          <Link className="btn ghost" href="/admin">Open admin panel</Link>
+        </div>
       </div>
     </section>
   );

@@ -192,4 +192,17 @@ export const api = {
   submissions: () => request<{ data: Array<Record<string, unknown>> }>('/submissions').then((r) => r.data),
   submitSubmission: (id: string) =>
     request<{ data: Record<string, unknown> }>(`/submissions/${id}/submit`, { method: 'POST' }).then((r) => r.data),
+
+  // admin
+  adminReviews: (page = 1) =>
+    request<{ data: Array<Record<string, unknown>>; meta?: Record<string, unknown> }>(`/admin/reviews?page=${page}`),
+  adminReview: (id: string) =>
+    request<{ data: { submission: Record<string, unknown>; technical?: Record<string, unknown>; uploader?: Record<string, unknown>; previous_reviews?: Array<Record<string, unknown>> } }>(`/admin/reviews/${id}`).then((r) => r.data),
+  approveReview: (id: string) =>
+    request<{ data: Record<string, unknown> }>(`/admin/reviews/${id}/approve`, { method: 'POST' }).then((r) => r.data),
+  rejectReview: (id: string, reason: string) =>
+    request<{ data: Record<string, unknown> }>(`/admin/reviews/${id}/reject`, { method: 'POST', body: JSON.stringify({ reason }) }).then((r) => r.data),
+  requestRevision: (id: string, reason: string) =>
+    request<{ data: Record<string, unknown> }>(`/admin/reviews/${id}/request-revision`, { method: 'POST', body: JSON.stringify({ reason }) }).then((r) => r.data),
+  adminAuditLogs: () => request<{ data: Array<Record<string, unknown>> }>('/admin/audit-logs').then((r) => r.data),
 };
