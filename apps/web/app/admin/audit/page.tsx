@@ -16,7 +16,7 @@ export default function AdminAuditPage() {
       try {
         const res = await api.adminAuditLogs();
         if (cancelled) return;
-        setItems(res);
+        setItems(Array.isArray(res) ? res : []);
         setStatus('ready');
       } catch (e: unknown) {
         if (cancelled) return;

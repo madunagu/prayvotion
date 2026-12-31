@@ -195,7 +195,10 @@ export const api = {
 
   // admin
   adminReviews: (page = 1) =>
-    request<{ data: Array<Record<string, unknown>>; meta?: Record<string, unknown> }>(`/admin/reviews?page=${page}`),
+    request<{ data: Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> }; meta?: Record<string, unknown> }>(`/admin/reviews?page=${page}`).then((r) => {
+      const d = r.data as Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> };
+      return { data: Array.isArray(d) ? d : (d.data ?? []), meta: r.meta };
+    }),
   adminReview: (id: string) =>
     request<{ data: { submission: Record<string, unknown>; technical?: Record<string, unknown>; uploader?: Record<string, unknown>; previous_reviews?: Array<Record<string, unknown>> } }>(`/admin/reviews/${id}`).then((r) => r.data),
   approveReview: (id: string) =>
@@ -204,7 +207,10 @@ export const api = {
     request<{ data: Record<string, unknown> }>(`/admin/reviews/${id}/reject`, { method: 'POST', body: JSON.stringify({ reason }) }).then((r) => r.data),
   requestRevision: (id: string, reason: string) =>
     request<{ data: Record<string, unknown> }>(`/admin/reviews/${id}/request-revision`, { method: 'POST', body: JSON.stringify({ reason }) }).then((r) => r.data),
-  adminAuditLogs: () => request<{ data: Array<Record<string, unknown>> }>('/admin/audit-logs').then((r) => r.data),
+  adminAuditLogs: () => request<{ data: Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> } }>('/admin/audit-logs').then((r) => {
+    const d = r.data as Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> };
+    return Array.isArray(d) ? d : (d.data ?? []);
+  }),
   adminDashboard: () => request<{ data: Record<string, unknown> }>('/admin/dashboard').then((r) => r.data),
   adminReports: () => request<{ data: Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> } }>('/admin/reports').then((r) => {
     const d = r.data as Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> };
