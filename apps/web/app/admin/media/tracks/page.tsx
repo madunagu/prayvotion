@@ -1,84 +1,46 @@
 'use client';
-
 import { useEffect, useState } from 'react';
 import { AdminShell } from '@/components/AdminShell';
+import { AdminMultiSelect } from '@/components/AdminMultiSelect';
 import { api } from '@/lib/api';
-
 type Row = Record<string, unknown>;
+type Opt = {id:string;label:string};
 
 export default function AdminTracksPage() {
-  const [items, setItems] = useState<Row[]>([]);
-  const [status, setStatus] = useState<'loading'|'ready'|'error'>('loading');
-  const [error, setError] = useState('');
-  const [editing, setEditing] = useState<string | null>(null);
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [busy, setBusy] = useState('');
-  const [refresh, setRefresh] = useState(0);
+  const [items,setItems]=useState<Row[]>([]); const [artists,setArtists]=useState<Opt[]>([]); const [cats,setCats]=useState<Opt[]>([]);
+  const [status,setStatus]=useState<'loading'|'ready'|'error'>('loading'); const [error,setError]=useState('');
+  const [editing,setEditing]=useState<string|null>(null); const [title,setTitle]=useState(''); const [description,setDescription]=useState(''); const [lyrics,setLyrics]=useState('');
+  const [artistIds,setArtistIds]=useState<string[]>([]); const [categoryIds,setCategoryIds]=useState<string[]>([]); const [thumbnail,setThumbnail]=useState('');
+  const [busy,setBusy]=useState(''); const [refresh,setRefresh]=useState(0);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      setStatus('loading');
-      try {
-        const res = await api.adminContent('tracks');
-        if (!cancelled) { setItems(res); setStatus('ready'); }
-      } catch (e: unknown) {
-        if (!cancelled) { setError(e instanceof Error ? e.message : 'Failed to load'); setStatus('error'); }
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [refresh]);
-
-  function reload() { setRefresh((n) => n + 1); }
-  async function save() {
-    if (!editing) return;
-    setBusy('save'); setError('');
-    try { await api.adminUpdateTrack(editing, { title, description }); setEditing(null); setTitle(''); setDescription(''); reload(); }
-    catch (e: unknown) { setError(e instanceof Error ? e.message : 'Save failed'); }
-    finally { setBusy(''); }
-  }
-  async function remove(id: string) {
-    if (!confirm('Delete this track/media?')) return;
-    setBusy(id); setError('');
-    try { await api.adminDeleteTrack(id); reload(); }
-    catch (e: unknown) { setError(e instanceof Error ? e.message : 'Delete failed'); }
-    finally { setBusy(''); }
-  }
+  useEffect(()=>{ let c=false; (async()=>{ setStatus('loading'); try{
+    const [m,a,ca]=await Promise.all([api.adminContent('tracks'), api.adminContent('artists'), api.adminContent('categories')]);
+    if(!c){ setItems(m); setArtists((a as Row[]).map(x=>({id:String(x.id),label:String(x.name)}))); setCats((ca as Row[]).map(x=>({id:String(x.id),label:String(x.name)}))); setStatus('ready'); }
+  } catch(e:unknown){ if(!c){ setError(e instanceof Error?e.message:'Failed'); setStatus('error'); } } })(); return ()=>{c=true}; },[refresh]);
+  function reload(){ setRefresh(n=>n+1); }
+  async function edit(id:string){ setBusy(id); try{ const d=await api.adminGetTrack(id) as Record<string, unknown>; const media=d.media as Row; setEditing(id); setTitle(String(media.title??'')); setDescription(String(media.description??'')); setArtistIds(Array.isArray(media.artists)?(media.artists as Row[]).map(x=>String(x.id)):[]); setCategoryIds(Array.isArray(d.categories)?(d.categories as Row[]).map(x=>String(x.id)):[]); const tr=d.transcript as Row|null; const segs = tr && Array.isArray((tr as Row).segments) ? ((tr as Row).segments as Row[]).map(s=>String(s.text??'')).join('\n') : ''; setLyrics(segs); const thumb=d.thumbnail as Row|null; setThumbnail(String(thumb?.object_key ?? thumb?.url ?? '')); } catch(e:unknown){ setError(e instanceof Error?e.message:'Failed'); } finally{ setBusy(''); } }
+  async function save(){ if(!editing) return; setBusy('save'); setError(''); try{ await api.adminUpdateTrackFull(editing,{title,description,artist_ids:artistIds,category_ids:categoryIds,lyrics}); reload(); } catch(e:unknown){ setError(e instanceof Error?e.message:'Save failed'); } finally{ setBusy(''); } }
+  async function remove(id:string){ if(!confirm('Delete this track/media?')) return; setBusy(id); try{ await api.adminDeleteTrack(id); if(editing===id) setEditing(null); reload(); } catch(e:unknown){ setError(e instanceof Error?e.message:'Delete failed'); } finally{ setBusy(''); } }
 
   return (
-    <AdminShell title="Tracks" subtitle="Manage media tracks (edit metadata, delete)">
-      {error && <div className="admin-error" style={{ marginBottom: 12 }}>{error}</div>}
+    <AdminShell title="Tracks" subtitle="Edit media (featured artists, lyrics, categories/tags, metadata)">
+      {error && <div className="admin-error" style={{marginBottom:12}}>{error}</div>}
       <div className="admin-grid-2">
         <div className="admin-card">
-          <h2 className="admin-card-title" style={{ marginBottom: 14 }}>{editing ? 'Edit track' : 'Select a track to edit'}</h2>
+          <h2 className="admin-card-title" style={{marginBottom:14}}>{editing?'Edit track':'Select a track'}</h2>
           <div className="admin-login-form">
-            <label className="admin-field"><span>Title</span><input value={title} onChange={(e) => setTitle(e.target.value)} disabled={!editing} /></label>
-            <label className="admin-field"><span>Description</span><input value={description} onChange={(e) => setDescription(e.target.value)} disabled={!editing} /></label>
-            <div style={{ display:'flex', gap:8 }}>
-              <button className="admin-primary-btn" disabled={!editing || busy==='save'} onClick={() => void save()}>{busy==='save' ? 'Saving…' : 'Save'}</button>
-              {editing && <button className="admin-secondary-btn" onClick={() => { setEditing(null); setTitle(''); setDescription(''); }}>Cancel</button>}
-            </div>
+            <label className="admin-field"><span>Title</span><input value={title} onChange={e=>setTitle(e.target.value)} disabled={!editing} /></label>
+            <label className="admin-field"><span>Description</span><textarea value={description} onChange={e=>setDescription(e.target.value)} rows={4} disabled={!editing} style={{padding:12,borderRadius:12,border:'1px solid rgba(255,255,255,0.12)',background:'#1A0D25',color:'#fff'}} /></label>
+            <AdminMultiSelect label="Featured artists" options={artists} value={artistIds} onChange={setArtistIds} placeholder="Search artists..." />
+            <AdminMultiSelect label="Categories / tags" options={cats} value={categoryIds} onChange={setCategoryIds} placeholder="Search categories..." />
+            <label className="admin-field"><span>Lyrics (one line per segment)</span><textarea value={lyrics} onChange={e=>setLyrics(e.target.value)} rows={10} disabled={!editing} style={{padding:12,borderRadius:12,border:'1px solid rgba(255,255,255,0.12)',background:'#1A0D25',color:'#fff'}} /></label>
+            {thumbnail && <div className="admin-muted">Thumbnail: {thumbnail}</div>}
+            <div style={{display:'flex',gap:8}}><button className="admin-primary-btn" disabled={!editing||busy==='save'} onClick={()=>void save()}>{busy==='save'?'Saving…':'Save'}</button>{editing && <button className="admin-secondary-btn" onClick={()=>setEditing(null)}>Cancel</button>}</div>
           </div>
         </div>
-        <div className="admin-card" style={{ padding: 0 }}>
-          {status === 'loading' && <div className="state"><div className="spinner" /></div>}
-          {status === 'ready' && items.length === 0 && <div className="state">No tracks found.</div>}
-          {items.map((m) => {
-            const id = String(m.id ?? '');
-            return (
-              <div className="row" key={id}>
-                <div className="row-main">
-                  <div className="row-title">{String(m.title ?? '')}</div>
-                  <div className="row-sub">{String(m.media_type ?? '')} · {String(m.publication_status ?? '')} {m.duration_ms ? `· ${Math.round(Number(m.duration_ms)/1000)}s` : ''}</div>
-                </div>
-                <div style={{ display:'flex', gap:8 }}>
-                  <button className="btn ghost" onClick={() => { setEditing(id); setTitle(String(m.title ?? '')); setDescription(String(m.description ?? '')); }}>Edit</button>
-                  <button className="btn ghost" disabled={busy===id} onClick={() => void remove(id)}>Delete</button>
-                </div>
-              </div>
-            );
-          })}
+        <div className="admin-card" style={{padding:0}}>
+          {status==='loading' && <div className="state"><div className="spinner" /></div>}
+          {items.map((m)=>{ const id=String(m.id??''); return (<div className="row" key={id}><div className="row-main"><div className="row-title">{String(m.title??'')}</div><div className="row-sub">{String(m.media_type??'')} · {String(m.publication_status??'')}</div></div><div style={{display:'flex',gap:8}}><button className="btn ghost" disabled={busy===id} onClick={()=>void edit(id)}>Edit</button><button className="btn ghost" disabled={busy===id} onClick={()=>void remove(id)}>Delete</button></div></div>); })}
         </div>
       </div>
     </AdminShell>

@@ -241,6 +241,19 @@ export const api = {
   adminDeleteOrganisation: (id: string) => request<{ message: string }>(`/admin/content/organisations/${id}`, { method: 'DELETE' }),
   adminUpdateTrack: (id: string, data: { title?: string; description?: string }) => request<{ data: Record<string, unknown> }>(`/admin/content/tracks/${id}`, { method: 'PUT', body: JSON.stringify(data) }).then(r => r.data),
   adminDeleteTrack: (id: string) => request<{ message: string }>(`/admin/content/tracks/${id}`, { method: 'DELETE' }),
+  adminGetTrack: (id: string) => request<{ data: Record<string, unknown> }>(`/admin/content/tracks/${id}`).then(r => r.data),
+  adminUpdateTrackFull: (id: string, data: Record<string, unknown>) => request<{ data: Record<string, unknown> }>(`/admin/content/tracks/${id}`, { method: 'PUT', body: JSON.stringify(data) }).then(r => r.data),
+
+  adminGetEvent: (id: string) => request<{ data: Record<string, unknown> }>(`/admin/content/events/${id}`).then(r => r.data),
+  adminCreateEvent: (data: Record<string, unknown>) => request<{ data: Record<string, unknown> }>('/admin/content/events', { method: 'POST', body: JSON.stringify(data) }).then(r => r.data),
+  adminUpdateEvent: (id: string, data: Record<string, unknown>) => request<{ data: Record<string, unknown> }>(`/admin/content/events/${id}`, { method: 'PUT', body: JSON.stringify(data) }).then(r => r.data),
+  adminDeleteEvent: (id: string) => request<{ message: string }>(`/admin/content/events/${id}`, { method: 'DELETE' }),
+
+  adminGetPost: (id: string) => request<{ data: Record<string, unknown> }>(`/admin/content/posts/${id}`).then(r => r.data),
+  adminCreatePost: (data: Record<string, unknown>) => request<{ data: Record<string, unknown> }>('/admin/content/posts', { method: 'POST', body: JSON.stringify(data) }).then(r => r.data),
+  adminUpdatePost: (id: string, data: Record<string, unknown>) => request<{ data: Record<string, unknown> }>(`/admin/content/posts/${id}`, { method: 'PUT', body: JSON.stringify(data) }).then(r => r.data),
+  adminDeletePost: (id: string) => request<{ message: string }>(`/admin/content/posts/${id}`, { method: 'DELETE' }),
+
   adminUpdateUser: (id: string, data: { name?: string; email?: string }) => request<{ data: Record<string, unknown> }>(`/admin/users/${id}`, { method: 'PUT', body: JSON.stringify(data) }).then(r => r.data),
   adminDeactivateUser: (id: string) => request(`/admin/users/${id}/deactivate`, { method: 'POST' }),
   adminReactivateUser: (id: string) => request(`/admin/users/${id}/reactivate`, { method: 'POST' }),

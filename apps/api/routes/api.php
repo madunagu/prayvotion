@@ -173,9 +173,18 @@ Route::middleware(['request.id', ResolveApiUser::class])->prefix('v1')->group(fu
         Route::prefix('admin')->group(function (): void {
             Route::get('/dashboard', AdminDashboardController::class);
             Route::get('/content/posts', [AdminContentController::class, 'posts']);
+            Route::post('/content/posts', [AdminContentController::class, 'storePost']);
+            Route::get('/content/posts/{id}', [AdminContentController::class, 'showPost']);
+            Route::put('/content/posts/{id}', [AdminContentController::class, 'updatePost']);
+            Route::delete('/content/posts/{id}', [AdminContentController::class, 'deletePost']);
             Route::get('/content/devotionals', [AdminContentController::class, 'devotionals']);
             Route::get('/content/tracks', [AdminContentController::class, 'tracks']);
+            Route::get('/content/tracks/{id}', [AdminContentController::class, 'showTrack']);
             Route::get('/content/events', [AdminContentController::class, 'events']);
+            Route::post('/content/events', [AdminContentController::class, 'storeEvent']);
+            Route::get('/content/events/{id}', [AdminContentController::class, 'showEvent']);
+            Route::put('/content/events/{id}', [AdminContentController::class, 'updateEvent']);
+            Route::delete('/content/events/{id}', [AdminContentController::class, 'deleteEvent']);
             Route::get('/content/playlists', [AdminContentController::class, 'playlists']);
             Route::get('/content/artists', [AdminContentController::class, 'artists']);
             Route::get('/content/categories', [AdminContentController::class, 'categories']);
