@@ -85,7 +85,7 @@ class DashboardController extends Controller
                 ? $this->distinctSeries('playback_history', 'user_id', 'played_at', $from, $range)
                 : $this->series(User::query(), 'updated_at', $from, $range),
             'views' => Schema::hasTable('content_views')
-                ? $this->series(ContentView::query(), 'created_at', $from, $range)
+                ? $this->series(ContentView::query(), 'viewed_at', $from, $range)
                 : [],
             'streams' => Schema::hasTable('playback_history')
                 ? $this->series(PlaybackHistory::query(), 'played_at', $from, $range)
@@ -102,7 +102,7 @@ class DashboardController extends Controller
                 'submissions_pending' => $pendingSubmissions,
                 'reports_open' => ContentReport::query()->where('status', 'open')->count(),
                 'playback_sessions_24h' => $playback24h,
-                'views_24h' => Schema::hasTable('content_views') ? ContentView::query()->where('created_at', '>=', now()->subDay())->count() : 0,
+                'views_24h' => Schema::hasTable('content_views') ? ContentView::query()->where('viewed_at', '>=', now()->subDay())->count() : 0,
                 'search_outbox_pending' => SearchIndexOutbox::query()->where('status', 'pending')->count(),
             ],
             'series' => $series,
