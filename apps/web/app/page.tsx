@@ -126,7 +126,7 @@ export default function HomePage() {
               const badge = LABELS[item.type] ?? item.type;
               const meta = item.excerpt || (item.reasons?.[0] ?? '');
               return (
-                <Link key={`${item.type}-${item.id}`} href={href(item)} className="feed-card feed-card-rich" style={{ background: color }}>
+                <Link key={`${item.type}-${item.id}`} href={href(item)} className="feed-card feed-card-rich" style={{ background: color, zIndex: Math.max(1, 200 - index) }}>
                   {image && <div className="bg" style={{ backgroundImage: `url(${image})` }} />}
                   <div className="overlay" />
                   <svg className="feed-watermark" viewBox="0 0 160 160" fill="none" stroke="currentColor" strokeWidth="4" aria-hidden="true">

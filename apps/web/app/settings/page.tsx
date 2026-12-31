@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { PageTopBar } from '@/components/PageTopBar';
 
 export default function SettingsPage() {
   const [dataSaver, setDataSaver] = useState(false);
@@ -10,17 +11,14 @@ export default function SettingsPage() {
   const [quality, setQuality] = useState('auto');
 
   function save() {
-    window.localStorage.setItem('prayvotion_web_settings', JSON.stringify({
-      dataSaver, wifiOnly, autoplay, videoPreviews, quality,
-    }));
+    window.localStorage.setItem('prayvotion_web_settings', JSON.stringify({ dataSaver, wifiOnly, autoplay, videoPreviews, quality }));
   }
 
   return (
-    <section style={{ maxWidth: 640 }}>
-      <h1 className="page-title">Settings</h1>
-      <p className="page-subtitle">Stored locally; auth credentials are managed by the server, never here.</p>
-      <div className="card">
-        <Toggle label="Data Saver" hint="Prefer audio, low bitrate, no video autoplay" value={dataSaver} onChange={(v) => { setDataSaver(v); }} />
+    <section className="page-with-topbar" style={{ maxWidth: 860 }}>
+      <PageTopBar title="Settings" subtitle="Playback and data preferences." backHref="/" />
+      <div className="card" style={{ marginTop: 8 }}>
+        <Toggle label="Data Saver" hint="Prefer audio, low bitrate, no video autoplay" value={dataSaver} onChange={setDataSaver} />
         <Toggle label="Wi-Fi-only downloads" hint="Avoid mobile data for downloads" value={wifiOnly} onChange={setWifiOnly} />
         <Toggle label="Autoplay" hint="Start the next item automatically" value={autoplay} onChange={setAutoplay} />
         <Toggle label="Video previews on mobile data" hint="Disable to save data" value={videoPreviews} onChange={setVideoPreviews} />

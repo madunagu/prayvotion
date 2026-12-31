@@ -1,8 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 const NAV = [
   { href: '/', label: 'Home', icon: '⌂' },
@@ -14,47 +13,16 @@ const NAV = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const [q, setQ] = useState('');
-
-  function onSearch(e: React.FormEvent) {
-    e.preventDefault();
-    const query = q.trim();
-    if (query) router.push(`/search?q=${encodeURIComponent(query)}`);
-    else router.push('/search');
-  }
-
   return (
     <div className="app-layout">
-      <header className="topbar topbar-compact">
-        <div className="topbar-inner">
-          <div className="topbar-row" style={{ marginBottom: 0 }}>
-            <div className="topbar-brand-wrap">
-              <Link href="/" className="app-brand"><span className="brand-dot" aria-hidden />Pray<span>votion</span></Link>
-              <span className="brand-badge">Worship &amp; Word</span>
-            </div>
-
-            <div className="topbar-right">
-              <form className="topbar-search" onSubmit={onSearch} role="search">
-                <svg className="topbar-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
-                </svg>
-                <input
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  type="search"
-                  placeholder="Search songs, ministers, lyrics..."
-                  aria-label="Search"
-                />
-              </form>
-              <Link href="/profile" className={pathname === '/profile' ? 'topbar-pill active' : 'topbar-pill'}>Profile</Link>
-            </div>
-          </div>
-        </div>
-      </header>
-
+      <div className="mobile-brand-bar">
+        <Link href="/" className="app-brand"><span className="brand-dot" aria-hidden />Pray<span>votion</span></Link>
+      </div>
       <div className="app-body">
         <aside className="app-sidebar" aria-label="Primary">
+          <div className="sidebar-brand">
+            <Link href="/" className="app-brand"><span className="brand-dot" aria-hidden />Pray<span>votion</span></Link>
+          </div>
           <nav className="sidebar-nav">
             {NAV.map((item) => {
               const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
@@ -66,6 +34,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
+          <div className="sidebar-footer">
+            <Link href="/profile" className={pathname === '/profile' ? 'side-link active' : 'side-link'}>
+              <span className="side-icon" aria-hidden>◍</span>
+              <span className="side-label">Profile</span>
+            </Link>
+          </div>
         </aside>
         <main className="app-main fade-in">{children}</main>
       </div>

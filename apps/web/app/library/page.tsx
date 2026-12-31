@@ -2,10 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { PageTopBar } from '@/components/PageTopBar';
 import { api, ApiError } from '@/lib/api';
 import type { Media, Playlist } from '@/lib/types';
 
 type Tab = 'playlists' | 'liked' | 'history';
+const TABS = [
+  { key: 'playlists', label: 'Playlists', icon: '♫' },
+  { key: 'liked', label: 'Liked', icon: '♡' },
+  { key: 'history', label: 'History', icon: '◷' },
+];
 
 export default function LibraryPage() {
   const [tab, setTab] = useState<Tab>('playlists');
@@ -36,63 +42,59 @@ export default function LibraryPage() {
   }, [tab, attempt]);
 
   return (
-    <section>
-      <h1 className="page-title">Library</h1>
-      <p className="page-subtitle">Your playlists, liked media and listening history.</p>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 18 }}>
-        {(['playlists', 'liked', 'history'] as Tab[]).map((t) => (
-          <button key={t} className={`chip ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>
-            {t === 'playlists' ? 'Playlists' : t === 'liked' ? 'Liked' : 'History'}
-          </button>
-        ))}
+    <section className="page-with-topbar">
+      <PageTopBar title="Library" subtitle="Your playlists, liked media and listening history." tabs={TABS} activeTab={tab} onTabChange={(k) => setTab(k as Tab)} backHref="/" />
+      <div style={{ paddingTop: 8 }}>
         {tab === 'history' && (
-          <button className="btn ghost" onClick={async () => { await api.clearHistory().catch(() => {}); setAttempt((n) => n + 1); }}>Clear history</button>
+          <div style={{ marginBottom: 14 }}>
+            <button className="btn ghost" onClick={async () => { await api.clearHistory().catch(() => {}); setAttempt((n) => n + 1); }}>Clear history</button>
+          </div>
+        )}
+
+        {status === 'loading' && <div className="state"><div className="spinner" /><span>Loading…</span></div>}
+        {status === 'offline' && <div className="state error">You appear to be offline.</div>}
+        {status === 'error' && <div className="state error">{error}</div>}
+
+        {status === 'success' && tab === 'playlists' && (
+          <div className="card fade-in" style={{ padding: 0 }}>
+            {playlists.length === 0 && <div className="state">No playlists yet.</div>}
+            {playlists.map((p) => (
+              <div className="row" key={p.id}>
+                <div className="row-main">
+                  <Link href={`/playlists/${p.id}`} className="row-title">{p.title}</Link>
+                  <div className="row-sub">{p.items?.length ?? 0} tracks · {p.visibility}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {status === 'success' && tab === 'liked' && (
+          <div className="card fade-in" style={{ padding: 0 }}>
+            {liked.length === 0 && <div className="state">No liked media yet.</div>}
+            {liked.map((m) => (
+              <div className="row" key={m.id}>
+                <div className="row-main"><Link href={`/media/${m.id}`} className="row-title">{m.title}</Link></div>
+                <button className="btn ghost" onClick={async () => { await api.unlike(m.id); setAttempt((n) => n + 1); }}>Unlike</button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {status === 'success' && tab === 'history' && (
+          <div className="card fade-in" style={{ padding: 0 }}>
+            {history.length === 0 && <div className="state">No listening history yet.</div>}
+            {history.map((h, i) => (
+              <div className="row" key={String(h.id ?? i)}>
+                <div className="row-main">
+                  <Link href={`/media/${String(h.media_id)}`} className="row-title">{String(h.media_id)}</Link>
+                  <div className="row-sub">played {String(h.played_at ?? '')}</div>
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </div>
-
-      {status === 'loading' && <div className="state"><div className="spinner" /><span>Loading…</span></div>}
-      {status === 'offline' && <div className="state error">You appear to be offline.</div>}
-      {status === 'error' && <div className="state error">{error}</div>}
-
-      {status === 'success' && tab === 'playlists' && (
-        <div className="card fade-in" style={{ padding: 0 }}>
-          {playlists.length === 0 && <div className="state">No playlists yet.</div>}
-          {playlists.map((p) => (
-            <div className="row" key={p.id}>
-              <div className="row-main">
-                <Link href={`/playlists/${p.id}`} className="row-title">{p.title}</Link>
-                <div className="row-sub">{p.items?.length ?? 0} tracks · {p.visibility}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {status === 'success' && tab === 'liked' && (
-        <div className="card fade-in" style={{ padding: 0 }}>
-          {liked.length === 0 && <div className="state">No liked media yet.</div>}
-          {liked.map((m) => (
-            <div className="row" key={m.id}>
-              <div className="row-main"><Link href={`/media/${m.id}`} className="row-title">{m.title}</Link></div>
-              <button className="btn ghost" onClick={async () => { await api.unlike(m.id); setAttempt((n) => n + 1); }}>Unlike</button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {status === 'success' && tab === 'history' && (
-        <div className="card fade-in" style={{ padding: 0 }}>
-          {history.length === 0 && <div className="state">No listening history yet.</div>}
-          {history.map((h, i) => (
-            <div className="row" key={String(h.id ?? i)}>
-              <div className="row-main">
-                <Link href={`/media/${String(h.media_id)}`} className="row-title">{String(h.media_id)}</Link>
-                <div className="row-sub">played {String(h.played_at ?? '')}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
     </section>
   );
 }
