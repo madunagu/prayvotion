@@ -47,7 +47,7 @@ class DashboardController extends Controller
             ->whereIn('state', ['retryable_failed', 'permanent_failed'])
             ->latest('updated_at')
             ->limit(8)
-            ->get(['id', 'stage', 'state', 'error_category', 'updated_at', 'media_asset_id']);
+            ->get(['id', 'stage', 'state', 'error_category', 'updated_at', 'media_id']);
 
         $recentUploads = UploadAuditLog::query()
             ->latest('created_at')
