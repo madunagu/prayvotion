@@ -14,7 +14,10 @@ const LABELS: Record<string, string> = {
   devotional: 'Devotional',
 };
 
-const COLORS = ['#8A56AC', '#5D6FA3', '#7A6A9E', '#4F8A7A', '#A06A7A', '#6B7FB8', '#8A6B5D'];
+const TRENDING_COLORS = ['#D96F9F', '#8541B0', '#150428', '#8E93B3'];
+const HEALTH_COLORS = ['#B4C55B', '#52912E', '#417623', '#253E12'];
+const MUSIC_COLORS = ['#4EBDEF', '#4666E5', '#132641'];
+const FEED_COLORS = [...TRENDING_COLORS, ...HEALTH_COLORS, ...MUSIC_COLORS];
 
 function href(item: TimelineItem): string {
   if (item.type === 'post') return `/posts/${item.id}`;
@@ -23,10 +26,8 @@ function href(item: TimelineItem): string {
   return `/media/${item.id}`;
 }
 
-function pickColor(id: string, index: number): string {
-  let hash = 0;
-  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) | 0;
-  return COLORS[Math.abs(hash + index) % COLORS.length];
+function pickColor(_id: string, index: number): string {
+  return FEED_COLORS[index % FEED_COLORS.length];
 }
 
 function iconForCategory(name: string): string {
