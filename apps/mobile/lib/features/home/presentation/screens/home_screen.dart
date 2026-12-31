@@ -113,7 +113,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
   }
 
-  Future<void> _openItem(BuildContext context, TimelineItem item, Color color) async {
+  Future<void> _openItem(
+    BuildContext context,
+    TimelineItem item,
+    Color color,
+  ) async {
     if (item.type == 'media') {
       final map = <String, dynamic>{
         'id': item.id,
@@ -173,13 +177,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       onEnsureLoaded: () => _ensureTabLoaded(slug),
       onRefresh: () => _loadPage(slug, refresh: true),
       tabIndex: index < 0 ? 0 : index,
+      onOpenItem: (item, color) => _openItem(context, item, color),
       transitionAnimation: animation,
       incoming: incoming,
       direction: _direction,
     );
   }
-
-
 
   Future<void> _handleLogout() async {
     try {
@@ -452,6 +455,7 @@ class _FeedPage extends StatefulWidget {
     required this.onEnsureLoaded,
     required this.onRefresh,
     required this.tabIndex,
+    required this.onOpenItem,
     this.transitionAnimation,
     this.incoming = true,
     this.direction = 1,
@@ -465,6 +469,7 @@ class _FeedPage extends StatefulWidget {
   final VoidCallback onEnsureLoaded;
   final int tabIndex;
   final Future<void> Function() onRefresh;
+  final Future<void> Function(TimelineItem item, Color color) onOpenItem;
   final Animation<double>? transitionAnimation;
   final bool incoming;
   final int direction;
@@ -591,7 +596,8 @@ class _FeedPageState extends State<_FeedPage>
                     (item.type == 'media' &&
                         (item.payload['media_type']?.toString() == 'audio' ||
                             item.payload['media_type']?.toString() == 'video'));
-                final cardHeight = (item.type == 'media' &&
+                final cardHeight =
+                    (item.type == 'media' &&
                         item.payload['media_type']?.toString() == 'video')
                     ? 320.0
                     : 280.0;
@@ -604,13 +610,14 @@ class _FeedPageState extends State<_FeedPage>
                     overlap: 0,
                     item: item,
                     color: cardColor,
-                    onTap: () => _openItem(context, item, cardColor),
+                    onTap: () => widget.onOpenItem(item, cardColor),
                   ),
                 );
 
                 if (item.type == 'media') {
                   card = GestureDetector(
-                    onLongPress: () => context.push(item.route, extra: cardColor.toARGB32()),
+                    onLongPress: () =>
+                        context.push(item.route, extra: cardColor.toARGB32()),
                     child: card,
                   );
                 }
@@ -804,4 +811,3 @@ class _TimelineCard extends StatelessWidget {
     );
   }
 }
-
