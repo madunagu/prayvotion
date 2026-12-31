@@ -44,6 +44,12 @@ function iconForCategory(name: string): string {
   return '●';
 }
 
+function whenLabel(item: TimelineItem): string {
+  if (!item.published_at) return (LABELS[item.type] ?? item.type).toUpperCase();
+  const d = new Date(item.published_at);
+  return d.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).toUpperCase();
+}
+
 export default function HomePage() {
   const [items, setItems] = useState<TimelineItem[]>([]);
   const [status, setStatus] = useState<LoadState>('loading');
@@ -80,10 +86,6 @@ export default function HomePage() {
     <section className="feed-page">
       <div className="feed-topbar">
         <div className="feed-topbar-inner">
-          <p className="feed-eyebrow">Community Feed</p>
-          <h1 className="feed-title">Your timeline</h1>
-          <p className="feed-subtitle">Music, videos, events, posts and devotionals — in one feed.</p>
-
           <div className="category-strip" role="tablist" aria-label="Feed categories">
             {tabs.map((tab) => {
               const active = selected === tab.key;
@@ -120,18 +122,37 @@ export default function HomePage() {
             {items.map((item, index) => {
               const color = pickColor(item.id, index);
               const image = item.image_url;
+              const badge = LABELS[item.type] ?? item.type;
+              const meta = item.excerpt || (item.reasons?.[0] ?? '');
               return (
-                <Link key={`${item.type}-${item.id}`} href={href(item)} className="feed-card" style={{ background: color }}>
+                <Link key={`${item.type}-${item.id}`} href={href(item)} className="feed-card feed-card-rich" style={{ background: color }}>
                   {image && <div className="bg" style={{ backgroundImage: `url(${image})` }} />}
                   <div className="overlay" />
+                  <svg className="feed-watermark" viewBox="0 0 160 160" fill="none" stroke="currentColor" strokeWidth="4" aria-hidden="true">
+                    <circle cx="52" cy="42" r="16" />
+                    <path strokeLinecap="round" d="M52 58v54M52 84h20M52 100h14" />
+                    <circle cx="118" cy="76" r="14" />
+                    <circle cx="96" cy="122" r="14" />
+                  </svg>
                   <div className="content">
-                    <div className="eyebrow">{LABELS[item.type] ?? item.type}{item.published_at ? ` · ${new Date(item.published_at).toLocaleDateString()}` : ''}</div>
-                    <div className="title">{item.title}</div>
-                    {item.excerpt && <div className="meta" style={{ maxWidth: 720 }}>{item.excerpt}</div>}
-                    <div className="spacer" />
-                    <div className="actions">
-                      <span className="pill solid">{item.type === 'media' ? 'Play' : 'Open'}</span>
-                      {item.reasons?.slice(0, 2).map((r) => <span key={r} className="pill">{r}</span>)}
+                    <div>
+                      <div className="feed-card-top">
+                        <p className="feed-card-time">{whenLabel(item)}</p>
+                        <span className="feed-card-badge">{badge}</span>
+                      </div>
+                      <h2 className="feed-card-title">{item.title}</h2>
+                      {meta && <p className="feed-card-excerpt">{meta}</p>}
+                    </div>
+
+                    <div className="feed-card-bottom">
+                      <div className="feed-card-people">
+                        <div className="avatar-stack" aria-hidden="true">
+                          <span className="avatar-dot" style={{ background: 'rgba(255,255,255,0.35)' }}>{(item.title || 'P').slice(0, 1).toUpperCase()}</span>
+                          <span className="avatar-dot" style={{ background: 'rgba(0,0,0,0.18)' }}>{badge.slice(0, 1).toUpperCase()}</span>
+                        </div>
+                        <span className="feed-card-people-text">{item.reasons?.slice(0, 2).join(' · ') || `Open ${badge.toLowerCase()}`}</span>
+                      </div>
+                      <span className="feed-card-cta">{item.type === 'media' ? 'Play' : item.type === 'event' ? 'View' : 'Read'}</span>
                     </div>
                   </div>
                 </Link>
