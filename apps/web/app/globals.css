@@ -527,3 +527,9 @@ img { display: block; }
 .admin-content .btn.ghost { background: rgba(255,255,255,0.08); color:#fff; border-color: rgba(255,255,255,0.1); }
 .admin-content .state { color:#B8AEC4; }
 .admin-content .state.error { color:#FFB7BE; }
+.admin-toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom: 20px; flex-wrap:wrap; }
+.admin-segmented { display:inline-flex; align-items:center; padding:4px; border-radius:999px; background:#fff; border:1px solid #e5e7eb; }
+.admin-seg { padding:10px 18px; border-radius:999px; border:none; background:transparent; color:#94a3b8; font-size:12px; font-weight:800; letter-spacing:0.04em; cursor:pointer; }
+.admin-seg:hover { color:#475569; }
+.admin-seg.active { background:#8B52A8; color:#fff; box-shadow:0 8px 16px rgba(139,82,168,0.25); }
+.admin-chart-labels { display:flex; justify-content:space-between; gap:8px; margin-top:8px; color:#9C90A6; font-size:11px; }

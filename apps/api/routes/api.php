@@ -180,6 +180,12 @@ Route::middleware(['request.id', ResolveApiUser::class])->prefix('v1')->group(fu
             Route::get('/content/artists', [AdminContentController::class, 'artists']);
             Route::get('/content/categories', [AdminContentController::class, 'categories']);
             Route::get('/content/comments', [AdminContentController::class, 'comments']);
+            Route::get('/content/organisations', [AdminContentController::class, 'organisations']);
+            Route::post('/content/organisations', [AdminContentController::class, 'storeOrganisation']);
+            Route::put('/content/organisations/{id}', [AdminContentController::class, 'updateOrganisation']);
+            Route::delete('/content/organisations/{id}', [AdminContentController::class, 'deleteOrganisation']);
+            Route::put('/content/tracks/{id}', [AdminContentController::class, 'updateTrack']);
+            Route::delete('/content/tracks/{id}', [AdminContentController::class, 'deleteTrack']);
             // Review queue with approve/reject/revision (server-side guarded).
             Route::get('/reviews', [AdminReviewController::class, 'index']);
             Route::get('/reviews/{submission}', [AdminReviewController::class, 'show'])->whereUlid('submission');
@@ -189,6 +195,7 @@ Route::middleware(['request.id', ResolveApiUser::class])->prefix('v1')->group(fu
 
             Route::get('/users', [AdminUserController::class, 'index']);
             Route::get('/users/{user}', [AdminUserController::class, 'show'])->whereUlid('user');
+            Route::put('/users/{user}', [AdminUserController::class, 'update'])->whereUlid('user');
             Route::post('/users/{user}/roles', [AdminUserController::class, 'assignRole'])->whereUlid('user');
             Route::delete('/users/{user}/roles/{role}', [AdminUserController::class, 'revokeRole'])->whereUlid('user');
             Route::post('/users/{user}/deactivate', [AdminUserController::class, 'deactivate'])->whereUlid('user');

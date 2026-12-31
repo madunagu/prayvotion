@@ -1,50 +1,94 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { AdminShell } from '@/components/AdminShell';
 import { api, ApiError } from '@/lib/api';
 
+type UserRow = Record<string, unknown>;
+
 export default function AdminUsersPage() {
-  const [items, setItems] = useState<Array<Record<string, unknown>>>([]);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error' | 'forbidden'>('loading');
+  const [items, setItems] = useState<UserRow[]>([]);
+  const [status, setStatus] = useState<'loading'|'ready'|'error'|'forbidden'>('loading');
   const [error, setError] = useState('');
+  const [editing, setEditing] = useState<string | null>(null);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState('');
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      setStatus('loading');
       try {
         const res = await api.adminUsers();
         if (!cancelled) { setItems(res); setStatus('ready'); }
       } catch (e: unknown) {
         if (cancelled) return;
         if (e instanceof ApiError && (e.status === 401 || e.status === 403)) { setStatus('forbidden'); setError(e.message); }
-        else { setStatus('error'); setError(e instanceof Error ? e.message : 'Could not load users.'); }
+        else { setStatus('error'); setError(e instanceof Error ? e.message : 'Failed to load'); }
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [refresh]);
+
+  function reload() { setRefresh((n) => n + 1); }
+  async function save() {
+    if (!editing) return;
+    setBusy('save'); setError('');
+    try { await api.adminUpdateUser(editing, { name, email }); setEditing(null); reload(); }
+    catch (e: unknown) { setError(e instanceof Error ? e.message : 'Save failed'); }
+    finally { setBusy(''); }
+  }
+  async function toggleActive(u: UserRow) {
+    const id = String(u.id ?? '');
+    setBusy(id); setError('');
+    try {
+      if (u.is_active === false) await api.adminReactivateUser(id);
+      else await api.adminDeactivateUser(id);
+      reload();
+    } catch (e: unknown) { setError(e instanceof Error ? e.message : 'Action failed'); }
+    finally { setBusy(''); }
+  }
 
   return (
-    <AdminShell title="Users" subtitle="Registered accounts and roles">
-      {status === 'loading' && <div className="state"><div className="spinner" /><span>Loading users…</span></div>}
-      {status === 'forbidden' && <div className="admin-card"><div className="state error" style={{ minHeight: 0 }}>{error}</div><p className="admin-muted" style={{ marginTop: 10 }}><Link href="/admin/login">Go to admin login</Link></p></div>}
-      {status === 'error' && <div className="state error">{error}</div>}
-      {status === 'ready' && (
-        <div className="admin-card" style={{ padding: 0 }}>
-          {items.length === 0 && <div className="state">No users found.</div>}
-          {items.map((u, i) => (
-            <div className="row" key={String(u.id ?? i)}>
-              <div className="row-main">
-                <div className="row-title">{String(u.name ?? u.email ?? u.id ?? 'User')}</div>
-                <div className="row-sub">{String(u.email ?? '')}</div>
-                <div className="row-sub">{Array.isArray(u.roles) ? (u.roles as string[]).join(', ') : ''}</div>
-              </div>
-              <span className={u.is_active === false ? 'chip' : 'chip active'}>{u.is_active === false ? 'inactive' : 'active'}</span>
+    <AdminShell title="User Directory" subtitle="Manage users (edit, deactivate/reactivate)">
+      {error && <div className="admin-error" style={{ marginBottom: 12 }}>{error}</div>}
+      <div className="admin-grid-2">
+        <div className="admin-card">
+          <h2 className="admin-card-title" style={{ marginBottom: 14 }}>{editing ? 'Edit user' : 'Select a user'}</h2>
+          <div className="admin-login-form">
+            <label className="admin-field"><span>Name</span><input value={name} onChange={(e) => setName(e.target.value)} disabled={!editing} /></label>
+            <label className="admin-field"><span>Email</span><input value={email} onChange={(e) => setEmail(e.target.value)} disabled={!editing} /></label>
+            <div style={{ display:'flex', gap:8 }}>
+              <button className="admin-primary-btn" disabled={!editing || busy==='save'} onClick={() => void save()}>{busy==='save' ? 'Saving…' : 'Save'}</button>
+              {editing && <button className="admin-secondary-btn" onClick={() => setEditing(null)}>Cancel</button>}
             </div>
-          ))}
+          </div>
         </div>
-      )}
+        <div className="admin-card" style={{ padding: 0 }}>
+          {status === 'loading' && <div className="state"><div className="spinner" /><span>Loading users…</span></div>}
+          {status === 'forbidden' && <div className="state error">{error}</div>}
+          {status === 'ready' && items.length === 0 && <div className="state">No users found.</div>}
+          {items.map((u) => {
+            const id = String(u.id ?? '');
+            const roles = Array.isArray(u.roles) ? (u.roles as Array<{name?:string}|string>).map((r) => typeof r === 'string' ? r : r.name).filter(Boolean).join(', ') : '';
+            return (
+              <div className="row" key={id}>
+                <div className="row-main">
+                  <div className="row-title">{String(u.name ?? u.email ?? '')}</div>
+                  <div className="row-sub">{String(u.email ?? '')}</div>
+                  <div className="row-sub">{roles}</div>
+                </div>
+                <div style={{ display:'flex', gap:8, alignItems:'center' }}>
+                  <button className="btn ghost" onClick={() => { setEditing(id); setName(String(u.name ?? '')); setEmail(String(u.email ?? '')); }}>Edit</button>
+                  <button className="btn ghost" disabled={busy===id} onClick={() => void toggleActive(u)}>{u.is_active === false ? 'Reactivate' : 'Deactivate'}</button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </AdminShell>
   );
 }

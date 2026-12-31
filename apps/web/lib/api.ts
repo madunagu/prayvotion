@@ -211,7 +211,7 @@ export const api = {
     const d = r.data as Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> };
     return Array.isArray(d) ? d : (d.data ?? []);
   }),
-  adminDashboard: () => request<{ data: Record<string, unknown> }>('/admin/dashboard').then((r) => r.data),
+  adminDashboard: (range: 'day'|'week'|'month'|'year' = 'week') => request<{ data: Record<string, unknown> }>(`/admin/dashboard?range=${range}`).then((r) => r.data),
   adminReports: () => request<{ data: Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> } }>('/admin/reports').then((r) => {
     const d = r.data as Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> };
     return Array.isArray(d) ? d : (d.data ?? []);
@@ -220,7 +220,7 @@ export const api = {
     const d = r.data as Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> };
     return Array.isArray(d) ? d : (d.data ?? []);
   }),
-  adminContent: (kind: 'posts'|'devotionals'|'tracks'|'events'|'playlists'|'artists'|'categories'|'comments') =>
+  adminContent: (kind: 'posts'|'devotionals'|'tracks'|'events'|'playlists'|'artists'|'categories'|'comments'|'organisations') =>
     request<{ data: Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> } }>(`/admin/content/${kind}`).then((r) => {
       const d = r.data as Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> };
       return Array.isArray(d) ? d : (d.data ?? []);
@@ -230,4 +230,12 @@ export const api = {
     const d = r.data as Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> };
     return Array.isArray(d) ? d : (d.data ?? []);
   }),
+  adminCreateOrganisation: (data: { name: string; description?: string }) => request<{ data: Record<string, unknown> }>('/admin/content/organisations', { method: 'POST', body: JSON.stringify(data) }).then(r => r.data),
+  adminUpdateOrganisation: (id: string, data: { name?: string; description?: string }) => request<{ data: Record<string, unknown> }>(`/admin/content/organisations/${id}`, { method: 'PUT', body: JSON.stringify(data) }).then(r => r.data),
+  adminDeleteOrganisation: (id: string) => request<{ message: string }>(`/admin/content/organisations/${id}`, { method: 'DELETE' }),
+  adminUpdateTrack: (id: string, data: { title?: string; description?: string }) => request<{ data: Record<string, unknown> }>(`/admin/content/tracks/${id}`, { method: 'PUT', body: JSON.stringify(data) }).then(r => r.data),
+  adminDeleteTrack: (id: string) => request<{ message: string }>(`/admin/content/tracks/${id}`, { method: 'DELETE' }),
+  adminUpdateUser: (id: string, data: { name?: string; email?: string }) => request<{ data: Record<string, unknown> }>(`/admin/users/${id}`, { method: 'PUT', body: JSON.stringify(data) }).then(r => r.data),
+  adminDeactivateUser: (id: string) => request(`/admin/users/${id}/deactivate`, { method: 'POST' }),
+  adminReactivateUser: (id: string) => request(`/admin/users/${id}/reactivate`, { method: 'POST' }),
 };

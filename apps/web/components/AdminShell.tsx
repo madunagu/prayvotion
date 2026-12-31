@@ -31,6 +31,7 @@ const GROUPS = [
   ]},
   { label: 'Users & Community', items: [
     { href: '/admin/users', label: 'User Directory', icon: '◍' },
+    { href: '/admin/churches', label: 'Churches', icon: '⌂' },
     { href: '/admin/community/groups', label: 'Groups & Communities', icon: '◎' },
     { href: '/admin/reports', label: 'Reports & Appeals', icon: '⚑' },
   ]},

@@ -91,6 +91,19 @@ class UserController extends Controller
         ]);
     }
 
+    public function update(Request $request, User $user): JsonResponse
+    {
+        $this->authorize('update', $user);
+        $data = $request->validate([
+            'name' => ['sometimes', 'string', 'max:255'],
+            'email' => ['sometimes', 'email', 'max:255', 'unique:users,email,'.$user->id.',id'],
+        ]);
+        $user->fill($data);
+        $user->save();
+
+        return response()->json(['data' => new UserResource($user->load('roles'))]);
+    }
+
     public function auditLogs(): JsonResponse
     {
         Gate::authorize('view.audit.logs');

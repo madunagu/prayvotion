@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { AdminShell } from '@/components/AdminShell';
 import { api, ApiError } from '@/lib/api';
 
-type Kind = 'posts'|'devotionals'|'tracks'|'events'|'playlists'|'artists'|'categories'|'comments';
+type Kind = 'posts'|'devotionals'|'tracks'|'events'|'playlists'|'artists'|'categories'|'comments'|'organisations';
 
 function titleOf(kind: Kind, row: Record<string, unknown>): string {
   return String(row.title ?? row.name ?? row.body ?? row.id ?? 'Item');
