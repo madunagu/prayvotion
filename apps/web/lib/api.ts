@@ -220,4 +220,14 @@ export const api = {
     const d = r.data as Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> };
     return Array.isArray(d) ? d : (d.data ?? []);
   }),
+  adminContent: (kind: 'posts'|'devotionals'|'tracks'|'events'|'playlists'|'artists'|'categories'|'comments') =>
+    request<{ data: Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> } }>(`/admin/content/${kind}`).then((r) => {
+      const d = r.data as Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> };
+      return Array.isArray(d) ? d : (d.data ?? []);
+    }),
+  adminProcessingHealth: () => request<{ data: Record<string, unknown> }>('/admin/processing/health').then((r) => r.data),
+  adminFailedProcessing: () => request<{ data: Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> } }>('/admin/processing/failed').then((r) => {
+    const d = r.data as Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> };
+    return Array.isArray(d) ? d : (d.data ?? []);
+  }),
 };

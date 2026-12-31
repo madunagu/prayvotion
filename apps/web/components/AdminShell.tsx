@@ -6,12 +6,51 @@ import { useEffect, useState } from 'react';
 import { api, setToken } from '@/lib/api';
 import type { ApiUser } from '@/lib/types';
 
-const NAV = [
-  { href: '/admin/dashboard', label: 'Activity', icon: '◔' },
-  { href: '/admin', label: 'Reviews', icon: '✦' },
-  { href: '/admin/reports', label: 'Moderation', icon: '◌' },
-  { href: '/admin/audit', label: 'Audit logs', icon: '☰' },
-  { href: '/admin/users', label: 'Users', icon: '◍' },
+const GROUPS = [
+  { label: 'Overview', items: [
+    { href: '/admin/dashboard', label: 'Dashboard', icon: '◔' },
+    { href: '/admin', label: 'Review Queue', icon: '✓' },
+  ]},
+  { label: 'Content & Feed', items: [
+    { href: '/admin/content/posts', label: 'Posts', icon: '▤' },
+    { href: '/admin/content/devotionals', label: 'Devotionals', icon: '✦' },
+    { href: '/admin/content/comments', label: 'Comments & Chat', icon: '◌' },
+    { href: '/admin/content/featured', label: 'Featured / Pinned', icon: '★' },
+  ]},
+  { label: 'Music & Media', items: [
+    { href: '/admin/media/tracks', label: 'Tracks', icon: '♫' },
+    { href: '/admin/media/albums', label: 'Albums / Singles', icon: '▣' },
+    { href: '/admin/media/playlists', label: 'Playlists', icon: '≡' },
+    { href: '/admin/media/artists', label: 'Artists & Creators', icon: '◍' },
+  ]},
+  { label: 'Events & Meetups', items: [
+    { href: '/admin/events', label: 'All Events', icon: '◷' },
+    { href: '/admin/events/builder', label: 'Event Builder', icon: '✎' },
+    { href: '/admin/events/rsvps', label: 'RSVPs & Check-In', icon: '☑' },
+    { href: '/admin/events/chat', label: 'Event Live Chat', icon: '◌' },
+  ]},
+  { label: 'Users & Community', items: [
+    { href: '/admin/users', label: 'User Directory', icon: '◍' },
+    { href: '/admin/community/groups', label: 'Groups & Communities', icon: '◎' },
+    { href: '/admin/reports', label: 'Reports & Appeals', icon: '⚑' },
+  ]},
+  { label: 'Analytics & Insights', items: [
+    { href: '/admin/analytics/streaming', label: 'Streaming Metrics', icon: '↗' },
+    { href: '/admin/analytics/events', label: 'Event Conversion', icon: '◷' },
+    { href: '/admin/analytics/social', label: 'Social Engagement', icon: '♡' },
+  ]},
+  { label: 'Monetization', items: [
+    { href: '/admin/monetization/orders', label: 'Orders & Tickets', icon: '₦' },
+    { href: '/admin/monetization/payouts', label: 'Payouts & Refunds', icon: '⇄' },
+    { href: '/admin/monetization/promos', label: 'Promos & Subscriptions', icon: '%' },
+  ]},
+  { label: 'System & Settings', items: [
+    { href: '/admin/settings/roles', label: 'Roles & Permissions', icon: '⚙' },
+    { href: '/admin/settings/categories', label: 'Categories & Tags', icon: '▦' },
+    { href: '/admin/settings/notifications', label: 'Push & Broadcasts', icon: '◉' },
+    { href: '/admin/settings/health', label: 'API / Storage / Health', icon: '⎈' },
+    { href: '/admin/audit', label: 'Audit Logs', icon: '☰' },
+  ]},
 ];
 
 export function AdminShell({ children, title, subtitle }: { children: React.ReactNode; title: string; subtitle?: string }) {
@@ -56,16 +95,22 @@ export function AdminShell({ children, title, subtitle }: { children: React.Reac
           </div>
         </div>
         <nav className="admin-nav">
-          <p className="admin-nav-label">Overview</p>
-          {NAV.map((item) => {
-            const active = item.href === '/admin' ? pathname === '/admin' || pathname.startsWith('/admin/reviews') : pathname.startsWith(item.href);
-            return (
-              <Link key={item.href} href={item.href} className={active ? 'admin-nav-item active' : 'admin-nav-item'}>
-                <span className="admin-nav-icon" aria-hidden>{item.icon}</span>
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
+          {GROUPS.map((group) => (
+            <div key={group.label} className="admin-nav-group">
+              <p className="admin-nav-label">{group.label}</p>
+              {group.items.map((item) => {
+                const active = item.href === '/admin'
+                  ? (pathname === '/admin' || pathname.startsWith('/admin/reviews'))
+                  : (pathname === item.href || (item.href !== '/admin/dashboard' && pathname.startsWith(item.href)));
+                return (
+                  <Link key={item.href} href={item.href} className={active ? 'admin-nav-item active' : 'admin-nav-item'}>
+                    <span className="admin-nav-icon" aria-hidden>{item.icon}</span>
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
         <div className="admin-sidebar-footer">
           <div className="admin-user">

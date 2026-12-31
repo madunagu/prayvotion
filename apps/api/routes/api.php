@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\Admin\CommentModerationController;
+use App\Http\Controllers\Api\V1\Admin\ContentController as AdminContentController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\V1\Admin\ModerationController as AdminModerationController;
 use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
@@ -171,6 +172,14 @@ Route::middleware(['request.id', ResolveApiUser::class])->prefix('v1')->group(fu
 
         Route::prefix('admin')->group(function (): void {
             Route::get('/dashboard', AdminDashboardController::class);
+            Route::get('/content/posts', [AdminContentController::class, 'posts']);
+            Route::get('/content/devotionals', [AdminContentController::class, 'devotionals']);
+            Route::get('/content/tracks', [AdminContentController::class, 'tracks']);
+            Route::get('/content/events', [AdminContentController::class, 'events']);
+            Route::get('/content/playlists', [AdminContentController::class, 'playlists']);
+            Route::get('/content/artists', [AdminContentController::class, 'artists']);
+            Route::get('/content/categories', [AdminContentController::class, 'categories']);
+            Route::get('/content/comments', [AdminContentController::class, 'comments']);
             // Review queue with approve/reject/revision (server-side guarded).
             Route::get('/reviews', [AdminReviewController::class, 'index']);
             Route::get('/reviews/{submission}', [AdminReviewController::class, 'show'])->whereUlid('submission');

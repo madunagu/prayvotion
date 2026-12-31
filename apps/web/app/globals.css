@@ -432,12 +432,13 @@ img { display: block; }
 
 /* Admin */
 .admin-layout { min-height:100vh; display:flex; background:#21122E; color:#fff; }
-.admin-sidebar { width:260px; flex:0 0 260px; background:#1A0D25; border-right:1px solid rgba(255,255,255,0.08); padding:24px 18px; display:flex; flex-direction:column; position:sticky; top:0; height:100vh; }
+.admin-sidebar { width:270px; flex:0 0 270px; background:#1A0D25; border-right:1px solid rgba(255,255,255,0.08); padding:24px 18px; display:flex; flex-direction:column; position:sticky; top:0; height:100vh; overflow:hidden; }
 .admin-brand { display:flex; align-items:center; gap:12px; margin-bottom:28px; }
 .admin-brand-mark { width:42px; height:42px; border-radius:14px; background:linear-gradient(135deg,#A566C5,#7F4A9A); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px; color:#fff; box-shadow:0 8px 20px rgba(139,82,168,0.35); }
 .admin-brand-name { font-size:18px; font-weight:800; letter-spacing:-0.03em; color:#fff; }
 .admin-brand-sub { font-size:11px; color:#9C90A6; margin-top:2px; }
-.admin-nav { display:flex; flex-direction:column; gap:6px; }
+.admin-nav { display:flex; flex-direction:column; gap:10px; overflow-y:auto; padding-right:4px; min-height:0; }
+.admin-nav-group { display:flex; flex-direction:column; gap:4px; }
 .admin-nav-label { font-size:10px; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:rgba(156,144,166,0.7); margin:6px 10px 8px; }
 .admin-nav-item { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:999px; color:#9C90A6; font-size:14px; font-weight:600; }
 .admin-nav-item:hover { background:rgba(255,255,255,0.05); color:#fff; }
