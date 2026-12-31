@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/api/api_providers.dart';
 import '../../../../core/navigation/tab_prefetch.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/main_app_bar.dart';
+import '../../../../core/playback/playback_actions.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -199,9 +199,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 heroTag: 'search-$mediaId',
                 onTap: mediaId.isEmpty
                     ? null
-                    : () {
-                        final tt = start != null ? '?t=$start' : '';
-                        context.push('/media/$mediaId$tt');
+                    : () async {
+                        final startMs = start is num ? start.toInt() : null;
+                        await playMedia(
+                          context,
+                          ref,
+                          {'id': mediaId, 'title': item['title']?.toString() ?? 'Untitled'},
+                          initialPositionMs: startMs,
+                        );
                       },
               );
             },

@@ -9,6 +9,7 @@ import '../../../../core/downloads/download_record.dart';
 import '../../../../core/navigation/tab_prefetch.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/main_app_bar.dart';
+import '../../../../core/playback/playback_actions.dart';
 
 class LibraryScreen extends ConsumerStatefulWidget {
   const LibraryScreen({super.key});
@@ -155,8 +156,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         final item = items[index] as Map;
         final id = item['id']?.toString();
         final mediaId = item['media_id']?.toString() ?? id;
-        final target =
-            tab == 0 && id != null ? '/playlists/$id' : '/media/$mediaId';
         return AppListRow(
           title:
               item['title']?.toString() ??
@@ -175,7 +174,15 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 : CupertinoIcons.clock,
           ),
           onTap: mediaId != null || id != null
-              ? () => context.push(target)
+              ? () async {
+                  if (tab == 0 && id != null) {
+                    context.push('/playlists/$id');
+                    return;
+                  }
+                  if (mediaId != null) {
+                    await playMedia(context, ref, {'id': mediaId, 'title': item['title']?.toString() ?? item['media_id']?.toString() ?? 'Untitled'});
+                  }
+                }
               : null,
         );
       },

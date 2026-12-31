@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_network_image.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/feed_app_bar.dart';
 import '../../../../core/widgets/front_to_back_sliver_list.dart';
+import '../../../../core/playback/playback_actions.dart';
 import '../../../profile/presentation/screens/profile_home_tab.dart';
 import '../../domain/timeline_item.dart';
 import '../widgets/curved_timeline_cards.dart';
@@ -110,6 +111,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (state.page == 0 && !state.loading) {
       _loadPage(key);
     }
+  }
+
+  Future<void> _openItem(BuildContext context, TimelineItem item, Color color) async {
+    if (item.type == 'media') {
+      final map = <String, dynamic>{
+        'id': item.id,
+        'title': item.title,
+        'thumbnail_url': item.imageUrl,
+        'artists': (item.payload['artists'] as List?) ?? const [],
+        ...item.payload,
+      };
+      await playMedia(context, ref, map);
+      return;
+    }
+    if (mounted) context.push(item.route, extra: color.toARGB32());
   }
 
   void _goToTab(int index, List<String> slugs) {
@@ -588,10 +604,16 @@ class _FeedPageState extends State<_FeedPage>
                     overlap: 0,
                     item: item,
                     color: cardColor,
-                    onTap: () =>
-                        context.push(item.route, extra: cardColor.toARGB32()),
+                    onTap: () => _openItem(context, item, cardColor),
                   ),
                 );
+
+                if (item.type == 'media') {
+                  card = GestureDetector(
+                    onLongPress: () => context.push(item.route, extra: cardColor.toARGB32()),
+                    child: card,
+                  );
+                }
 
                 // Deck overlap: each card keeps full size but advances layout by
                 // (height - overlap), overflowing downward so the next card's top
