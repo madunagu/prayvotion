@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { PageTopBar } from '@/components/PageTopBar';
+import { AdminShell } from '@/components/AdminShell';
 import { api, ApiError } from '@/lib/api';
 
 type Submission = Record<string, unknown>;
@@ -35,20 +35,12 @@ export default function AdminPage() {
   }, []);
 
   return (
-    <section className="page-with-topbar">
-      <PageTopBar title="Admin panel" subtitle="Review submissions and administrate Prayvotion." backHref="/" />
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 18 }}>
-        <Link className="btn primary" href="/admin">Review queue</Link>
-        <Link className="btn ghost" href="/admin/audit">Audit logs</Link>
-        <Link className="btn ghost" href="/upload">Upload flow</Link>
-      </div>
-
+    <AdminShell title="Reviews" subtitle="Review and approve submitted content before publication">
       {status === 'loading' && <div className="state"><div className="spinner" /><span>Loading review queue…</span></div>}
-      {status === 'forbidden' && <div className="card"><div className="state error" style={{ minHeight: 0 }}>{error}</div><p className="row-sub" style={{ marginTop: 10 }}>Admin access is enforced by the API (admin/super-admin roles only). <Link href="/login">Go to login</Link></p></div>}
+      {status === 'forbidden' && <div className="admin-card"><div className="state error" style={{ minHeight: 0 }}>{error}</div><p className="admin-muted" style={{ marginTop: 10 }}><Link href="/admin/login">Go to admin login</Link></p></div>}
       {status === 'error' && <div className="state error">{error}</div>}
-
       {status === 'ready' && (
-        <div className="card" style={{ padding: 0 }}>
+        <div className="admin-card" style={{ padding: 0 }}>
           {items.length === 0 && <div className="state">No submissions pending review.</div>}
           {items.map((s) => {
             const id = String(s.id ?? '');
@@ -68,6 +60,6 @@ export default function AdminPage() {
           })}
         </div>
       )}
-    </section>
+    </AdminShell>
   );
 }

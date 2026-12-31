@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { PageTopBar } from '@/components/PageTopBar';
+import { AdminShell } from '@/components/AdminShell';
 import { api, ApiError } from '@/lib/api';
 
 export default function AdminAuditPage() {
@@ -33,13 +33,12 @@ export default function AdminAuditPage() {
   }, []);
 
   return (
-    <section className="page-with-topbar">
-      <PageTopBar title="Audit logs" subtitle="Privileged actions recorded by the API." backHref="/admin" />
+    <AdminShell title="Audit logs" subtitle="Privileged actions recorded by the API">
       {status === 'loading' && <div className="state"><div className="spinner" /><span>Loading audit logs…</span></div>}
-      {status === 'forbidden' && <div className="card"><div className="state error" style={{ minHeight: 0 }}>{error}</div><p className="row-sub" style={{ marginTop: 10 }}><Link href="/login">Go to login</Link></p></div>}
+      {status === 'forbidden' && <div className="admin-card"><div className="state error" style={{ minHeight: 0 }}>{error}</div><p className="admin-muted" style={{ marginTop: 10 }}><Link href="/admin/login">Go to admin login</Link></p></div>}
       {status === 'error' && <div className="state error">{error}</div>}
       {status === 'ready' && (
-        <div className="card" style={{ padding: 0 }}>
+        <div className="admin-card" style={{ padding: 0 }}>
           {items.length === 0 && <div className="state">No audit log entries.</div>}
           {items.map((log, i) => (
             <div className="row" key={String(log.id ?? i)}>
@@ -52,6 +51,6 @@ export default function AdminAuditPage() {
           ))}
         </div>
       )}
-    </section>
+    </AdminShell>
   );
 }

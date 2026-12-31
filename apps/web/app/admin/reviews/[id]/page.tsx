@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { PageTopBar } from '@/components/PageTopBar';
+import { AdminShell } from '@/components/AdminShell';
 import { api, ApiError } from '@/lib/api';
 
 export default function AdminReviewPage({ params }: { params: Promise<{ id: string }> }) {
@@ -66,10 +66,9 @@ export default function AdminReviewPage({ params }: { params: Promise<{ id: stri
   const title = String((submission.title as string) ?? (submission.media as Record<string, unknown> | undefined)?.title ?? `Submission ${id}`);
 
   return (
-    <section className="page-with-topbar">
-      <PageTopBar title="Review submission" subtitle={title} backHref="/admin" />
+    <AdminShell title="Review submission" subtitle={title}>
       {status === 'loading' && <div className="state"><div className="spinner" /><span>Loading submission…</span></div>}
-      {status === 'forbidden' && <div className="card"><div className="state error" style={{ minHeight: 0 }}>{error}</div><p className="row-sub" style={{ marginTop: 10 }}><Link href="/login">Go to login</Link></p></div>}
+      {status === 'forbidden' && <div className="card"><div className="state error" style={{ minHeight: 0 }}>{error}</div><p className="row-sub" style={{ marginTop: 10 }}><Link href="/admin/login">Go to admin login</Link></p></div>}
       {status === 'error' && <div className="state error">{error}</div>}
 
       {status === 'ready' && (
@@ -120,6 +119,6 @@ export default function AdminReviewPage({ params }: { params: Promise<{ id: stri
           </div>
         </div>
       )}
-    </section>
+    </AdminShell>
   );
 }

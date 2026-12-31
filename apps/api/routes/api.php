@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\Admin\CommentModerationController;
+use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\V1\Admin\ModerationController as AdminModerationController;
 use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
@@ -169,6 +170,7 @@ Route::middleware(['request.id', ResolveApiUser::class])->prefix('v1')->group(fu
         Route::delete('/organisations/{organisation}/artists/{artist}', [PeopleHierarchyController::class, 'detachTeamMember'])->whereUlid('organisation')->whereUlid('artist');
 
         Route::prefix('admin')->group(function (): void {
+            Route::get('/dashboard', AdminDashboardController::class);
             // Review queue with approve/reject/revision (server-side guarded).
             Route::get('/reviews', [AdminReviewController::class, 'index']);
             Route::get('/reviews/{submission}', [AdminReviewController::class, 'show'])->whereUlid('submission');

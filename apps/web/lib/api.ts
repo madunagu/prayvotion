@@ -205,4 +205,13 @@ export const api = {
   requestRevision: (id: string, reason: string) =>
     request<{ data: Record<string, unknown> }>(`/admin/reviews/${id}/request-revision`, { method: 'POST', body: JSON.stringify({ reason }) }).then((r) => r.data),
   adminAuditLogs: () => request<{ data: Array<Record<string, unknown>> }>('/admin/audit-logs').then((r) => r.data),
+  adminDashboard: () => request<{ data: Record<string, unknown> }>('/admin/dashboard').then((r) => r.data),
+  adminReports: () => request<{ data: Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> } }>('/admin/reports').then((r) => {
+    const d = r.data as Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> };
+    return Array.isArray(d) ? d : (d.data ?? []);
+  }),
+  adminUsers: () => request<{ data: Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> } }>('/admin/users').then((r) => {
+    const d = r.data as Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> };
+    return Array.isArray(d) ? d : (d.data ?? []);
+  }),
 };

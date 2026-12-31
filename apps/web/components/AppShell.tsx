@@ -13,6 +13,9 @@ const NAV = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  if (pathname.startsWith('/admin')) {
+    return <>{children}</>;
+  }
   return (
     <div className="app-layout">
       <div className="mobile-brand-bar">
