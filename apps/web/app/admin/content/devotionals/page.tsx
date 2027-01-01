@@ -23,29 +23,32 @@ export default function AdminDevotionalsPage() {
   return <AdminShell title="Devotionals" subtitle="Create and manage devotionals.">
     {error && <div className="state error" style={{minHeight:0,marginBottom:12}}>{error}</div>}
     <div className="admin-card" style={{marginBottom:16}}>
-      <div className="admin-card-title">{editing?'Edit devotional':'Create devotional'}</div>
-      <div style={{display:'grid',gap:10}}>
-        <input className="input" placeholder="Title" value={title} onChange={e=>setTitle(e.target.value)} />
-        <input className="input" placeholder="Summary" value={summary} onChange={e=>setSummary(e.target.value)} />
-        <textarea className="input" placeholder="Body" rows={5} value={body} onChange={e=>setBody(e.target.value)} />
-        <div>
-          <div className="row-sub" style={{marginBottom:6}}>Cover image</div>
+      <h2 className="admin-card-title" style={{marginBottom:14}}>{editing?'Edit devotional':'New devotional'}</h2>
+      <div className="admin-login-form">
+        <label className="admin-field"><span>Title</span><input value={title} onChange={e=>setTitle(e.target.value)} /></label>
+        <label className="admin-field"><span>Summary</span><input value={summary} onChange={e=>setSummary(e.target.value)} /></label>
+        <label className="admin-field"><span>Body</span><textarea value={body} onChange={e=>setBody(e.target.value)} rows={8} style={{padding:12,borderRadius:12,border:'1px solid rgba(255,255,255,0.12)',background:'#1A0D25',color:'#fff'}} /></label>
+        <label className="admin-field"><span>Status</span>
+          <select value={pubStatus} onChange={e=>setPubStatus(e.target.value)} style={{padding:12,borderRadius:12,border:'1px solid rgba(255,255,255,0.12)',background:'#1A0D25',color:'#fff'}}>
+            <option value="draft">draft</option>
+            <option value="pending_review">pending_review</option>
+            <option value="published">published</option>
+            <option value="unpublished">unpublished</option>
+            <option value="rejected">rejected</option>
+          </select>
+        </label>
+        <div className="admin-field"><span>Cover image</span>
           <input type="file" accept="image/*" onChange={e=>void onFile(e.target.files?.[0] ?? null)} />
           {imageUrl && <div style={{marginTop:8, position:'relative', width:120}}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={imageUrl} alt="" style={{width:120,height:120,objectFit:'cover',borderRadius:10,border:'1px solid #eadfce'}} />
-            <button className="btn ghost" style={{padding:'2px 6px',position:'absolute',top:4,right:4}} onClick={()=>setImageUrl('')}>×</button>
+            <button className="btn ghost" type="button" style={{padding:'2px 6px',position:'absolute',top:4,right:4}} onClick={()=>setImageUrl('')}>×</button>
           </div>}
         </div>
-        <label className="row-sub">Status</label>
-        <select className="input" value={pubStatus} onChange={e=>setPubStatus(e.target.value)}>
-          <option value="draft">Draft</option>
-          <option value="pending_review">Pending review</option>
-          <option value="published">Published</option>
-          <option value="unpublished">Unpublished</option>
-          <option value="rejected">Rejected</option>
-        </select>
-        <div style={{display:'flex',gap:8}}><button className="btn primary" disabled={busy==='save'||!title.trim()} onClick={()=>void save()}>{busy==='save'?'Saving…':(editing?'Update':'Create')}</button>{editing && <button className="btn ghost" onClick={()=>{setEditing(null);setTitle('');setSummary('');setBody('');setImageUrl('');}}>Cancel</button>}</div>
+        <div style={{display:'flex',gap:8}}>
+          <button className="admin-primary-btn" disabled={busy==='save'||!title.trim()} onClick={()=>void save()}>{busy==='save'?'Saving…':(editing?'Update devotional':'Create devotional')}</button>
+          {editing && <button className="admin-secondary-btn" onClick={()=>{setEditing(null);setTitle('');setSummary('');setBody('');setImageUrl('');}}>Cancel</button>}
+        </div>
       </div>
     </div>
     {status==='loading' && <div className="state"><div className="spinner" /></div>}

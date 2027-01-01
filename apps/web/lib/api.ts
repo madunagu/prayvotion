@@ -277,13 +277,13 @@ export const api = {
   adminUpdateComment: (id: string, body: Record<string, unknown>) => request<{ data: Record<string, unknown> }>(`/admin/content/comments/${id}`, { method:'PUT', body: JSON.stringify(body) }).then(r=>r.data),
   adminDeleteComment: (id: string) => request<{ message: string }>(`/admin/content/comments/${id}`, { method:'DELETE' }),
   adminUploadImage: async (file: File) => {
-    const token = await getValidToken();
+    const token = getToken();
     const form = new FormData();
     form.append('file', file);
-    const res = await fetch(`${API}/admin/content/images/upload`, { method:'POST', headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), Accept: 'application/json' }, body: form });
+    const res = await fetch(`${API_BASE}/admin/content/images/upload`, { method:'POST', headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), Accept: 'application/json' }, body: form });
     const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new ApiError(body?.message ?? 'Upload failed', res.status, body?.errors);
-    return (body.data ?? body) as { url: string; path: string };
+    if (!res.ok) throw new ApiError((body as {message?:string})?.message ?? 'Upload failed', res.status);
+    return ((body as {data?:{url:string;path:string}}).data ?? body) as { url: string; path: string };
   },
 
   adminGetPost: (id: string) => request<{ data: Record<string, unknown> }>(`/admin/content/posts/${id}`).then(r => r.data),

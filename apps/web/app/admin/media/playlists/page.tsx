@@ -21,12 +21,19 @@ export default function AdminPlaylistsPage() {
   return <AdminShell title="Playlists" subtitle="Create and manage playlists.">
     {error && <div className="state error" style={{minHeight:0,marginBottom:12}}>{error}</div>}
     <div className="admin-card" style={{marginBottom:16}}>
-      <div className="admin-card-title">{editing?'Edit playlist':'Create playlist'}</div>
-      <div style={{display:'grid',gap:10}}>
-        <input className="input" placeholder="Title" value={title} onChange={e=>setTitle(e.target.value)} />
-        <textarea className="input" placeholder="Description" rows={3} value={description} onChange={e=>setDescription(e.target.value)} />
-        <select className="input" value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="private">Private</option><option value="public">Public</option><option value="unlisted">Unlisted</option></select>
-        <div style={{display:'flex',gap:8}}><button className="btn primary" disabled={busy==='save'||!title.trim()} onClick={()=>void save()}>{busy==='save'?'Saving…':(editing?'Update':'Create')}</button>{editing && <button className="btn ghost" onClick={()=>{setEditing(null);setTitle('');setDescription('');}}>Cancel</button>}</div>
+      <h2 className="admin-card-title" style={{marginBottom:14}}>{editing?'Edit playlist':'New playlist'}</h2>
+      <div className="admin-login-form">
+        <label className="admin-field"><span>Title</span><input value={title} onChange={e=>setTitle(e.target.value)} /></label>
+        <label className="admin-field"><span>Description</span><textarea value={description} onChange={e=>setDescription(e.target.value)} rows={4} style={{padding:12,borderRadius:12,border:'1px solid rgba(255,255,255,0.12)',background:'#1A0D25',color:'#fff'}} /></label>
+        <label className="admin-field"><span>Visibility</span>
+          <select value={visibility} onChange={e=>setVisibility(e.target.value)} style={{padding:12,borderRadius:12,border:'1px solid rgba(255,255,255,0.12)',background:'#1A0D25',color:'#fff'}}>
+            <option value="private">private</option><option value="public">public</option><option value="unlisted">unlisted</option>
+          </select>
+        </label>
+        <div style={{display:'flex',gap:8}}>
+          <button className="admin-primary-btn" disabled={busy==='save'||!title.trim()} onClick={()=>void save()}>{busy==='save'?'Saving…':(editing?'Update playlist':'Create playlist')}</button>
+          {editing && <button className="admin-secondary-btn" onClick={()=>{setEditing(null);setTitle('');setDescription('');}}>Cancel</button>}
+        </div>
       </div>
     </div>
     {status==='loading' && <div className="state"><div className="spinner" /></div>}

@@ -37,24 +37,23 @@ export default function AdminArtistsPage() {
     <AdminShell title="Artists / Ministers" subtitle="Create and manage artists/ministers.">
       {error && <div className="state error" style={{minHeight:0, marginBottom:12}}>{error}</div>}
       <div className="admin-card" style={{marginBottom:16}}>
-        <div className="admin-card-title">{editing ? 'Edit artist' : 'Create artist'}</div>
-        <div style={{display:'grid',gap:10}}>
-          <input className="input" placeholder="Name" value={name} onChange={e=>setName(e.target.value)} />
-          <textarea className="input" placeholder="Description" value={description} onChange={e=>setDescription(e.target.value)} rows={3} />
-          <div>
-            <div className="row-sub" style={{marginBottom:6}}>Images (multiple)</div>
+        <h2 className="admin-card-title" style={{marginBottom:14}}>{editing ? 'Edit artist / minister' : 'New artist / minister'}</h2>
+        <div className="admin-login-form">
+          <label className="admin-field"><span>Name</span><input value={name} onChange={e=>setName(e.target.value)} /></label>
+          <label className="admin-field"><span>Description</span><textarea value={description} onChange={e=>setDescription(e.target.value)} rows={4} style={{padding:12,borderRadius:12,border:'1px solid rgba(255,255,255,0.12)',background:'#1A0D25',color:'#fff'}} /></label>
+          <div className="admin-field"><span>Images (upload multiple)</span>
             <input type="file" accept="image/*" multiple onChange={e=>void onFiles(e.target.files)} />
             <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:8}}>
               {images.map((u,i)=>(<div key={u+i} style={{position:'relative'}}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={u} alt="" style={{width:72,height:72,objectFit:'cover',borderRadius:10,border:'1px solid #eadfce'}} />
-                <button className="btn ghost" style={{padding:'2px 6px',position:'absolute',top:2,right:2}} onClick={()=>setImages(images.filter((_,j)=>j!==i))}>×</button>
+                <img src={u} alt="" style={{width:96,height:96,objectFit:'cover',borderRadius:10,border:'1px solid #eadfce'}} />
+                <button className="btn ghost" type="button" style={{padding:'2px 6px',position:'absolute',top:4,right:4}} onClick={()=>setImages(images.filter((_,j)=>j!==i))}>×</button>
               </div>))}
             </div>
           </div>
           <div style={{display:'flex',gap:8}}>
-            <button className="btn primary" disabled={busy==='save'||!name.trim()} onClick={()=>void save()}>{busy==='save'?'Saving…':(editing?'Update':'Create')}</button>
-            {editing && <button className="btn ghost" onClick={()=>{setEditing(null);setName('');setDescription('');setImages([]);}}>Cancel</button>}
+            <button className="admin-primary-btn" disabled={busy==='save'||!name.trim()} onClick={()=>void save()}>{busy==='save'?'Saving…':(editing?'Update artist':'Create artist')}</button>
+            {editing && <button className="admin-secondary-btn" onClick={()=>{setEditing(null);setName('');setDescription('');setImages([]);}}>Cancel</button>}
           </div>
         </div>
       </div>

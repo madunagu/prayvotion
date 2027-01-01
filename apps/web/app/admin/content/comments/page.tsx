@@ -21,11 +21,14 @@ export default function AdminCommentsPage() {
   return <AdminShell title="Comments" subtitle="Moderate and manage comments.">
     {error && <div className="state error" style={{minHeight:0,marginBottom:12}}>{error}</div>}
     {editing && <div className="admin-card" style={{marginBottom:16}}>
-      <div className="admin-card-title">Edit comment</div>
-      <div style={{display:'grid',gap:10}}>
-        <textarea className="input" rows={4} value={body} onChange={e=>setBody(e.target.value)} />
-        <label style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={hidden} onChange={e=>setHidden(e.target.checked)} /> Hidden</label>
-        <div style={{display:'flex',gap:8}}><button className="btn primary" disabled={busy==='save'} onClick={()=>void save()}>{busy==='save'?'Saving…':'Update'}</button><button className="btn ghost" onClick={()=>{setEditing(null);setBody('');}}>Cancel</button></div>
+      <h2 className="admin-card-title" style={{marginBottom:14}}>Edit comment</h2>
+      <div className="admin-login-form">
+        <label className="admin-field"><span>Comment</span><textarea value={body} onChange={e=>setBody(e.target.value)} rows={5} style={{padding:12,borderRadius:12,border:'1px solid rgba(255,255,255,0.12)',background:'#1A0D25',color:'#fff'}} /></label>
+        <label style={{display:'flex',gap:8,alignItems:'center',color:'#fff'}}><input type="checkbox" checked={hidden} onChange={e=>setHidden(e.target.checked)} /> Hidden</label>
+        <div style={{display:'flex',gap:8}}>
+          <button className="admin-primary-btn" disabled={busy==='save'} onClick={()=>void save()}>{busy==='save'?'Saving…':'Update comment'}</button>
+          <button className="admin-secondary-btn" onClick={()=>{setEditing(null);setBody('');}}>Cancel</button>
+        </div>
       </div>
     </div>}
     {status==='loading' && <div className="state"><div className="spinner" /></div>}
