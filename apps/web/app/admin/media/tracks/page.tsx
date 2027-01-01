@@ -12,10 +12,11 @@ export default function AdminTracksPage() {
   const [editing,setEditing]=useState<string|null>(null); const [title,setTitle]=useState(''); const [description,setDescription]=useState(''); const [lyrics,setLyrics]=useState('');
   const [artistIds,setArtistIds]=useState<string[]>([]); const [categoryIds,setCategoryIds]=useState<string[]>([]); const [thumbnail,setThumbnail]=useState('');
   const [busy,setBusy]=useState(''); const [refresh,setRefresh]=useState(0);
+  const [page,setPage]=useState(1); const [lastPage,setLastPage]=useState(1);
 
   useEffect(()=>{ let c=false; (async()=>{ setStatus('loading'); try{
-    const [m,a,ca]=await Promise.all([api.adminContent('tracks'), api.adminContent('artists'), api.adminContent('categories')]);
-    if(!c){ setItems(m); setArtists((a as Row[]).map(x=>({id:String(x.id),label:String(x.name)}))); setCats((ca as Row[]).map(x=>({id:String(x.id),label:String(x.name)}))); setStatus('ready'); }
+    const [m,a,ca]=await Promise.all([api.adminContentPaged('tracks', page, 20), api.adminContent('artists'), api.adminContent('categories')]);
+    if(!c){ setItems(m.items); setLastPage(Number((m.meta as Record<string,unknown>)?.last_page ?? 1) || 1); setArtists((a as Row[]).map(x=>({id:String(x.id),label:String(x.name)}))); setCats((ca as Row[]).map(x=>({id:String(x.id),label:String(x.name)}))); setStatus('ready'); }
   } catch(e:unknown){ if(!c){ setError(e instanceof Error?e.message:'Failed'); setStatus('error'); } } })(); return ()=>{c=true}; },[refresh]);
   function reload(){ setRefresh(n=>n+1); }
   async function edit(id:string){ setBusy(id); try{ const d=await api.adminGetTrack(id) as Record<string, unknown>; const media=d.media as Row; setEditing(id); setTitle(String(media.title??'')); setDescription(String(media.description??'')); setArtistIds(Array.isArray(media.artists)?(media.artists as Row[]).map(x=>String(x.id)):[]); setCategoryIds(Array.isArray(d.categories)?(d.categories as Row[]).map(x=>String(x.id)):[]); const tr=d.transcript as Row|null; const segs = tr && Array.isArray((tr as Row).segments) ? ((tr as Row).segments as Row[]).map(s=>String(s.text??'')).join('\n') : ''; setLyrics(segs); const thumb=d.thumbnail as Row|null; setThumbnail(String(thumb?.object_key ?? thumb?.url ?? '')); } catch(e:unknown){ setError(e instanceof Error?e.message:'Failed'); } finally{ setBusy(''); } }
@@ -41,6 +42,7 @@ export default function AdminTracksPage() {
         <div className="admin-card" style={{padding:0}}>
           {status==='loading' && <div className="state"><div className="spinner" /></div>}
           {items.map((m)=>{ const id=String(m.id??''); return (<div className="row" key={id}><div className="row-main"><div className="row-title">{String(m.title??'')}</div><div className="row-sub">{String(m.media_type??'')} · {String(m.publication_status??'')}</div></div><div style={{display:'flex',gap:8}}><button className="btn ghost" disabled={busy===id} onClick={()=>void edit(id)}>Edit</button><button className="btn ghost" disabled={busy===id} onClick={()=>void remove(id)}>Delete</button></div></div>); })}
+          <div style={{display:'flex',gap:8,padding:14,alignItems:'center'}}><button className="btn ghost" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Prev</button><span className="row-sub">Page {page} / {lastPage}</span><button className="btn ghost" disabled={page>=lastPage} onClick={()=>setPage(p=>p+1)}>Next</button></div>
         </div>
       </div>
     </AdminShell>

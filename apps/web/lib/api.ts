@@ -226,10 +226,24 @@ export const api = {
     const d = r.data as Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> };
     return Array.isArray(d) ? d : (d.data ?? []);
   }),
+  adminUsersPaged: (page = 1, perPage = 20) =>
+    request<{ data: Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> }; meta?: Record<string, unknown> }>(`/admin/users?page=${page}&per_page=${perPage}`).then((r) => {
+      const d = r.data as Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> };
+      const items = Array.isArray(d) ? d : (d.data ?? []);
+      const meta = (r as unknown as { meta?: Record<string, unknown> }).meta ?? {};
+      return { items, meta };
+    }),
   adminContent: (kind: 'posts'|'devotionals'|'tracks'|'events'|'playlists'|'artists'|'categories'|'comments'|'organisations') =>
     request<{ data: Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> } }>(`/admin/content/${kind}`).then((r) => {
       const d = r.data as Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> };
       return Array.isArray(d) ? d : (d.data ?? []);
+    }),
+  adminContentPaged: (kind: 'posts'|'devotionals'|'tracks'|'events'|'playlists'|'artists'|'categories'|'comments'|'organisations', page = 1, perPage = 20) =>
+    request<{ data: Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> }; meta?: Record<string, unknown> }>(`/admin/content/${kind}?page=${page}&per_page=${perPage}`).then((r) => {
+      const d = r.data as Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> };
+      const items = Array.isArray(d) ? d : (d.data ?? []);
+      const meta = (r as unknown as { meta?: Record<string, unknown> }).meta ?? (typeof d === 'object' && !Array.isArray(d) ? (d as Record<string, unknown>) : {});
+      return { items, meta };
     }),
   adminProcessingHealth: () => request<{ data: Record<string, unknown> }>('/admin/processing/health').then((r) => r.data),
   adminFailedProcessing: () => request<{ data: Array<Record<string, unknown>> | { data?: Array<Record<string, unknown>> } }>('/admin/processing/failed').then((r) => {

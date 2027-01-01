@@ -15,20 +15,21 @@ export default function AdminChurchesPage() {
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
   const [refresh, setRefresh] = useState(0);
+  const [page,setPage]=useState(1); const [lastPage,setLastPage]=useState(1);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       setStatus('loading');
       try {
-        const res = await api.adminContent('organisations') as Org[];
-        if (!cancelled) { setItems(res); setStatus('ready'); }
+        const res = await api.adminContentPaged('organisations', page, 20);
+        if (!cancelled) { setItems(res.items as Org[]); setLastPage(Number((res.meta as Record<string,unknown>)?.last_page ?? 1)||1); setStatus('ready'); }
       } catch (e: unknown) {
         if (!cancelled) { setError(e instanceof Error ? e.message : 'Failed to load'); setStatus('error'); }
       }
     })();
     return () => { cancelled = true; };
-  }, [refresh]);
+  }, [refresh,page]);
 
   function reload() { setRefresh((n) => n + 1); }
 
@@ -82,6 +83,7 @@ export default function AdminChurchesPage() {
               </div>
             );
           })}
+          <div style={{display:'flex',gap:8,padding:14,alignItems:'center'}}><button className="btn ghost" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Prev</button><span className="row-sub">Page {page} / {lastPage}</span><button className="btn ghost" disabled={page>=lastPage} onClick={()=>setPage(p=>p+1)}>Next</button></div>
         </div>
       </div>
     </AdminShell>

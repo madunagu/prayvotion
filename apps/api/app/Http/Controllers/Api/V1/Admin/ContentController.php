@@ -27,7 +27,9 @@ class ContentController extends Controller
     {
         $this->assertAdmin($request);
 
-        return response()->json(['data' => WrittenPost::query()->with('images')->latest()->limit(100)->get()]);
+        $p = WrittenPost::query()->with('images')->latest()->paginate($request->integer('per_page', 20));
+
+        return response()->json($p);
     }
 
     public function showPost(Request $request, string $id): JsonResponse
@@ -101,14 +103,18 @@ class ContentController extends Controller
     {
         $this->assertAdmin($request);
 
-        return response()->json(['data' => Devotional::query()->latest()->limit(100)->get()]);
+        $p = Devotional::query()->latest()->paginate($request->integer('per_page', 20));
+
+        return response()->json($p);
     }
 
     public function tracks(Request $request): JsonResponse
     {
         $this->assertAdmin($request);
 
-        return response()->json(['data' => Media::query()->latest()->limit(100)->get(['id', 'title', 'media_type', 'publication_status', 'duration_ms', 'created_at', 'published_at'])]);
+        $p = Media::query()->latest()->paginate($request->integer('per_page', 20), ['id', 'title', 'media_type', 'publication_status', 'duration_ms', 'created_at', 'published_at']);
+
+        return response()->json($p);
     }
 
     public function showTrack(Request $request, string $id): JsonResponse
@@ -171,8 +177,9 @@ class ContentController extends Controller
     public function events(Request $request): JsonResponse
     {
         $this->assertAdmin($request);
+        $p = Event::query()->with(['artists', 'organisations', 'venue'])->latest()->paginate($request->integer('per_page', 20));
 
-        return response()->json(['data' => Event::query()->with(['artists', 'organisations', 'venue'])->latest()->limit(100)->get()]);
+        return response()->json($p);
     }
 
     public function showEvent(Request $request, string $id): JsonResponse
@@ -225,7 +232,9 @@ class ContentController extends Controller
     {
         $this->assertAdmin($request);
 
-        return response()->json(['data' => Playlist::query()->withCount('items')->latest()->limit(50)->get(['id', 'title', 'visibility', 'owner_id', 'created_at'])]);
+        $p = Playlist::query()->withCount('items')->latest()->paginate($request->integer('per_page', 20), ['id', 'title', 'visibility', 'owner_id', 'created_at']);
+
+        return response()->json($p);
     }
 
     public function artists(Request $request): JsonResponse
@@ -236,21 +245,27 @@ class ContentController extends Controller
             $q->where('name', 'ilike', "%{$search}%");
         }
 
-        return response()->json(['data' => $q->limit(100)->get(['id', 'name', 'slug', 'created_at'])]);
+        $p = $q->paginate($request->integer('per_page', 50), ['id', 'name', 'created_at']);
+
+        return response()->json($p);
     }
 
     public function categories(Request $request): JsonResponse
     {
         $this->assertAdmin($request);
 
-        return response()->json(['data' => Category::query()->orderBy('name')->get()]);
+        $p = Category::query()->orderBy('name')->paginate($request->integer('per_page', 100));
+
+        return response()->json($p);
     }
 
     public function comments(Request $request): JsonResponse
     {
         $this->assertAdmin($request);
 
-        return response()->json(['data' => Comment::query()->latest()->limit(50)->get()]);
+        $p = Comment::query()->latest()->paginate($request->integer('per_page', 20));
+
+        return response()->json($p);
     }
 
     public function organisations(Request $request): JsonResponse
@@ -261,7 +276,9 @@ class ContentController extends Controller
             $q->where('name', 'ilike', "%{$search}%");
         }
 
-        return response()->json(['data' => $q->limit(100)->get()]);
+        $p = $q->paginate($request->integer('per_page', 50));
+
+        return response()->json($p);
     }
 
     public function storeOrganisation(Request $request): JsonResponse

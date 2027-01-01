@@ -15,14 +15,15 @@ export default function AdminUsersPage() {
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState('');
   const [refresh, setRefresh] = useState(0);
+  const [page,setPage]=useState(1); const [lastPage,setLastPage]=useState(1);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       setStatus('loading');
       try {
-        const res = await api.adminUsers();
-        if (!cancelled) { setItems(res); setStatus('ready'); }
+        const res = await api.adminUsersPaged(page, 20);
+        if (!cancelled) { setItems(res.items); setLastPage(Number((res.meta as Record<string,unknown>)?.last_page ?? 1)||1); setStatus('ready'); }
       } catch (e: unknown) {
         if (cancelled) return;
         if (e instanceof ApiError && (e.status === 401 || e.status === 403)) { setStatus('forbidden'); setError(e.message); }
@@ -30,7 +31,7 @@ export default function AdminUsersPage() {
       }
     })();
     return () => { cancelled = true; };
-  }, [refresh]);
+  }, [refresh,page]);
 
   function reload() { setRefresh((n) => n + 1); }
   async function save() {
@@ -87,6 +88,7 @@ export default function AdminUsersPage() {
               </div>
             );
           })}
+          <div style={{display:'flex',gap:8,padding:14,alignItems:'center'}}><button className="btn ghost" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Prev</button><span className="row-sub">Page {page} / {lastPage}</span><button className="btn ghost" disabled={page>=lastPage} onClick={()=>setPage(p=>p+1)}>Next</button></div>
         </div>
       </div>
     </AdminShell>

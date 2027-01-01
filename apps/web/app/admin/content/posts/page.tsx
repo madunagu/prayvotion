@@ -12,8 +12,9 @@ export default function AdminPostsPage() {
   const [title, setTitle] = useState(''); const [body, setBody] = useState(''); const [excerpt, setExcerpt] = useState('');
   const [pub, setPub] = useState('draft'); const [images, setImages] = useState<Array<{image_url:string;caption?:string}>>([{image_url:''}]);
   const [busy, setBusy] = useState(''); const [refresh, setRefresh] = useState(0);
+  const [page,setPage]=useState(1); const [lastPage,setLastPage]=useState(1);
 
-  useEffect(() => { let c=false; (async()=>{ setStatus('loading'); try{ const r=await api.adminContent('posts'); if(!c){ setItems(r); setStatus('ready'); }} catch(e:unknown){ if(!c){ setError(e instanceof Error?e.message:'Failed'); setStatus('error'); } } })(); return ()=>{c=true}; }, [refresh]);
+  useEffect(() => { let c=false; (async()=>{ setStatus('loading'); try{ const r=await api.adminContentPaged('posts', page, 20); if(!c){ setItems(r.items); setLastPage(Number((r.meta as Record<string,unknown>)?.last_page ?? 1)||1); setStatus('ready'); }} catch(e:unknown){ if(!c){ setError(e instanceof Error?e.message:'Failed'); setStatus('error'); } } })(); return ()=>{c=true}; }, [refresh,page]);
   function reload(){ setRefresh(n=>n+1); }
   function startNew(){ setEditing(null); setTitle(''); setBody(''); setExcerpt(''); setPub('draft'); setImages([{image_url:''}]); }
   async function edit(id:string){ setBusy(id); try{ const p = await api.adminGetPost(id) as Row; setEditing(id); setTitle(String(p.title??'')); setBody(String(p.body??'')); setExcerpt(String(p.excerpt??'')); setPub(String(p.publication_status??'draft')); const imgs = Array.isArray(p.images)?(p.images as Row[]).map(i=>({image_url:String(i.image_url??''), caption:String(i.caption??'')})) : []; setImages(imgs.length?imgs:[{image_url:''}]); } catch(e:unknown){ setError(e instanceof Error?e.message:'Failed'); } finally{ setBusy(''); } }
@@ -42,6 +43,7 @@ export default function AdminPostsPage() {
         <div className="admin-card" style={{padding:0}}>
           {status==='loading' && <div className="state"><div className="spinner" /></div>}
           {items.map((p)=>{ const id=String(p.id??''); return (<div className="row" key={id}><div className="row-main"><div className="row-title">{String(p.title??'')}</div><div className="row-sub">{String(p.publication_status??'')}</div></div><div style={{display:'flex',gap:8}}><button className="btn ghost" disabled={busy===id} onClick={()=>void edit(id)}>Edit</button><button className="btn ghost" disabled={busy===id} onClick={()=>void remove(id)}>Delete</button></div></div>); })}
+          <div style={{display:'flex',gap:8,padding:14,alignItems:'center'}}><button className="btn ghost" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Prev</button><span className="row-sub">Page {page} / {lastPage}</span><button className="btn ghost" disabled={page>=lastPage} onClick={()=>setPage(p=>p+1)}>Next</button></div>
         </div>
       </div>
     </AdminShell>

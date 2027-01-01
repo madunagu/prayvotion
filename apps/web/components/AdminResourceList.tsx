@@ -6,10 +6,10 @@ import { api, ApiError } from '@/lib/api';
 
 type Kind = 'posts'|'devotionals'|'tracks'|'events'|'playlists'|'artists'|'categories'|'comments'|'organisations';
 
-function titleOf(kind: Kind, row: Record<string, unknown>): string {
+function titleOf(_kind: Kind, row: Record<string, unknown>): string {
   return String(row.title ?? row.name ?? row.body ?? row.id ?? 'Item');
 }
-function metaOf(kind: Kind, row: Record<string, unknown>): string {
+function metaOf(_kind: Kind, row: Record<string, unknown>): string {
   const parts: string[] = [];
   if (row.status) parts.push(String(row.status));
   if (row.publication_status) parts.push(String(row.publication_status));
@@ -25,13 +25,20 @@ export function AdminResourceList({ kind, title, subtitle }: { kind: Kind; title
   const [items, setItems] = useState<Array<Record<string, unknown>>>([]);
   const [status, setStatus] = useState<'loading'|'ready'|'error'|'forbidden'>('loading');
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      setStatus('loading');
       try {
-        const res = await api.adminContent(kind);
-        if (!cancelled) { setItems(Array.isArray(res) ? res : []); setStatus('ready'); }
+        const res = await api.adminContentPaged(kind, page, 20);
+        if (cancelled) return;
+        setItems(res.items);
+        const meta = (res.meta ?? {}) as Record<string, unknown>;
+        setLastPage(Number(meta.last_page ?? 1) || 1);
+        setStatus('ready');
       } catch (e: unknown) {
         if (cancelled) return;
         if (e instanceof ApiError && (e.status === 401 || e.status === 403)) { setStatus('forbidden'); setError(e.message); }
@@ -39,7 +46,7 @@ export function AdminResourceList({ kind, title, subtitle }: { kind: Kind; title
       }
     })();
     return () => { cancelled = true; };
-  }, [kind]);
+  }, [kind, page]);
 
   return (
     <AdminShell title={title} subtitle={subtitle}>
@@ -57,6 +64,11 @@ export function AdminResourceList({ kind, title, subtitle }: { kind: Kind; title
               </div>
             </div>
           ))}
+          <div style={{ display:'flex', gap:8, padding:14, alignItems:'center' }}>
+            <button className="btn ghost" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Prev</button>
+            <span className="row-sub">Page {page} / {lastPage}</span>
+            <button className="btn ghost" disabled={page>=lastPage} onClick={()=>setPage(p=>p+1)}>Next</button>
+          </div>
         </div>
       )}
     </AdminShell>
