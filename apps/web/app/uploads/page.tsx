@@ -51,7 +51,11 @@ export default function UploadsPage() {
         const count = Math.min(50, totalParts - from + 1);
         setStatus(`Signing parts ${from}-${from + count - 1} of ${totalParts}…`);
         const signed = await api.signUpload(sessionId, from, count);
-        for (const p of signed.data.part_urls) {
+        const raw = signed.data.part_urls as unknown;
+        const partUrls: Array<{ part_number: number; url: string }> = Array.isArray(raw)
+          ? raw as Array<{ part_number: number; url: string }>
+          : Object.entries(raw as Record<string, string>).map(([k, v]) => ({ part_number: Number(k), url: String(v) }));
+        for (const p of partUrls) {
           const start = (p.part_number - 1) * partSize;
           const end = Math.min(start + partSize, file.size);
           const chunk = file.slice(start, end);
