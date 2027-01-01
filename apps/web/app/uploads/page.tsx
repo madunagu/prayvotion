@@ -67,8 +67,8 @@ export default function UploadsPage() {
       setStatus('Completing upload…');
       await api.completeUpload(sessionId, completedParts);
       setStatus('Processing upload (probe/thumbnail/transcription/draft)…');
-      await api.processUpload(sessionId).catch(() => undefined);
-      setStatus('Upload complete. A draft submission was created — open Submissions and submit it for review.');
+      await api.processUpload(sessionId);
+      setStatus('Upload complete. A draft submission was created — submit it for review below.');
       setFile(null);
       await load();
       setTab('submissions');
@@ -98,7 +98,11 @@ export default function UploadsPage() {
           <div className="row" key={String(item.id ?? i)}>
             <div className="row-main">
               <div className="row-title">{String(item.original_filename ?? item.title ?? item.id ?? 'Item')}</div>
-              <div className="row-sub">{String(item.state ?? item.editorial_status ?? 'unknown')}</div>
+              <div className="row-sub">
+                {String(item.state ?? item.editorial_status ?? 'unknown')}
+                {tab === 'uploads' && item.state === 'created' ? ' · incomplete (session created, file was never uploaded). Please re-upload.' : ''}
+                {tab === 'uploads' && item.state === 'completed' ? ' · uploaded; processing/draft creation may still be needed.' : ''}
+              </div>
             </div>
             {tab === 'submissions' && (item.editorial_status === 'draft' || item.editorial_status === 'ready_for_submission' || item.editorial_status === 'awaiting_details') && (
               <button className="btn ghost" onClick={async () => { await api.submitSubmission(String(item.id)); await load(); }}>Submit for review</button>
