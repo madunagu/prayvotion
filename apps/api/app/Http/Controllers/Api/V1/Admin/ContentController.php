@@ -10,6 +10,7 @@ use App\Models\Categorizable;
 use App\Models\Category;
 use App\Models\Comment;
 use App\Models\Devotional;
+use App\Models\EntityImage;
 use App\Models\Event;
 use App\Models\Media;
 use App\Models\Organisation;
@@ -20,6 +21,7 @@ use App\Models\WrittenPost;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class ContentController extends Controller
 {
@@ -102,10 +104,56 @@ class ContentController extends Controller
     public function devotionals(Request $request): JsonResponse
     {
         $this->assertAdmin($request);
-
         $p = Devotional::query()->latest()->paginate($request->integer('per_page', 20));
 
         return response()->json($p);
+    }
+
+    public function showDevotional(Request $request, string $id): JsonResponse
+    {
+        $this->assertAdmin($request);
+
+        return response()->json(['data' => Devotional::query()->findOrFail($id)]);
+    }
+
+    public function storeDevotional(Request $request): JsonResponse
+    {
+        $this->assertAdmin($request);
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'summary' => ['nullable', 'string'],
+            'body' => ['nullable', 'string'],
+            'image_url' => ['nullable', 'string', 'max:2000'],
+            'publication_status' => ['nullable', 'string'],
+        ]);
+        $data['author_id'] = $request->user()->id;
+        $d = Devotional::create($data);
+
+        return response()->json(['data' => $d], 201);
+    }
+
+    public function updateDevotional(Request $request, string $id): JsonResponse
+    {
+        $this->assertAdmin($request);
+        $d = Devotional::query()->findOrFail($id);
+        $data = $request->validate([
+            'title' => ['sometimes', 'string', 'max:255'],
+            'summary' => ['nullable', 'string'],
+            'body' => ['nullable', 'string'],
+            'image_url' => ['nullable', 'string', 'max:2000'],
+            'publication_status' => ['nullable', 'string'],
+        ]);
+        $d->update($data);
+
+        return response()->json(['data' => $d->fresh()]);
+    }
+
+    public function deleteDevotional(Request $request, string $id): JsonResponse
+    {
+        $this->assertAdmin($request);
+        Devotional::query()->findOrFail($id)->delete();
+
+        return response()->json(['message' => 'Deleted.']);
     }
 
     public function tracks(Request $request): JsonResponse
@@ -231,10 +279,44 @@ class ContentController extends Controller
     public function playlists(Request $request): JsonResponse
     {
         $this->assertAdmin($request);
-
-        $p = Playlist::query()->withCount('items')->latest()->paginate($request->integer('per_page', 20), ['id', 'title', 'visibility', 'owner_id', 'created_at']);
+        $p = Playlist::query()->withCount('items')->latest()->paginate($request->integer('per_page', 20), ['id', 'title', 'description', 'visibility', 'owner_id', 'created_at']);
 
         return response()->json($p);
+    }
+
+    public function showPlaylist(Request $request, string $id): JsonResponse
+    {
+        $this->assertAdmin($request);
+
+        return response()->json(['data' => Playlist::query()->withCount('items')->findOrFail($id)]);
+    }
+
+    public function storePlaylist(Request $request): JsonResponse
+    {
+        $this->assertAdmin($request);
+        $data = $request->validate(['title' => ['required', 'string', 'max:255'], 'description' => ['nullable', 'string'], 'visibility' => ['nullable', 'string', 'max:40']]);
+        $data['user_id'] = $request->user()->id;
+        $p = Playlist::create($data);
+
+        return response()->json(['data' => $p], 201);
+    }
+
+    public function updatePlaylist(Request $request, string $id): JsonResponse
+    {
+        $this->assertAdmin($request);
+        $p = Playlist::query()->findOrFail($id);
+        $data = $request->validate(['title' => ['sometimes', 'string', 'max:255'], 'description' => ['nullable', 'string'], 'visibility' => ['nullable', 'string', 'max:40']]);
+        $p->update($data);
+
+        return response()->json(['data' => $p->fresh()]);
+    }
+
+    public function deletePlaylist(Request $request, string $id): JsonResponse
+    {
+        $this->assertAdmin($request);
+        Playlist::query()->findOrFail($id)->delete();
+
+        return response()->json(['message' => 'Deleted.']);
     }
 
     public function artists(Request $request): JsonResponse
@@ -245,7 +327,7 @@ class ContentController extends Controller
             $q->where('name', 'ilike', "%{$search}%");
         }
 
-        $p = $q->paginate($request->integer('per_page', 50), ['id', 'name', 'created_at']);
+        $p = $q->paginate($request->integer('per_page', 50), ['id', 'name', 'description', 'created_at']);
 
         return response()->json($p);
     }
@@ -325,6 +407,8 @@ class ContentController extends Controller
             'organisation_ids.*' => ['string'],
             'category_ids' => ['nullable', 'array'],
             'category_ids.*' => ['string'],
+            'image_urls' => ['nullable', 'array'],
+            'image_urls.*' => ['string', 'max:2000'],
         ]);
     }
 
@@ -426,6 +510,95 @@ class ContentController extends Controller
         $user = $request->user();
         if (! $user->hasPermissionTo('review.submissions') && ! $user->hasPermissionTo('manage.system')) {
             abort(403);
+        }
+    }
+
+    public function showArtist(Request $request, string $id): JsonResponse
+    {
+        $this->assertAdmin($request);
+
+        return response()->json(['data' => Artist::query()->with(['images'])->findOrFail($id)]);
+    }
+
+    public function storeArtist(Request $request): JsonResponse
+    {
+        $this->assertAdmin($request);
+        $data = $request->validate(['name' => ['required', 'string', 'max:255'], 'description' => ['nullable', 'string']]);
+        $a = Artist::create($data);
+        $this->syncImages('artist', $a->id, $request->input('image_urls'));
+
+        return response()->json(['data' => $a->load('images')], 201);
+    }
+
+    public function updateArtist(Request $request, string $id): JsonResponse
+    {
+        $this->assertAdmin($request);
+        $a = Artist::query()->findOrFail($id);
+        $data = $request->validate(['name' => ['sometimes', 'string', 'max:255'], 'description' => ['nullable', 'string']]);
+        $a->update($data);
+        $this->syncImages('artist', $a->id, $request->input('image_urls'));
+
+        return response()->json(['data' => $a->fresh(['images'])]);
+    }
+
+    public function deleteArtist(Request $request, string $id): JsonResponse
+    {
+        $this->assertAdmin($request);
+        $a = Artist::query()->findOrFail($id);
+        EntityImage::query()->where('imageable_type', 'artist')->where('imageable_id', $a->id)->delete();
+        $a->delete();
+
+        return response()->json(['message' => 'Deleted.']);
+    }
+
+    public function showComment(Request $request, string $id): JsonResponse
+    {
+        $this->assertAdmin($request);
+
+        return response()->json(['data' => Comment::query()->findOrFail($id)]);
+    }
+
+    public function updateComment(Request $request, string $id): JsonResponse
+    {
+        $this->assertAdmin($request);
+        $c = Comment::query()->findOrFail($id);
+        $data = $request->validate(['body' => ['sometimes', 'string'], 'is_hidden' => ['sometimes', 'boolean']]);
+        $c->update($data);
+
+        return response()->json(['data' => $c->fresh()]);
+    }
+
+    public function deleteComment(Request $request, string $id): JsonResponse
+    {
+        $this->assertAdmin($request);
+        Comment::query()->findOrFail($id)->delete();
+
+        return response()->json(['message' => 'Deleted.']);
+    }
+
+    public function uploadImage(Request $request): JsonResponse
+    {
+        $this->assertAdmin($request);
+        $request->validate(['file' => ['required', 'file', 'image', 'max:10240']]);
+        $file = $request->file('file');
+        $path = $file->store('admin-images', 'public');
+        $url = Storage::disk('public')->url($path);
+
+        return response()->json(['data' => ['path' => $path, 'url' => $url]]);
+    }
+
+    private function syncImages(string $type, string $id, mixed $urls): void
+    {
+        if (! is_array($urls)) {
+            return;
+        }
+        EntityImage::query()->where('imageable_type', $type)->where('imageable_id', $id)->delete();
+        foreach (array_values($urls) as $i => $url) {
+            $u = is_string($url) ? trim($url) : '';
+            if ($u === '') {
+                continue;
+            }
+            EntityImage::create(['imageable_type' => $type, 'imageable_id' => $id, 'image_url' => $u, 'sequence' => $i]);
         }
     }
 }

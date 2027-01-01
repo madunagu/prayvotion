@@ -262,6 +262,29 @@ export const api = {
   adminCreateEvent: (data: Record<string, unknown>) => request<{ data: Record<string, unknown> }>('/admin/content/events', { method: 'POST', body: JSON.stringify(data) }).then(r => r.data),
   adminUpdateEvent: (id: string, data: Record<string, unknown>) => request<{ data: Record<string, unknown> }>(`/admin/content/events/${id}`, { method: 'PUT', body: JSON.stringify(data) }).then(r => r.data),
   adminDeleteEvent: (id: string) => request<{ message: string }>(`/admin/content/events/${id}`, { method: 'DELETE' }),
+  adminDevotional: (id: string) => request<{ data: Record<string, unknown> }>(`/admin/content/devotionals/${id}`).then(r=>r.data),
+  adminCreateDevotional: (body: Record<string, unknown>) => request<{ data: Record<string, unknown> }>('/admin/content/devotionals', { method:'POST', body: JSON.stringify(body) }).then(r=>r.data),
+  adminUpdateDevotional: (id: string, body: Record<string, unknown>) => request<{ data: Record<string, unknown> }>(`/admin/content/devotionals/${id}`, { method:'PUT', body: JSON.stringify(body) }).then(r=>r.data),
+  adminDeleteDevotional: (id: string) => request<{ message: string }>(`/admin/content/devotionals/${id}`, { method:'DELETE' }),
+  adminPlaylist: (id: string) => request<{ data: Record<string, unknown> }>(`/admin/content/playlists/${id}`).then(r=>r.data),
+  adminCreatePlaylist: (body: Record<string, unknown>) => request<{ data: Record<string, unknown> }>('/admin/content/playlists', { method:'POST', body: JSON.stringify(body) }).then(r=>r.data),
+  adminUpdatePlaylist: (id: string, body: Record<string, unknown>) => request<{ data: Record<string, unknown> }>(`/admin/content/playlists/${id}`, { method:'PUT', body: JSON.stringify(body) }).then(r=>r.data),
+  adminDeletePlaylist: (id: string) => request<{ message: string }>(`/admin/content/playlists/${id}`, { method:'DELETE' }),
+  adminArtist: (id: string) => request<{ data: Record<string, unknown> }>(`/admin/content/artists/${id}`).then(r=>r.data),
+  adminCreateArtist: (body: Record<string, unknown>) => request<{ data: Record<string, unknown> }>('/admin/content/artists', { method:'POST', body: JSON.stringify(body) }).then(r=>r.data),
+  adminUpdateArtist: (id: string, body: Record<string, unknown>) => request<{ data: Record<string, unknown> }>(`/admin/content/artists/${id}`, { method:'PUT', body: JSON.stringify(body) }).then(r=>r.data),
+  adminDeleteArtist: (id: string) => request<{ message: string }>(`/admin/content/artists/${id}`, { method:'DELETE' }),
+  adminUpdateComment: (id: string, body: Record<string, unknown>) => request<{ data: Record<string, unknown> }>(`/admin/content/comments/${id}`, { method:'PUT', body: JSON.stringify(body) }).then(r=>r.data),
+  adminDeleteComment: (id: string) => request<{ message: string }>(`/admin/content/comments/${id}`, { method:'DELETE' }),
+  adminUploadImage: async (file: File) => {
+    const token = await getValidToken();
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(`${API}/admin/content/images/upload`, { method:'POST', headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), Accept: 'application/json' }, body: form });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new ApiError(body?.message ?? 'Upload failed', res.status, body?.errors);
+    return (body.data ?? body) as { url: string; path: string };
+  },
 
   adminGetPost: (id: string) => request<{ data: Record<string, unknown> }>(`/admin/content/posts/${id}`).then(r => r.data),
   adminCreatePost: (data: Record<string, unknown>) => request<{ data: Record<string, unknown> }>('/admin/content/posts', { method: 'POST', body: JSON.stringify(data) }).then(r => r.data),

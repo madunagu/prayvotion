@@ -4,6 +4,8 @@ import { AdminShell } from '@/components/AdminShell';
 import { AdminMultiSelect } from '@/components/AdminMultiSelect';
 import { api } from '@/lib/api';
 type Row = Record<string, unknown>;
+const Icon = ({ p }: { p: string }) => (<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={p}/></svg>);
+const editP="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"; const delP="M3 6h18M8 6V4h8v2M7 6l1 14h8l1-14";
 type Opt = {id:string;label:string};
 
 export default function AdminEventsPage() {
@@ -45,7 +47,7 @@ export default function AdminEventsPage() {
         </div>
         <div className="admin-card" style={{padding:0}}>
           {status==='loading' && <div className="state"><div className="spinner" /></div>}
-          {items.map((ev)=>{ const id=String(ev.id??''); return (<div className="row" key={id}><div className="row-main"><div className="row-title">{String(ev.name??'')}</div><div className="row-sub">{String(ev.starts_at??'No date')}{Array.isArray(ev.organisations)&&ev.organisations.length?` · ${(ev.organisations as Row[]).map(o=>String(o.name)).join(', ')}`:''}</div></div><div style={{display:'flex',gap:8}}><button className="btn ghost" disabled={busy===id} onClick={()=>void edit(id)}>Edit</button><button className="btn ghost" disabled={busy===id} onClick={()=>void remove(id)}>Delete</button></div></div>); })}
+          {items.map((ev)=>{ const id=String(ev.id??''); return (<div className="row" key={id}><div className="row-main"><div className="row-title">{String(ev.name??'')}</div><div className="row-sub">{String(ev.starts_at??'No date')}{Array.isArray(ev.organisations)&&ev.organisations.length?` · ${(ev.organisations as Row[]).map(o=>String(o.name)).join(', ')}`:''}</div></div><div style={{display:'flex',gap:8}}><button className="btn ghost" disabled={busy===id} onClick={()=>void edit(id)} aria-label="Edit" title="Edit"><Icon p={editP} /></button><button className="btn ghost" disabled={busy===id} onClick={()=>void remove(id)} aria-label="Delete" title="Delete"><Icon p={delP} /></button></div></div>); })}
           <div style={{display:'flex',gap:8,padding:14,alignItems:'center'}}><button className="btn ghost" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Prev</button><span className="row-sub">Page {page} / {lastPage}</span><button className="btn ghost" disabled={page>=lastPage} onClick={()=>setPage(p=>p+1)}>Next</button></div>
         </div>
       </div>

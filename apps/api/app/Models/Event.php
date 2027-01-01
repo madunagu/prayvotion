@@ -100,4 +100,9 @@ class Event extends Model
 
         return Category::query()->whereIn('id', $ids)->orderBy('name')->get();
     }
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(EntityImage::class, 'imageable_id')->where('imageable_type', 'event')->orderBy('sequence');
+    }
 }
