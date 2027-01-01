@@ -11,7 +11,7 @@ export default function AdminDevotionalsPage() {
   const [items,setItems]=useState<Row[]>([]); const [status,setStatus]=useState<'loading'|'ready'|'error'|'forbidden'>('loading');
   const [error,setError]=useState(''); const [page,setPage]=useState(1); const [lastPage,setLastPage]=useState(1);
   const [editing,setEditing]=useState<string|null>(null); const [busy,setBusy]=useState(''); const [refresh,setRefresh]=useState(0);
-  const [title,setTitle]=useState(''); const [summary,setSummary]=useState(''); const [body,setBody]=useState(''); const [imageUrl,setImageUrl]=useState(''); const [pubStatus,setPubStatus]=useState('Draft');
+  const [title,setTitle]=useState(''); const [summary,setSummary]=useState(''); const [body,setBody]=useState(''); const [imageUrl,setImageUrl]=useState(''); const [pubStatus,setPubStatus]=useState('draft');
 
   useEffect(()=>{ let c=false; (async()=>{ setStatus('loading'); try{ const r=await api.adminContentPaged('devotionals',page,20); if(!c){ setItems(r.items); setLastPage(Number((r.meta as Record<string,unknown>)?.last_page??1)||1); setStatus('ready'); }} catch(e:unknown){ if(!c){ if(e instanceof ApiError && (e.status===401||e.status===403)){setStatus('forbidden'); setError(e.message);} else {setStatus('error'); setError(e instanceof Error?e.message:'Failed');}} } })(); return ()=>{c=true}; },[page,refresh]);
 
@@ -28,11 +28,23 @@ export default function AdminDevotionalsPage() {
         <input className="input" placeholder="Title" value={title} onChange={e=>setTitle(e.target.value)} />
         <input className="input" placeholder="Summary" value={summary} onChange={e=>setSummary(e.target.value)} />
         <textarea className="input" placeholder="Body" rows={5} value={body} onChange={e=>setBody(e.target.value)} />
-        <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
-          <input className="input" placeholder="Image URL" value={imageUrl} onChange={e=>setImageUrl(e.target.value)} style={{flex:1}} />
+        <div>
+          <div className="row-sub" style={{marginBottom:6}}>Cover image</div>
           <input type="file" accept="image/*" onChange={e=>void onFile(e.target.files?.[0] ?? null)} />
+          {imageUrl && <div style={{marginTop:8, position:'relative', width:120}}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={imageUrl} alt="" style={{width:120,height:120,objectFit:'cover',borderRadius:10,border:'1px solid #eadfce'}} />
+            <button className="btn ghost" style={{padding:'2px 6px',position:'absolute',top:4,right:4}} onClick={()=>setImageUrl('')}>×</button>
+          </div>}
         </div>
-        <select className="input" value={pubStatus} onChange={e=>setPubStatus(e.target.value)}><option>Draft</option><option>Published</option></select>
+        <label className="row-sub">Status</label>
+        <select className="input" value={pubStatus} onChange={e=>setPubStatus(e.target.value)}>
+          <option value="draft">Draft</option>
+          <option value="pending_review">Pending review</option>
+          <option value="published">Published</option>
+          <option value="unpublished">Unpublished</option>
+          <option value="rejected">Rejected</option>
+        </select>
         <div style={{display:'flex',gap:8}}><button className="btn primary" disabled={busy==='save'||!title.trim()} onClick={()=>void save()}>{busy==='save'?'Saving…':(editing?'Update':'Create')}</button>{editing && <button className="btn ghost" onClick={()=>{setEditing(null);setTitle('');setSummary('');setBody('');setImageUrl('');}}>Cancel</button>}</div>
       </div>
     </div>
