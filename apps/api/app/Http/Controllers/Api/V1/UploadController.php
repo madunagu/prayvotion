@@ -114,7 +114,7 @@ class UploadController extends Controller
             abort(422, 'Upload must be completed before processing.');
         }
 
-        ProcessUploadedMediaJob::dispatch($upload->getKey());
+        ProcessUploadedMediaJob::dispatchSync($upload->getKey());
 
         return response()->json(['data' => ['dispatched' => true, 'upload_id' => $upload->getKey()]]);
     }
