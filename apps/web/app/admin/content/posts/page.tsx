@@ -18,8 +18,8 @@ export default function AdminPostsPage() {
 
   useEffect(() => { let c=false; (async()=>{ setStatus('loading'); try{ const r=await api.adminContentPaged('posts', page, 20); if(!c){ setItems(r.items); setLastPage(Number((r.meta as Record<string,unknown>)?.last_page ?? 1)||1); setStatus('ready'); }} catch(e:unknown){ if(!c){ setError(e instanceof Error?e.message:'Failed'); setStatus('error'); } } })(); return ()=>{c=true}; }, [refresh,page]);
   function reload(){ setRefresh(n=>n+1); }
-  function startNew(){ setEditing(null); setTitle(''); setBody(''); setExcerpt(''); setPub('draft'); setImages([{image_url:''}]); }
-  async function edit(id:string){ setBusy(id); try{ const p = await api.adminGetPost(id) as Row; setEditing(id); setTitle(String(p.title??'')); setBody(String(p.body??'')); setExcerpt(String(p.excerpt??'')); setPub(String(p.publication_status??'draft')); const imgs = Array.isArray(p.images)?(p.images as Row[]).map(i=>({image_url:String(i.image_url??''), caption:String(i.caption??'')})) : []; setImages(imgs.length?imgs:[{image_url:''}]); } catch(e:unknown){ setError(e instanceof Error?e.message:'Failed'); } finally{ setBusy(''); } }
+  function startNew(){ setEditing(null); setTitle(''); setBody(''); setExcerpt(''); setPub('draft'); setImages([]); }
+  async function edit(id:string){ setBusy(id); try{ const p = await api.adminGetPost(id) as Row; setEditing(id); setTitle(String(p.title??'')); setBody(String(p.body??'')); setExcerpt(String(p.excerpt??'')); setPub(String(p.publication_status??'draft')); const imgs = Array.isArray(p.images)?(p.images as Row[]).map(i=>({image_url:String(i.image_url??''), caption:String(i.caption??'')})) : []; setImages(imgs); } catch(e:unknown){ setError(e instanceof Error?e.message:'Failed'); } finally{ setBusy(''); } }
   async function save(){ setBusy('save'); setError(''); try{ const payload={title,body,excerpt,publication_status:pub,images:images.filter(i=>i.image_url.trim())}; if(editing) await api.adminUpdatePost(editing,payload); else await api.adminCreatePost(payload); startNew(); reload(); } catch(e:unknown){ setError(e instanceof Error?e.message:'Save failed'); } finally{ setBusy(''); } }
   async function remove(id:string){ if(!confirm('Delete post?')) return; setBusy(id); try{ await api.adminDeletePost(id); if(editing===id) startNew(); reload(); } catch(e:unknown){ setError(e instanceof Error?e.message:'Delete failed'); } finally{ setBusy(''); } }
 
@@ -35,9 +35,15 @@ export default function AdminPostsPage() {
             <label className="admin-field"><span>Excerpt</span><input value={excerpt} onChange={e=>setExcerpt(e.target.value)} /></label>
             <label className="admin-field"><span>Body</span><textarea value={body} onChange={e=>setBody(e.target.value)} rows={8} style={{padding:12,borderRadius:12,border:'1px solid rgba(255,255,255,0.12)',background:'#1A0D25',color:'#fff'}} /></label>
             <label className="admin-field"><span>Status</span><select value={pub} onChange={e=>setPub(e.target.value)} style={{padding:12,borderRadius:12,border:'1px solid rgba(255,255,255,0.12)',background:'#1A0D25',color:'#fff'}}><option value="draft">draft</option><option value="published">published</option></select></label>
-            <div className="admin-field"><span>Featured images (URLs)</span>
-              {images.map((img,idx)=>(<div key={idx} style={{display:'flex',gap:8,marginBottom:8}}><input value={img.image_url} placeholder="https://..." onChange={e=>{const next=[...images]; next[idx]={...next[idx],image_url:e.target.value}; setImages(next);}} /><button className="btn ghost" type="button" onClick={()=>setImages(images.filter((_,i)=>i!==idx))}>×</button></div>))}
-              <button className="btn ghost" type="button" onClick={()=>setImages([...images,{image_url:''}])}>Add image</button>
+            <div className="admin-field"><span>Featured images (upload)</span>
+              <input type="file" accept="image/*" multiple onChange={async e=>{ const files=e.target.files; if(!files) return; setBusy('upload'); try{ const next=[...images.filter(i=>i.image_url.trim())]; for(const f of Array.from(files)){ const r=await api.adminUploadImage(f); next.push({image_url:r.url}); } setImages(next); } catch(err:unknown){ setError(err instanceof Error?err.message:'Upload failed'); } finally{ setBusy(''); e.target.value=''; } }} />
+              <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:8}}>
+                {images.filter(i=>i.image_url.trim()).map((img,idx)=>(<div key={idx} style={{position:'relative'}}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={img.image_url} alt="" style={{width:96,height:96,objectFit:'cover',borderRadius:10,border:'1px solid #eadfce'}} />
+                  <button className="btn ghost" type="button" style={{padding:'2px 6px',position:'absolute',top:4,right:4}} onClick={()=>setImages(images.filter((_,i)=>i!==idx))}>×</button>
+                </div>))}
+              </div>
             </div>
             <div style={{display:'flex',gap:8}}><button className="admin-primary-btn" disabled={busy==='save'||!title.trim()} onClick={()=>void save()}>{busy==='save'?'Saving…':(editing?'Update post':'Create post')}</button>{editing && <button className="admin-secondary-btn" onClick={startNew}>Cancel</button>}</div>
           </div>
